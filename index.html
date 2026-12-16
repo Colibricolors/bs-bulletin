@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d6b">
+<meta name="mobile-web-app-capable" content="yes">
+<title>BS - Bulletin de service</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{--bleu:#0b3d6b;--bleu2:#1565a8;--fond:#eef2f7;--txt:#14202e;--gris:#66758a;--ligne:#d3dce7;--orange:#ef6c00;--rouge:#c62828;--vert:#2e7d32}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fond);color:var(--txt);font-size:16px}
+  header{background:linear-gradient(135deg,#0b3d6b,#1565a8);color:#fff;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px #0003}
+  .br{display:flex;align-items:center;gap:9px}
+  .logo{width:36px;height:36px;flex:none;border-radius:9px;box-shadow:0 1px 4px #0005}
+  .tt{display:flex;flex-direction:column;line-height:1.05}
+  .tt b{font-size:20px;letter-spacing:1.5px}
+  .tt small{font-size:10.5px;opacity:.85}
+  .hb{display:flex;gap:6px;align-items:center}
+  .hb button{background:#ffffff26;color:#fff;border:0;border-radius:11px;min-width:40px;height:38px;padding:0 10px;font-size:17px}
+  #btnInc{background:var(--rouge)!important;font-size:14px!important;font-weight:700}
+  #btnInc.back{background:#455a64!important}
+  main{padding:10px 10px 130px;max-width:640px;margin:auto}
+  .card{background:#fff;border-radius:16px;padding:12px 14px 14px;margin-bottom:10px;box-shadow:0 1px 2px #0b3d6b14,0 4px 14px #0b3d6b0d}
+  .card.train{border-top:4px solid var(--bleu2)}
+  h3{margin:0 0 8px;font-size:13px;color:var(--bleu);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+  label{display:block;font-size:11.5px;color:var(--gris);margin:0 0 4px 2px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .f{margin-bottom:10px}
+  select,input,textarea{width:100%;font-size:18px;height:48px;padding:0 12px;border:1.5px solid var(--ligne);border-radius:12px;background:#fff;color:var(--txt);font-family:inherit}
+  input[type=time]{padding:0 8px}
+  textarea{height:auto;min-height:84px;padding:10px 12px;font-size:16px;line-height:1.4}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--bleu2);box-shadow:0 0 0 3px #1565a826}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .yn{display:flex;border:1.5px solid var(--ligne);border-radius:12px;overflow:hidden;height:48px;background:#fff}
+  .yn button{flex:1;border:0;background:transparent;font-size:16px;font-weight:600;color:var(--gris);padding:0 6px}
+  .yn button+button{border-left:1.5px solid var(--ligne)}
+  .yn button.on{background:var(--bleu2);color:#fff}
+  .yn.danger button[data-v="1"].on{background:var(--rouge)}
+  .ch{display:flex;gap:6px;flex-wrap:wrap}
+  .ch button{flex:1;min-width:58px;height:46px;border:1.5px solid var(--ligne);border-radius:12px;background:#fff;color:var(--gris);font-size:16px;font-weight:600;padding:0 6px}
+  .ch button.on{background:var(--bleu2);border-color:var(--bleu2);color:#fff}
+  .ch.fit button{min-width:0}
+  .badge{display:inline-block;background:var(--orange);color:#fff;border-radius:7px;padding:1px 6px;font-size:10px;margin-left:4px;vertical-align:1px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .chips button{border:1px solid var(--bleu2);background:#e8f1fa;color:var(--bleu);border-radius:16px;padding:7px 11px;font-size:14px}
+  .mini{border:0;background:var(--bleu2);color:#fff;border-radius:11px;padding:0 14px;height:42px;font-size:15px;font-weight:600;margin-top:6px}
+  .mini.sec{background:#78909c}
+  .zone{border-left:4px solid var(--orange);padding-left:10px;margin:2px 0 12px;background:#fff8f0;border-radius:0 10px 10px 0;padding-top:8px;padding-bottom:6px}
+  .trj{border:1.5px solid var(--ligne);border-radius:14px;padding:10px;margin-bottom:8px}
+  .info{font-size:13px;color:var(--gris);margin:6px 2px}
+  .vide{color:var(--gris);font-size:14px;margin:2px 2px 8px}
+  #barre{position:fixed;left:0;right:0;bottom:0;background:#ffffffee;backdrop-filter:blur(6px);padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0b3d6b22;z-index:15}
+  #barre .in{max-width:640px;margin:auto}
+  #send{width:100%;height:52px;font-size:18px;border:0;border-radius:14px;background:linear-gradient(135deg,#0b3d6b,#1565a8);color:#fff;font-weight:700}
+  #send:disabled{opacity:.5}
+  #msg{text-align:center;font-size:14px;min-height:18px;margin-bottom:4px}
+  .ok{color:var(--vert)}.err{color:var(--rouge)}
+  .hide{display:none!important}
+  .bulle{padding:10px 12px;border-radius:14px;margin:8px 0;font-size:16px;line-height:1.45;max-width:92%}
+  .bulle.moi{background:var(--bleu2);color:#fff;margin-left:auto}
+  .bulle.ia{background:#f3f6fa;border:1px solid var(--ligne)}
+  #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14202ee6;color:#fff;padding:9px 14px;border-radius:12px;font-size:14px;z-index:30;max-width:90%}
+</style>
+</head>
+<body>
+<header><div class="br"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#EC0016"/><rect x="15" y="10" width="34" height="36" rx="9" fill="#fff"/><rect x="20" y="15" width="24" height="13" rx="3.5" fill="#EC0016"/><circle cx="23.5" cy="37" r="3.2" fill="#EC0016"/><circle cx="40.5" cy="37" r="3.2" fill="#EC0016"/><rect x="28" y="33" width="8" height="8" rx="2" fill="#EC0016"/><path d="M20 46l-5 8M44 46l5 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12 54h40" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg><div class="tt"><b>BS</b><small>Bulletin de service</small></div></div>
+  <span class="hb"><button id="btnFs" title="Plein écran">⛶</button><button id="btnChat">💬</button><button id="btnSet">⚙</button><button id="btnInc">⚠ Incident</button></span></header>
+<main>
+
+<!-- ============ VUE BULLETIN ============ -->
+<div id="vueB">
+
+  <div class="card">
+    <select id="jour"><option>Chargement…</option></select>
+    <div class="info" id="infoJour"></div>
+  </div>
+
+  <!-- INFOS DU TRAIN : à saisir en premier -->
+  <section class="card train">
+    <h3>🚂 Infos du train</h3>
+    <div class="g2">
+      <div class="f"><label>Véhicules</label><input data-k="nbVeh" type="number" inputmode="numeric" placeholder="ex : 25"></div>
+      <div class="f"><label>Longueur (m)</label><input data-k="longueur" type="number" inputmode="numeric" placeholder="ex : 450"></div>
+      <div class="f"><label>Masse (t)</label><input data-k="masse" type="number" inputmode="numeric" placeholder="ex : 1650"></div>
+      <div class="f"><label>Masse freinée (t)</label><input data-k="masseFreinee" type="number" inputmode="numeric" placeholder="ex : 1500"></div>
+    </div>
+    <div class="g2">
+      <div class="f"><label>Matières dangereuses</label><div class="yn danger" data-t="matDang"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      <div class="f"><label>Charge D</label><div class="yn danger" data-t="chargeD"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+    </div>
+    <div class="f"><label>Indice de composition</label><div class="ch fit" data-c="indice" data-o="MA100,ME100,ME120,HLP"></div></div>
+    <div class="f hide" id="zP100"><label>P100 (bulletin de freinage)</label><div class="yn" data-t="p100"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+  </section>
+
+  <section class="card">
+    <h3>🕒 Service</h3>
+    <div class="g2">
+      <div class="f"><label>Code JS</label><input data-k="code"></div>
+      <div class="f"><label>Client</label><input data-k="client"></div>
+    </div>
+    <div class="g2">
+      <div>
+        <div class="f"><label>Lieu PS</label><input data-k="lieuPS"></div>
+        <div class="f"><label>PS prévue</label><input data-k="psPrevue" type="time"></div>
+        <div class="f"><label>PS réelle <span class="badge hide" id="bPS">DÉCALÉE</span></label><input data-k="psReelle" type="time"></div>
+      </div>
+      <div>
+        <div class="f"><label>Lieu FS</label><input data-k="lieuFS"></div>
+        <div class="f"><label>FS prévue</label><input data-k="fsPrevue" type="time"></div>
+        <div class="f"><label>FS réelle <span class="badge hide" id="bFS">DÉCALÉE</span></label><input data-k="fsReelle" type="time"></div>
+      </div>
+    </div>
+
+    <div class="zone hide" id="zPS">
+      <label>Justification du décalage de PS</label>
+      <div class="chips" data-sug="justifPS" data-cat="justifs"></div>
+      <textarea data-k="justifPS" placeholder="Dicte avec le micro du clavier ou choisis une phrase"></textarea>
+      <button class="mini" data-ref="justifPS|PS">✨ Reformuler</button>
+    </div>
+    <div class="zone hide" id="zFS">
+      <label>Justification du décalage de FS</label>
+      <div class="chips" data-sug="justifFS" data-cat="justifs"></div>
+      <textarea data-k="justifFS" placeholder="Dicte avec le micro du clavier ou choisis une phrase"></textarea>
+      <button class="mini" data-ref="justifFS|FS">✨ Reformuler</button>
+    </div>
+
+    <div class="f"><label>Pause</label><div class="yn" data-t="pause"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+    <div class="g2 hide" id="zPause">
+      <div class="f"><label>Début de pause</label><input data-k="pauseDeb" type="time"></div>
+      <div class="f"><label>Fin de pause</label><input data-k="pauseFin" type="time"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>📊 Sécurité / régularité</h3>
+    <div class="info" id="infoSec" style="margin-top:0"></div>
+    <div class="f"><label>Régularité</label><div class="yn" data-t="regul"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+    <div class="zone hide" id="zRegul">
+      <div class="g2">
+        <div class="f"><label>Retard (min)</label><input data-k="retardMin" type="number" inputmode="numeric"></div>
+        <div class="f"><label>Lieu du retard</label><input data-k="retardLieu"></div>
+      </div>
+      <label>Motif</label>
+      <div class="chips" data-sug="retardMotif" data-cat="regul"></div>
+      <textarea data-k="retardMotif"></textarea>
+      <button class="mini" data-ref="retardMotif|REG">✨ Reformuler</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>🚉 Circulation</h3>
+    <div class="g2">
+      <div class="f"><label>N° de train</label><input data-k="numTrain" inputmode="numeric"></div>
+      <div class="f"><label>Locomotive</label><input data-k="loc" inputmode="numeric"></div>
+    </div>
+    <div class="g2">
+      <div class="f"><label>EPS</label><div class="yn" data-t="eps"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      <div class="f"><label>ATE</label><div class="yn" data-t="ate"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+    </div>
+    <div class="info hide" id="zEps" style="margin-top:-4px">EPS non : « Sillon non reconnu par EPSM » sera ajouté automatiquement.</div>
+    <div class="f hide" id="zAte"><label>N° d'ATE</label><input data-k="ateNum"></div>
+    <div class="g2">
+      <div class="f"><label>Manœuvre avant (min)</label><div class="ch fit" data-c="manDep" data-o="0,10,20"></div></div>
+      <div class="f"><label>Manœuvre après (min)</label><div class="ch fit" data-c="manArr" data-o="0,10,20"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>🛤 Parcours</h3>
+    <div class="g2">
+      <div class="f"><label>Départ (lieu)</label><input data-k="lieuDep"></div>
+      <div class="f"><label>Arrivée (lieu)</label><input data-k="lieuArr"></div>
+      <div class="f"><label>Départ prévu</label><input data-k="depPrevue" type="time"></div>
+      <div class="f"><label>Arrivée prévue</label><input data-k="arrPrevue" type="time"></div>
+      <div class="f"><label>Départ réel</label><input data-k="depReelle" type="time"></div>
+      <div class="f"><label>Arrivée réelle</label><input data-k="arrReelle" type="time"></div>
+      <div class="f"><label>Parcours 2 : de</label><input data-k="p2Dep"></div>
+      <div class="f"><label>à</label><input data-k="p2Arr"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>🚕 Trajets</h3>
+    <div class="vide" id="infoTrj"></div>
+    <div id="trajets"></div>
+    <button class="mini sec" id="addTrj">+ Ajouter un trajet</button>
+  </section>
+
+  <div id="barre"><div class="in"><div id="msg"></div><button id="send">Envoyer le bulletin à ma boîte pro</button></div></div>
+</div>
+
+<!-- ============ VUE INCIDENT ============ -->
+<div id="vueI" class="hide">
+  <div class="card">
+    <h3>⚠ Incidents du jour</h3>
+    <div class="chips" id="listeInc"></div>
+    <button class="mini" id="newInc">+ Nouvel incident</button>
+  </div>
+  <div id="formInc" class="hide">
+    <div class="card">
+      <div class="f"><label>Heure de l'incident</label><input data-k="i.heure" type="time"></div>
+      <div class="f"><label>Lieu</label><div class="yn" data-c="i.lieuType" data-o="gare,gares encadrantes" data-lab="Gare|Gare encadrante"></div></div>
+      <div class="g2">
+        <div class="f"><label id="lGare1">Gare</label><input data-k="i.gare"></div>
+        <div class="f hide" id="zGare2"><label>à</label><input data-k="i.gare2"></div>
+      </div>
+      <div class="g2">
+        <div class="f"><label>N° de voie</label><input data-k="i.voieNum"></div>
+        <div class="f"><label>PK</label><input data-k="i.pk" inputmode="decimal"></div>
+      </div>
+      <div class="f"><label>Voie</label><div class="ch fit" data-c="i.voieType" data-o="Voie principale,Voie de service"></div></div>
+      <div class="f"><label>Type d'événement de sécurité</label><input data-k="i.typeEv" placeholder="(liste à définir ensemble)"></div>
+      <div class="f"><label>Action / mesure urgente</label><input data-k="i.mesure"></div>
+      <div class="f"><label>Engagement du point protégé</label><div class="yn" data-t="i.engagement"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+    </div>
+    <div class="card">
+      <h3>📝 Description du cas</h3>
+      <div class="f"><label>Ce qui s'est passé et ce que j'ai fait (notes rapides)</label>
+        <textarea data-k="i.notes" placeholder="Ex : absence de tension en ligne, j'ai avisé le régulateur…"></textarea>
+        <button class="mini" id="redigeInc">✨ Rédiger la description</button></div>
+      <div class="f"><label>Description (modifiable)</label><textarea data-k="i.description" style="min-height:140px"></textarea></div>
+    </div>
+    <div class="card">
+      <h3>🚨 Conséquences</h3>
+      <div class="g2">
+        <div class="f"><label>EM avarié</label><div class="yn" data-t="i.em"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+        <div class="f"><label>DDS (secours)</label><div class="yn" data-t="i.dds"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      </div>
+      <div class="f"><label>Wagons avariés</label><div class="ch fit" data-c="i.wagons" data-o="0,1,2,3,4"></div></div>
+      <div class="f"><label>Train calé</label><div class="yn" data-t="i.cale"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      <div class="f"><label>Heure de reprise (je suis reparti à)</label><input data-k="i.reprise" type="time"></div>
+      <div class="info" id="perte"></div>
+      <button class="mini sec" id="supInc">Supprimer cet incident</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VUE DISCUSSION IA ============ -->
+<div id="vueC" class="hide">
+  <div class="card">
+    <h3>💬 Discuter avec l'IA</h3>
+    <div class="info" style="margin-top:0">Je m'appuie sur ton Instruction d'application (fiches F0000 à F9000). La première question peut prendre une minute. L'IA peut se tromper : vérifie toujours dans la fiche citée (fichier hors ligne ou PDF).</div>
+    <div class="yn" id="modeDoc" style="margin:8px 0"><button data-m="court" class="on">Urgences (rapide)</button><button data-m="tout">Tout le document</button></div>
+    <div id="chatLog"></div>
+    <textarea id="chatIn" placeholder="Pose ta question (micro du clavier possible)"></textarea>
+    <button class="mini" id="chatSend">Envoyer</button> <button class="mini sec" id="chatNew">Nouvelle discussion</button>
+  </div>
+</div>
+
+<!-- ============ VUE RÉGLAGES ============ -->
+<div id="vueS" class="hide">
+  <div class="card">
+    <h3>🔑 Code d'accès</h3>
+    <div class="info" id="stTok"></div>
+    <div class="f"><label>Code d'accès à l'appli</label>
+    <input id="tokIA" type="password" autocomplete="off" placeholder="Colle le code ici"></div>
+    <button class="mini" id="saveTok">Enregistrer le code</button>
+    <div class="info" id="msgTok"></div>
+  </div>
+  <div class="card">
+    <h3>⚙ Réglages IA</h3>
+    <div class="info" id="stIA"></div>
+    <div class="f"><label>Clé Gemini</label>
+    <input id="cleIA" type="password" autocomplete="off" placeholder="Colle ta clé ici"></div>
+    <button class="mini" id="saveCle">Enregistrer la clé</button>
+    <div class="info" id="msgCle"></div>
+  </div>
+</div>
+
+</main>
+<div id="toast" class="hide"></div>
+<script>
+var $ = function(i){return document.getElementById(i)};
+/* ---------- Liaison avec le serveur Google (API protégée par un code d'accès) ---------- */
+var API_URL='https://script.google.com/macros/s/AKfycbw366g0vp3vTvleBjU4AoJEw_gbFrSPOat_6_9_6j65qxxE0bxNxIcMEdHl5ImJFkUS7w/exec';
+(function(){ var m=/[#&]t=([A-Za-z0-9_-]+)/.exec(location.hash||''); if(m){ try{ localStorage.setItem('bs_token',m[1]); }catch(e){} try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} } })();
+var TOKEN=''; try{ TOKEN=localStorage.getItem('bs_token')||''; }catch(e){}
+function appelAPI(fn,args){
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:TOKEN,fn:fn,args:args}),redirect:'follow'})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if(!j||!j.ok) throw new Error((j&&j.err)||'Erreur du serveur'); return j.res; });
+}
+function mkRun(ok,ko){ return new Proxy({},{get:function(t,n){
+  if(n==='withSuccessHandler') return function(f){ return mkRun(f,ko); };
+  if(n==='withFailureHandler') return function(f){ return mkRun(ok,f); };
+  return function(){ var a=[].slice.call(arguments); appelAPI(n,a).then(function(x){ if(ok) ok(x); },function(e){ if(ko) ko(e); }); };
+}}); }
+window.google={script:{run:mkRun(null,null)}};
+
+function msgErr(e){ var m=(e&&e.message)||''; if(!m||/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'réseau indisponible : réessaie quand tu as du réseau.'; return m; }
+var JOURS=[], J=null, B={}, T={}, SUG={justifs:[],regul:[]}, EDIT={}, cI=-1, VUE='B';
+
+/* ---------- Valeurs par défaut ---------- */
+function defauts(){ return {code:'',client:'',lieuPS:'',lieuFS:'',psPrevue:'',fsPrevue:'',psReelle:'',fsReelle:'',
+  psFlag:false,fsFlag:false,justifPS:'',justifFS:'',pause:false,pauseDeb:'',pauseFin:'',numTrain:'',eps:true,
+  manDep:'0',manArr:'0',lieuDep:'',lieuArr:'',depPrevue:'',arrPrevue:'',depReelle:'',arrReelle:'',loc:'',
+  p2Dep:'',p2Arr:'',nbVeh:'',longueur:'',masse:'',masseFreinee:'',matDang:false,chargeD:false,ate:false,
+  ateNum:'',indice:'',p100:false,regul:false,retardMin:'',retardLieu:'',retardMotif:'',trajets:[],incidents:[]}; }
+
+/* ---------- Accès aux champs (b.xxx ou i.xxx = incident courant) ---------- */
+function inc(){ return B.incidents[cI]||null; }
+function get(k){ if(k.indexOf('i.')===0){var i=inc(); return i?i[k.slice(2)]:'';} return B[k]; }
+function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') shiftArr(); if(/^(dep|arr)(Prevue|Reelle)$/.test(k)) recalcRegul();} save(); maj(); }
+function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=B[k]});
+  try{localStorage.setItem('bs:'+J.jour, JSON.stringify(o));}catch(e){} }
+function decPS(){ return B.psFlag || (B.psPrevue!==B.psReelle); }
+function decFS(){ return B.fsFlag || (B.fsPrevue!==B.fsReelle); }
+function diff(a,b){ if(!a||!b) return ''; var x=a.split(':'),y=b.split(':');
+  var d=(+y[0]*60+ +y[1])-(+x[0]*60+ +x[1]); if(d<0) d+=1440; return d; }
+
+/* ---------- Mise à jour de l'affichage ---------- */
+function maj(){
+  var act=document.activeElement;
+  document.querySelectorAll('[data-k]').forEach(function(el){
+    if(el===act) return; var v=get(el.dataset.k); el.value=(v===undefined||v===null)?'':v; });
+  document.querySelectorAll('[data-t]').forEach(function(g){
+    var on=get(g.dataset.t)?'1':'0';
+    g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===on); }); });
+  document.querySelectorAll('[data-c]').forEach(function(g){
+    var cur=String(get(g.dataset.c)||'');
+    g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===cur); }); });
+  var ps=decPS(), fs=decFS();
+  $('bPS').classList.toggle('hide',!ps); $('bFS').classList.toggle('hide',!fs);
+  $('zPS').classList.toggle('hide',!ps); $('zFS').classList.toggle('hide',!fs);
+  $('zPause').classList.toggle('hide',!B.pause);
+  $('zEps').classList.toggle('hide',!!B.eps);
+  $('zAte').classList.toggle('hide',!B.ate);
+  $('zRegul').classList.toggle('hide',!B.regul);
+  $('zP100').classList.toggle('hide', !(B.indice==='MA100'||B.indice==='ME100'));
+  $('infoTrj').textContent = B.trajets.length ? '' : 'Aucun trajet : NON';
+  $('infoSec').textContent = B.incidents.length ? 'Sécurité : OUI ('+B.incidents.length+' incident'+(B.incidents.length>1?'s':'')+' déclaré'+(B.incidents.length>1?'s':'')+')' : 'Sécurité : NON (aucun incident déclaré)';
+  var i=inc();
+  if(i){
+    var enc = i.lieuType==='gares encadrantes';
+    $('zGare2').classList.toggle('hide',!enc); $('lGare1').textContent = enc?'Gare encadrante : de':'Gare';
+    var p=diff(i.heure,i.reprise); i.perte = (p===''?'':p);
+    $('perte').textContent = p!=='' ? 'Conséquence : perte de temps de '+p+' min' : '';
+  }
+  listeInc();
+}
+
+function chips(){
+  document.querySelectorAll('[data-sug]').forEach(function(c){
+    var k=c.dataset.sug; c.innerHTML='';
+    (SUG[c.dataset.cat]||[]).forEach(function(t){
+      var w=document.createElement('span'); w.style.whiteSpace='nowrap';
+      var b=document.createElement('button'); b.textContent=t; b.style.borderRadius='16px 0 0 16px';
+      b.onclick=function(){ delete EDIT[k]; set(k,t); };
+      var e=document.createElement('button'); e.textContent='✏'; e.title='Modifier'; e.style.borderRadius='0 16px 16px 0'; e.style.borderLeft='0';
+      e.onclick=function(){ EDIT[k]=t; set(k,t); var ta=document.querySelector('textarea[data-k="'+k+'"]'); if(ta) ta.focus(); };
+      w.appendChild(b); w.appendChild(e); c.appendChild(w); });
+  });
+}
+
+/* ---------- Construction des groupes de boutons ---------- */
+document.querySelectorAll('[data-c]').forEach(function(g){
+  var opts=g.dataset.o.split(','), labs=g.dataset.lab?g.dataset.lab.split('|'):opts;
+  opts.forEach(function(o,n){ var b=document.createElement('button'); b.dataset.v=o; b.textContent=labs[n]; g.appendChild(b); });
+});
+document.querySelectorAll('[data-t]').forEach(function(g){
+  g.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ set(g.dataset.t, b.dataset.v==='1'); }; }); });
+document.querySelectorAll('[data-c]').forEach(function(g){
+  g.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ set(g.dataset.c, b.dataset.v); }; }); });
+document.querySelectorAll('[data-k]').forEach(function(el){
+  el.oninput=function(ev){ set(el.dataset.k, el.value); avance(el,ev); }; });
+
+/* ---------- Trajets ---------- */
+function renderTrj(){
+  var z=$('trajets'); z.innerHTML='';
+  B.trajets.forEach(function(t,n){
+    var d=document.createElement('div'); d.className='trj';
+    var modes=['Véhicule de service','Taxi','Train DB','Véhicule personnel'];
+    d.innerHTML='<select>'+modes.map(function(m){return '<option'+(m===t.mode?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+
+      '<div class="row"><div><label>De</label><input value="'+esc(t.de)+'"></div><div><label>À</label><input value="'+esc(t.a)+'"></div></div>'+
+      '<div class="row"><div><label>Départ</label><input type="time" value="'+esc(t.hd)+'"></div><div><label>Arrivée</label><input type="time" value="'+esc(t.ha)+'"></div></div>'+
+      '<div class="'+(t.mode==='Véhicule de service'?'':'hide')+'"><label>N° du véhicule de service</label><input value="'+esc(t.num||'')+'"></div>'+
+      '<button class="mini sec">Retirer</button>';
+    var ins=d.querySelectorAll('input'), sel=d.querySelector('select');
+    var tch=function(){ T.trajets=1; save(); };
+    ins[0].oninput=function(){t.de=ins[0].value;tch()}; ins[1].oninput=function(){t.a=ins[1].value;tch()};
+    ins[2].oninput=function(){t.hd=ins[2].value;tch()}; ins[3].oninput=function(){t.ha=ins[3].value;tch()};
+    ins[4].oninput=function(){t.num=ins[4].value;tch()};
+    sel.onchange=function(){ t.mode=sel.value; tch(); renderTrj(); };
+    d.querySelector('button').onclick=function(){ B.trajets.splice(n,1); tch(); renderTrj(); maj(); };
+    z.appendChild(d);
+  });
+}
+$('addTrj').onclick=function(){ B.trajets.push({mode:'Taxi',de:B.lieuDep||'',a:B.lieuArr||'',hd:'',ha:'',num:''});
+  T.trajets=1; save(); renderTrj(); maj(); };
+
+/* ---------- Incidents ---------- */
+function maintenant(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function listeInc(){
+  var c=$('listeInc'); c.innerHTML='';
+  B.incidents.forEach(function(x,n){ var b=document.createElement('button');
+    b.textContent='#'+(n+1)+' '+(x.heure||''); b.style.fontWeight=(n===cI)?'700':'400';
+    b.onclick=function(){ cI=n; maj(); $('formInc').classList.remove('hide'); }; c.appendChild(b); });
+  $('formInc').classList.toggle('hide', !inc());
+}
+function nouvelInc(){
+  B.incidents.push({heure:maintenant(),lieuType:'gare',gare:'',gare2:'',voieNum:'',pk:'',voieType:'Voie principale',
+    typeEv:'',mesure:'',engagement:false,notes:'',description:'',em:false,dds:false,wagons:'0',cale:false,reprise:'',perte:''});
+  cI=B.incidents.length-1; T.incidents=1; save(); maj();
+}
+$('newInc').onclick=nouvelInc;
+$('supInc').onclick=function(){ B.incidents.splice(cI,1); cI=B.incidents.length-1; T.incidents=1; save(); maj(); };
+$('redigeInc').onclick=function(){
+  var i=inc(); if(!i) return; var btn=$('redigeInc'); btn.disabled=true; btn.textContent='Rédaction…';
+  var lieu = i.lieuType==='gares encadrantes' ? 'entre '+i.gare+' et '+i.gare2 : 'en gare de '+i.gare;
+  var voie = (i.voieNum?'n° '+i.voieNum:'')+' ('+i.voieType+')';
+  google.script.run.withSuccessHandler(function(t){ i.description=t; T.incidents=1; save(); btn.disabled=false; btn.textContent='✨ Rédiger la description'; maj(); })
+   .withFailureHandler(function(e){
+      // Secours sans IA : texte générique à partir des saisies
+      i.description='À '+i.heure+', '+lieu+', voie '+voie+', PK '+i.pk+' : '+i.notes+'.';
+      T.incidents=1; save(); btn.disabled=false; btn.textContent='✨ Rédiger la description'; maj();
+      $('perte').textContent='IA indisponible ('+msgErr(e)+') : texte simple généré.'; })
+   .redigerIncident({heure:i.heure,lieu:lieu,voie:voie,pk:i.pk,notes:i.notes});
+};
+
+/* ---------- Reformulation des justifications ---------- */
+document.querySelectorAll('[data-ref]').forEach(function(b){
+  b.onclick=function(){
+    var p=b.dataset.ref.split('|'), k=p[0], quoi=p[1], txt=B[k]; if(!txt) return;
+    var ctx = quoi==='PS' ? ('PS prévue '+B.psPrevue+', réelle '+B.psReelle) : quoi==='FS' ? ('FS prévue '+B.fsPrevue+', réelle '+B.fsReelle) :
+      ('Retard de '+B.retardMin+' min'+(B.retardLieu?' à '+B.retardLieu:'')+' sur l\'arrivée');
+    var cat = quoi==='REG' ? 'regul' : 'justifs';
+    b.disabled=true; var old=b.textContent; b.textContent='…';
+    google.script.run.withSuccessHandler(function(t){ b.disabled=false; b.textContent=old; set(k,t); })
+      .withFailureHandler(function(e){ b.disabled=false; b.textContent=old; $('msg').className='err'; $('msg').textContent='IA : '+msgErr(e); })
+      .reformulerJustif(txt, ctx, cat);
+  };
+});
+
+/* ---------- Vues ---------- */
+$('btnInc').onclick=function(){
+  $('vueS').classList.add('hide'); $('vueC').classList.add('hide');
+  if(VUE==='B'){ VUE='I'; $('vueB').classList.add('hide'); $('vueI').classList.remove('hide'); $('btnInc').textContent='← Bulletin'; $('btnInc').classList.add('back');
+    if(!B.incidents.length) nouvelInc(); else { if(cI<0) cI=B.incidents.length-1; maj(); } }
+  else { VUE='B'; $('vueI').classList.add('hide'); $('vueB').classList.remove('hide'); $('btnInc').textContent='⚠ Incident'; $('btnInc').classList.remove('back'); maj(); }
+};
+
+/* ---------- Chargement d'un jour ---------- */
+function sdiff(a,b){ if(!a||!b) return 0; var x=a.split(':'),y=b.split(':');
+  var d=(+y[0]*60+ +y[1])-(+x[0]*60+ +x[1]); if(d<-720) d+=1440; if(d>720) d-=1440; return d; }
+function addMin(h,m){ var x=h.split(':'); var t=((+x[0]*60+ +x[1]+m)%1440+1440)%1440; return ('0'+Math.floor(t/60)).slice(-2)+':'+('0'+t%60).slice(-2); }
+// Si je change le départ réel, l'arrivée réelle suit (même durée de parcours que prévu), sauf si je l'ai saisie moi-même.
+function shiftArr(){
+  if(T.arrReelle || !B.depReelle || !B.depPrevue || !B.arrPrevue) return;
+  B.arrReelle=addMin(B.depReelle, diff(B.depPrevue,B.arrPrevue));
+}
+// Régularité calculée : retard à l'arrivée (minutes exactes), Oui à partir de 15 min, lieu = départ si le départ est en retard.
+function recalcRegul(){
+  var r=sdiff(B.arrPrevue,B.arrReelle);
+  if(!T.retardMin) B.retardMin=(r>0?r:'');
+  if(!T.regul) B.regul=(r>=15);
+  if(!T.retardLieu) B.retardLieu=(r>=15 && sdiff(B.depPrevue,B.depReelle)>=5) ? B.lieuDep : '';
+}
+// Passage automatique à la case suivante quand je tape à la main (2, 3, 4, 4 chiffres).
+var ORDRE=[['nbVeh',2],['longueur',3],['masse',4],['masseFreinee',4]];
+function avance(el,ev){
+  if(ev && /paste|drop|delete/i.test(ev.inputType||'')) return;
+  var n=ORDRE.map(function(x){return x[0]}).indexOf(el.dataset.k); if(n<0) return;
+  if(el.value.length>=ORDRE[n][1]){
+    var nx=ORDRE[n+1] && document.querySelector('[data-k="'+ORDRE[n+1][0]+'"]');
+    if(nx){ nx.focus(); if(nx.select) nx.select(); } else el.blur();
+  }
+}
+function chargerJour(j){
+  J=j; B=defauts(); T={};
+  Object.keys(j.prefill).forEach(function(k){ B[k]=j.prefill[k]; });
+  try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null');
+    if(s) Object.keys(s).forEach(function(k){ B[k]=s[k]; T[k]=1; }); }catch(e){}
+  if(!B.manDep) B.manDep='0'; if(!B.manArr) B.manArr='0';
+  shiftArr(); recalcRegul();
+  cI=B.incidents.length-1;
+  $('infoJour').textContent = j.nb+' commande(s) reçue(s) ce jour-là';
+  renderTrj(); chips(); maj();
+}
+$('jour').onchange=function(){ chargerJour(JOURS[+$('jour').value]); };
+
+/* ---------- Envoi ---------- */
+$('send').onclick=function(){
+  var m=$('msg'); m.className='err';
+  var req=[['nbVeh','Nombre de véhicules'],['longueur','Longueur'],['masse','Masse'],['masseFreinee','Masse freinée'],['indice','Indice de composition']];
+  for(var i=0;i<req.length;i++) if(!B[req[i][0]]){ m.textContent='Il manque : '+req[i][1]; return; }
+  if(decPS() && !B.justifPS){ m.textContent='Justification du décalage de PS ?'; return; }
+  if(decFS() && !B.justifFS){ m.textContent='Justification du décalage de FS ?'; return; }
+  var remplace=[];
+  Object.keys(EDIT).forEach(function(k){ var v=(B[k]||'').trim(); if(v && v!==EDIT[k]) remplace.push({cat:(k==='retardMotif'?'regul':'justifs'),de:EDIT[k],vers:v}); });
+  $('send').disabled=true; m.className=''; m.textContent='Envoi…';
+  B.incidents.forEach(function(x){ var p=diff(x.heure,x.reprise); x.perte=(p===''?'':p); x.lieu = x.lieuType==='gares encadrantes' ? 'entre '+x.gare+' et '+x.gare2 : 'gare de '+x.gare; });
+  google.script.run.withSuccessHandler(function(){ $('send').disabled=false; m.className='ok'; m.textContent='✔ Bulletin envoyé à ta boîte pro'; })
+    .withFailureHandler(function(e){ $('send').disabled=false; m.className='err'; m.textContent='Échec : '+msgErr(e)+' (réessaie)'; })
+    .envoyerBulletin({jour:J.jour,B:B,psDec:decPS(),fsDec:decFS(),securite:B.incidents.length>0,remplace:remplace});
+};
+
+/* ---------- Réglages (clé Gemini saisie par Talal lui-même) ---------- */
+function overlay(id){
+  var ouvert=!$(id).classList.contains('hide');
+  ['vueS','vueC'].forEach(function(x){ $(x).classList.add('hide'); });
+  if(ouvert){ $(VUE==='B'?'vueB':'vueI').classList.remove('hide'); return false; }
+  $('vueB').classList.add('hide'); $('vueI').classList.add('hide'); $(id).classList.remove('hide'); return true;
+}
+$('btnSet').onclick=function(){
+  if(!overlay('vueS')) return;
+  $('stTok').textContent = TOKEN ? '✔ Un code d\'accès est enregistré.' : 'Aucun code enregistré : colle-le ci-dessous.';
+  $('stIA').textContent='Vérification…';
+  google.script.run.withSuccessHandler(function(ok){ $('stIA').textContent = ok ? '✔ Une clé Gemini est enregistrée.' : 'Aucune clé enregistrée : l\'IA est désactivée.'; }).statutIA();
+};
+$('saveTok').onclick=function(){
+  var v=$('tokIA').value.trim(); if(!v) return;
+  TOKEN=v; try{ localStorage.setItem('bs_token',v); }catch(e){}
+  $('tokIA').value=''; $('msgTok').textContent='✔ Code enregistré. Chargement…'; $('stTok').textContent='✔ Un code d\'accès est enregistré.';
+  overlay('vueS'); demarrer();
+};
+$('saveCle').onclick=function(){
+  var v=$('cleIA').value.trim(); if(!v) return; $('msgCle').textContent='Enregistrement…';
+  google.script.run.withSuccessHandler(function(){ $('cleIA').value=''; $('msgCle').textContent='✔ Clé enregistrée.'; $('stIA').textContent='✔ Une clé Gemini est enregistrée.'; })
+    .withFailureHandler(function(e){ $('msgCle').textContent='Erreur : '+msgErr(e); }).enregistrerCleIA(v);
+};
+
+/* ---------- Discussion avec l'IA ---------- */
+var CH=[], MODE='court';
+function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function rendu(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'); }
+function bulle(role,txt){
+  var d=document.createElement('div'); d.className='bulle '+role; d.innerHTML=rendu(txt);
+  $('chatLog').appendChild(d); d.scrollIntoView({block:'end'}); return d;
+}
+$('btnChat').onclick=function(){
+  if(!overlay('vueC')) return;
+  google.script.run.withFailureHandler(function(){}).preparerDoc(MODE);
+};
+function envoyerChat(){
+  var q=$('chatIn').value.trim(); if(!q) return; $('chatIn').value='';
+  bulle('moi',q); var att=bulle('ia','Je cherche dans l\'instruction…'); $('chatSend').disabled=true;
+  google.script.run.withSuccessHandler(function(t){
+    att.innerHTML=rendu(t); CH.push({r:'user',t:q},{r:'model',t:t}); CH=CH.slice(-12); $('chatSend').disabled=false;
+  }).withFailureHandler(function(e){ att.textContent='Erreur : '+msgErr(e); $('chatSend').disabled=false; }).discuterIA(CH,q,MODE);
+}
+document.querySelectorAll('#modeDoc button').forEach(function(b){ b.onclick=function(){ MODE=b.dataset.m; document.querySelectorAll('#modeDoc button').forEach(function(x){ x.classList.toggle('on', x===b); }); google.script.run.withFailureHandler(function(){}).preparerDoc(MODE); }; });
+$('chatSend').onclick=envoyerChat;
+$('chatNew').onclick=function(){ CH=[]; $('chatLog').innerHTML=''; };
+
+/* ---------- Plein écran (le navigateur l'autorise au premier appui) ---------- */
+var FS_AUTO=true;
+var STANDALONE = !(window.matchMedia && matchMedia('(display-mode: browser)').matches);
+if(STANDALONE){ FS_AUTO=false; $('btnFs').classList.add('hide'); }
+function toast(t){ var e=$('toast'); e.textContent=t; e.classList.remove('hide'); clearTimeout(toast.h); toast.h=setTimeout(function(){ e.classList.add('hide'); },2600); }
+function entrerFs(manuel){
+  var e=document.documentElement, f=e.requestFullscreen||e.webkitRequestFullscreen;
+  if(!f){ if(manuel) toast('Plein écran non disponible sur ce navigateur'); FS_AUTO=false; return; }
+  var ko=function(){ FS_AUTO=false; if(manuel) toast('Plein écran refusé par le navigateur'); };
+  try{ var r=f.call(e); if(r&&r.catch) r.catch(ko); }catch(x){ ko(); }
+}
+$('btnFs').onclick=function(){
+  if(document.fullscreenElement){ FS_AUTO=false; document.exitFullscreen(); } else { FS_AUTO=true; entrerFs(true); }
+};
+document.addEventListener('fullscreenchange',function(){ if(!document.fullscreenElement) FS_AUTO=false; });
+document.addEventListener('click',function(ev){
+  if(FS_AUTO && !document.fullscreenElement && !(ev.target.closest && ev.target.closest('#btnFs'))) entrerFs(false);
+},true);
+
+/* ---------- Démarrage ---------- */
+function lireCache(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+function ecrireCache(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function afficherJours(l, garder){
+  JOURS=l;
+  if(!l.length){ $('jour').innerHTML='<option>Aucune commande trouvée</option>'; return; }
+  var cur = (garder && J) ? J.jour : null, idx=0;
+  $('jour').innerHTML=l.map(function(j,n){ return '<option value="'+n+'">'+esc(j.jour)+' – '+esc(j.code)+'</option>'; }).join('');
+  if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
+  $('jour').value=String(idx); chargerJour(l[idx]);
+}
+var DEMARRAGE_EN_COURS=false;
+function demarrer(){
+  if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
+  var cs=lireCache('bs_cache_sug'); if(cs){ SUG=cs; chips(); }
+  var cj=lireCache('bs_cache_jours'), depuisCache=false;
+  if(cj && cj.length){ afficherJours(cj,false); depuisCache=true; $('infoJour').textContent += ' · mise à jour…'; }
+  else $('jour').innerHTML='<option>Chargement…</option>';
+  google.script.run.withSuccessHandler(function(s){ SUG=s; ecrireCache('bs_cache_sug',s); chips(); }).withFailureHandler(function(){}).getSuggestions();
+  google.script.run.withSuccessHandler(function(l){
+    DEMARRAGE_EN_COURS=false; ecrireCache('bs_cache_jours',l); afficherJours(l,true);
+  }).withFailureHandler(function(e){
+    DEMARRAGE_EN_COURS=false;
+    if(depuisCache){ $('infoJour').textContent = J ? J.nb+' commande(s) (dernier chargement)' : ''; toast(/réseau/.test(msgErr(e)) ? 'Hors ligne : données du dernier chargement' : msgErr(e)); }
+    else $('jour').innerHTML='<option>Erreur : '+msgErr(e)+'</option>';
+  }).getJours();
+}
+window.addEventListener('online',function(){ if(TOKEN) demarrer(); });
+if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+if(TOKEN){ demarrer(); }
+else { overlay('vueS'); $('stTok').textContent='Aucun code enregistré : colle le code d\'accès que je t\'ai donné.'; }
+</script>
+</body>
+</html>
