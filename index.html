@@ -226,7 +226,7 @@
       <h3>📝 Description du cas</h3>
       <div class="f"><label>Ce qui s'est passé et ce que j'ai fait (notes rapides)</label>
         <textarea data-k="i.notes" placeholder="Ex : absence de tension en ligne, j'ai avisé le régulateur…"></textarea>
-        <button class="mini" id="redigeInc">✨ Rédiger la description</button></div>
+        <button class="mini" id="redigeInc">✨ Reformuler mon texte</button></div>
       <div class="f"><label>Description (modifiable)</label><textarea data-k="i.description" style="min-height:140px"></textarea></div>
     </div>
     <div class="card">
@@ -309,7 +309,7 @@ function defauts(){ return {code:'',client:'',lieuPS:'',lieuFS:'',psPrevue:'',fs
 /* ---------- Accès aux champs (b.xxx ou i.xxx = incident courant) ---------- */
 function inc(){ return B.incidents[cI]||null; }
 function get(k){ if(k.indexOf('i.')===0){var i=inc(); return i?i[k.slice(2)]:'';} return B[k]; }
-function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') shiftArr(); if(/^(dep|arr)(Prevue|Reelle)$/.test(k)) recalcRegul();} save(); maj(); }
+function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') shiftArr(); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
 function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=B[k]});
   try{localStorage.setItem('bs:'+J.jour, JSON.stringify(o));}catch(e){} }
 function decPS(){ return B.psFlag || (B.psPrevue!==B.psReelle); }
@@ -414,16 +414,13 @@ function nouvelInc(){
 $('newInc').onclick=nouvelInc;
 $('supInc').onclick=function(){ B.incidents.splice(cI,1); cI=B.incidents.length-1; T.incidents=1; save(); maj(); };
 $('redigeInc').onclick=function(){
-  var i=inc(); if(!i) return; var btn=$('redigeInc'); btn.disabled=true; btn.textContent='Rédaction…';
-  var lieu = i.lieuType==='gares encadrantes' ? 'entre '+i.gare+' et '+i.gare2 : 'en gare de '+i.gare;
-  var voie = (i.voieNum?'n° '+i.voieNum:'')+' ('+i.voieType+')';
-  google.script.run.withSuccessHandler(function(t){ i.description=t; T.incidents=1; save(); btn.disabled=false; btn.textContent='✨ Rédiger la description'; maj(); })
-   .withFailureHandler(function(e){
-      // Secours sans IA : texte générique à partir des saisies
-      i.description='À '+i.heure+', '+lieu+', voie '+voie+', PK '+i.pk+' : '+i.notes+'.';
-      T.incidents=1; save(); btn.disabled=false; btn.textContent='✨ Rédiger la description'; maj();
-      $('perte').textContent='IA indisponible ('+msgErr(e)+') : texte simple généré.'; })
-   .redigerIncident({heure:i.heure,lieu:lieu,voie:voie,pk:i.pk,notes:i.notes});
+  var i=inc(); if(!i) return; var btn=$('redigeInc');
+  if(!(i.notes||'').trim()){ toast('Écris d\'abord ton texte : je le reformule seulement'); return; }
+  btn.disabled=true; btn.textContent='Reformulation…';
+  var fin=function(){ btn.disabled=false; btn.textContent='✨ Reformuler mon texte'; maj(); };
+  google.script.run.withSuccessHandler(function(t){ i.description=t; T.incidents=1; save(); fin(); })
+   .withFailureHandler(function(e){ fin(); toast('IA indisponible : '+msgErr(e)); })
+   .redigerIncident({notes:i.notes});
 };
 
 /* ---------- Reformulation des justifications ---------- */
@@ -438,6 +435,12 @@ document.querySelectorAll('[data-ref]').forEach(function(b){
       .withFailureHandler(function(e){ b.disabled=false; b.textContent=old; $('msg').className='err'; $('msg').textContent='IA : '+msgErr(e); })
       .reformulerJustif(txt, ctx, cat);
   };
+});
+
+// En touchant la justification de FS encore vide, on reprend celle de la PS (modifiable ensuite).
+var taFS=document.querySelector('textarea[data-k="justifFS"]');
+taFS.addEventListener('focus',function(){
+  if(!(B.justifFS||'').trim() && (B.justifPS||'').trim()){ set('justifFS',B.justifPS); taFS.value=B.justifPS; }
 });
 
 /* ---------- Vues ---------- */
@@ -457,12 +460,14 @@ function shiftArr(){
   if(T.arrReelle || !B.depReelle || !B.depPrevue || !B.arrPrevue) return;
   B.arrReelle=addMin(B.depReelle, diff(B.depPrevue,B.arrPrevue));
 }
-// Régularité calculée : retard à l'arrivée (minutes exactes), Oui à partir de 15 min, lieu = départ si le départ est en retard.
+// Régularité : minutes = retard à l'arrivée, sinon retard au départ. Oui automatique à partir de 15 min à l'arrivée.
+// Lieu = départ si le départ est en retard.
 function recalcRegul(){
-  var r=sdiff(B.arrPrevue,B.arrReelle);
-  if(!T.retardMin) B.retardMin=(r>0?r:'');
-  if(!T.regul) B.regul=(r>=15);
-  if(!T.retardLieu) B.retardLieu=(r>=15 && sdiff(B.depPrevue,B.depReelle)>=5) ? B.lieuDep : '';
+  var rd=sdiff(B.depPrevue,B.depReelle), ra=sdiff(B.arrPrevue,B.arrReelle);
+  var r=ra>0?ra:(rd>0?rd:0);
+  if(!T.retardMin || B.retardMin==='') B.retardMin=r||'';
+  if(!T.regul) B.regul=(ra>=15);
+  if(!T.retardLieu || !B.retardLieu) B.retardLieu=(rd>=5) ? B.lieuDep : '';
 }
 // Passage automatique à la case suivante quand je tape à la main (2, 3, 4, 4 chiffres).
 var ORDRE=[['nbVeh',2],['longueur',3],['masse',4],['masseFreinee',4]];
@@ -498,7 +503,13 @@ $('send').onclick=function(){
   Object.keys(EDIT).forEach(function(k){ var v=(B[k]||'').trim(); if(v && v!==EDIT[k]) remplace.push({cat:(k==='retardMotif'?'regul':'justifs'),de:EDIT[k],vers:v}); });
   $('send').disabled=true; m.className=''; m.textContent='Envoi…';
   B.incidents.forEach(function(x){ var p=diff(x.heure,x.reprise); x.perte=(p===''?'':p); x.lieu = x.lieuType==='gares encadrantes' ? 'entre '+x.gare+' et '+x.gare2 : 'gare de '+x.gare; });
-  google.script.run.withSuccessHandler(function(){ $('send').disabled=false; m.className='ok'; m.textContent='✔ Bulletin envoyé à ta boîte pro'; })
+  google.script.run.withSuccessHandler(function(r){ $('send').disabled=false; m.className='ok'; m.textContent='✔ Bulletin envoyé à ta boîte pro';
+      if(r && r.texte){   // secours : le même mail, envoyé par l'appli Gmail du téléphone
+        var a=document.createElement('a'); a.textContent='Pas reçu ? Renvoyer avec Gmail';
+        a.href='mailto:'+r.a+'?subject='+encodeURIComponent(r.sujet)+'&body='+encodeURIComponent(r.texte.replace(/\n/g,'\r\n'));
+        a.style.cssText='display:block;margin-top:4px;color:#1565a8;font-weight:700';
+        m.appendChild(a);
+      } })
     .withFailureHandler(function(e){ $('send').disabled=false; m.className='err'; m.textContent='Échec : '+msgErr(e)+' (réessaie)'; })
     .envoyerBulletin({jour:J.jour,B:B,psDec:decPS(),fsDec:decFS(),securite:B.incidents.length>0,remplace:remplace});
 };
