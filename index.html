@@ -141,8 +141,7 @@
   </section>
 
   <section class="card">
-    <h3>📊 Sécurité / régularité</h3>
-    <div class="info" id="infoSec" style="margin-top:0"></div>
+    <h3>📊 Production</h3>
     <div class="f"><label>Régularité</label><div class="yn" data-t="regul"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
     <div class="zone hide" id="zRegul">
       <div class="g2">
@@ -202,6 +201,7 @@
 <div id="vueI" class="hide">
   <div class="card">
     <h3>⚠ Incidents du jour</h3>
+    <div class="info" id="infoSec" style="margin-top:0"></div>
     <div class="chips" id="listeInc"></div>
     <button class="mini" id="newInc">+ Nouvel incident</button>
   </div>
@@ -228,6 +228,13 @@
         <textarea data-k="i.notes" placeholder="Ex : absence de tension en ligne, j'ai avisé le régulateur…"></textarea>
         <button class="mini" id="redigeInc">✨ Reformuler mon texte</button></div>
       <div class="f"><label>Description (modifiable)</label><textarea data-k="i.description" style="min-height:140px"></textarea></div>
+    </div>
+    <div class="card">
+      <h3>📎 Photos de l'incident</h3>
+      <div class="info" style="margin-top:0">Elles seront jointes au mail du bulletin.</div>
+      <div id="phZone" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"></div>
+      <input type="file" id="phIn" accept="image/*" multiple style="display:none">
+      <button class="mini" id="phAdd">📷 Ajouter des photos</button>
     </div>
     <div class="card">
       <h3>🚨 Conséquences</h3>
@@ -310,7 +317,8 @@ function defauts(){ return {code:'',client:'',lieuPS:'',lieuFS:'',psPrevue:'',fs
 function inc(){ return B.incidents[cI]||null; }
 function get(k){ if(k.indexOf('i.')===0){var i=inc(); return i?i[k.slice(2)]:'';} return B[k]; }
 function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') shiftArr(); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
-function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=B[k]});
+function sansPhotos(l){ return l.map(function(i){ var c={}; Object.keys(i).forEach(function(k){ if(k!=='photos') c[k]=i[k]; }); return c; }); }
+function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=(k==='incidents')?sansPhotos(B.incidents):B[k]});
   try{localStorage.setItem('bs:'+J.jour, JSON.stringify(o));}catch(e){} }
 function decPS(){ return B.psFlag || (B.psPrevue!==B.psReelle); }
 function decFS(){ return B.fsFlag || (B.fsPrevue!==B.fsReelle); }
@@ -345,7 +353,7 @@ function maj(){
     var p=diff(i.heure,i.reprise); i.perte = (p===''?'':p);
     $('perte').textContent = p!=='' ? 'Conséquence : perte de temps de '+p+' min' : '';
   }
-  listeInc();
+  listeInc(); renderPh();
 }
 
 function chips(){
@@ -408,11 +416,44 @@ function listeInc(){
 }
 function nouvelInc(){
   B.incidents.push({heure:maintenant(),lieuType:'gare',gare:'',gare2:'',voieNum:'',pk:'',voieType:'Voie principale',
-    typeEv:'',mesure:'',engagement:false,notes:'',description:'',em:false,dds:false,wagons:'0',cale:false,reprise:'',perte:''});
-  cI=B.incidents.length-1; T.incidents=1; save(); maj();
+    typeEv:'',mesure:'',engagement:false,notes:'',description:'',em:false,dds:false,wagons:'0',cale:false,reprise:'',perte:'',photos:[]});
+  cI=B.incidents.length-1; T.incidents=1; save(); savePh(); maj();
 }
 $('newInc').onclick=nouvelInc;
-$('supInc').onclick=function(){ B.incidents.splice(cI,1); cI=B.incidents.length-1; T.incidents=1; save(); maj(); };
+$('supInc').onclick=function(){ B.incidents.splice(cI,1); cI=B.incidents.length-1; T.incidents=1; save(); savePh(); maj(); };
+
+/* ---------- Photos de l'incident (réduites sur le téléphone, jointes au mail) ---------- */
+function savePh(){ if(!J) return;
+  try{ localStorage.setItem('bsph:'+J.jour, JSON.stringify(B.incidents.map(function(i){ return i.photos||[]; }))); }
+  catch(e){ toast('Mémoire pleine : photos non conservées si tu fermes l\'appli'); } }
+var PH_SIG='';
+function renderPh(){
+  var i=inc(), z=$('phZone'); var l=(i&&i.photos)||[];
+  var sig=cI+':'+l.length+':'+(l.length?l[l.length-1].length:0); if(sig===PH_SIG) return; PH_SIG=sig;
+  z.innerHTML='';
+  l.forEach(function(d,n){
+    var w=document.createElement('div'); w.style.cssText='position:relative';
+    var im=document.createElement('img'); im.src=d; im.style.cssText='width:88px;height:88px;object-fit:cover;border-radius:10px;border:1.5px solid var(--ligne)';
+    var x=document.createElement('button'); x.textContent='✕'; x.style.cssText='position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:13px;border:0;background:#c62828;color:#fff;font-size:14px';
+    x.onclick=function(){ i.photos.splice(n,1); savePh(); renderPh(); };
+    w.appendChild(im); w.appendChild(x); z.appendChild(w); });
+}
+function reduirePhoto(file){
+  return new Promise(function(ok,ko){
+    var url=URL.createObjectURL(file), im=new Image();
+    im.onload=function(){ var m=1600, k=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement('canvas');
+      c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',0.75)); };
+    im.onerror=function(){ URL.revokeObjectURL(url); ko(new Error('photo illisible')); };
+    im.src=url; });
+}
+$('phAdd').onclick=function(){ $('phIn').click(); };
+$('phIn').onchange=function(){
+  var i=inc(), fs=[].slice.call(this.files||[]); this.value=''; if(!i||!fs.length) return;
+  $('phAdd').disabled=true; $('phAdd').textContent='Préparation…';
+  fs.reduce(function(p,f){ return p.then(function(){ return reduirePhoto(f).then(function(d){ (i.photos=i.photos||[]).push(d); }).catch(function(){ toast('Une photo n\'a pas pu être lue'); }); }); },Promise.resolve())
+    .then(function(){ $('phAdd').disabled=false; $('phAdd').textContent='📷 Ajouter des photos'; savePh(); renderPh(); });
+};
 $('redigeInc').onclick=function(){
   var i=inc(); if(!i) return; var btn=$('redigeInc');
   if(!(i.notes||'').trim()){ toast('Écris d\'abord ton texte : je le reformule seulement'); return; }
@@ -485,6 +526,8 @@ function chargerJour(j){
   try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null');
     if(s) Object.keys(s).forEach(function(k){ B[k]=s[k]; T[k]=1; }); }catch(e){}
   if(!B.manDep) B.manDep='0'; if(!B.manArr) B.manArr='0';
+  try{ var ph=JSON.parse(localStorage.getItem('bsph:'+j.jour)||'[]'); B.incidents.forEach(function(x,n){ x.photos=ph[n]||[]; }); }catch(e){}
+  PH_SIG='';
   shiftArr(); recalcRegul();
   cI=B.incidents.length-1;
   $('infoJour').textContent = j.nb+' commande(s) reçue(s) ce jour-là';
@@ -503,7 +546,9 @@ $('send').onclick=function(){
   Object.keys(EDIT).forEach(function(k){ var v=(B[k]||'').trim(); if(v && v!==EDIT[k]) remplace.push({cat:(k==='retardMotif'?'regul':'justifs'),de:EDIT[k],vers:v}); });
   $('send').disabled=true; m.className=''; m.textContent='Envoi…';
   B.incidents.forEach(function(x){ var p=diff(x.heure,x.reprise); x.perte=(p===''?'':p); x.lieu = x.lieuType==='gares encadrantes' ? 'entre '+x.gare+' et '+x.gare2 : 'gare de '+x.gare; });
-  google.script.run.withSuccessHandler(function(r){ $('send').disabled=false; m.className='ok'; m.textContent='✔ Bulletin envoyé à ta boîte pro';
+  var nbPh=B.incidents.reduce(function(s,x){ return s+((x.photos||[]).length); },0);
+  google.script.run.withSuccessHandler(function(r){ $('send').disabled=false; m.className='ok'; m.textContent='✔ Bulletin envoyé à ta boîte pro'+(nbPh?(' avec '+nbPh+' photo'+(nbPh>1?'s':'')):'');
+      if(nbPh && !(r && r.nbPj===nbPh)){ m.className='err'; m.textContent='⚠ Bulletin envoyé SANS les photos (serveur pas à jour) : joins-les toi-même avec Gmail.'; }
       if(r && r.texte){   // secours : le même mail, envoyé par l'appli Gmail du téléphone
         var a=document.createElement('a'); a.textContent='Pas reçu ? Renvoyer avec Gmail';
         a.href='mailto:'+r.a+'?subject='+encodeURIComponent(r.sujet)+'&body='+encodeURIComponent(r.texte.replace(/\n/g,'\r\n'));
