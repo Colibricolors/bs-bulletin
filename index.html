@@ -497,9 +497,12 @@ function sdiff(a,b){ if(!a||!b) return 0; var x=a.split(':'),y=b.split(':');
   var d=(+y[0]*60+ +y[1])-(+x[0]*60+ +x[1]); if(d<-720) d+=1440; if(d>720) d-=1440; return d; }
 function addMin(h,m){ var x=h.split(':'); var t=((+x[0]*60+ +x[1]+m)%1440+1440)%1440; return ('0'+Math.floor(t/60)).slice(-2)+':'+('0'+t%60).slice(-2); }
 // Si je change le départ réel, l'arrivée réelle suit (même durée de parcours que prévu), sauf si je l'ai saisie moi-même.
+// L'arrivée de départ est celle de la commande ; je la décale seulement de l'écart que j'ai moi-même mis sur le départ réel.
 function shiftArr(){
-  if(T.arrReelle || !B.depReelle || !B.depPrevue || !B.arrPrevue) return;
-  B.arrReelle=addMin(B.depReelle, diff(B.depPrevue,B.arrPrevue));
+  if(T.arrReelle || !B.depReelle) return;
+  var pf=(J&&J.prefill)||{}, bd=pf.depReelle||pf.depPrevue, ba=pf.arrReelle||pf.arrPrevue;
+  if(!bd || !ba) return;
+  B.arrReelle=addMin(ba, sdiff(bd,B.depReelle));
 }
 // Régularité : minutes = retard à l'arrivée, sinon retard au départ. Oui automatique à partir de 15 min à l'arrivée.
 // Lieu = départ si le départ est en retard.
