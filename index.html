@@ -609,6 +609,12 @@ function demarrer(){
   }).getJours();
 }
 window.addEventListener('online',function(){ if(TOKEN) demarrer(); });
+// Appli restée ouverte en arrière-plan : au retour, on relit les commandes (au plus une fois par minute).
+var DERNIERE_MAJ=Date.now();
+function actualiser(force){ if(!TOKEN) return; if(!force && Date.now()-DERNIERE_MAJ<60000) return; DERNIERE_MAJ=Date.now(); demarrer(); }
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') actualiser(false); });
+(function(){ var a=document.createElement('button'); a.textContent='↻ Actualiser'; a.className='mini sec'; a.style.cssText='margin:6px 0 0';
+  a.onclick=function(){ toast('Mise à jour des commandes…'); actualiser(true); }; $('infoJour').parentNode.appendChild(a); })();
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
 if(TOKEN){ demarrer(); }
 else { overlay('vueS'); $('stTok').textContent='Aucun code enregistré : colle le code d\'accès que je t\'ai donné.'; }
