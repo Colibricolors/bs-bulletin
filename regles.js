@@ -172,6 +172,8 @@ function COHERENCE(f, b, pf) {
     if (!okn) return R;
   }
 
+  if (f.apercu) add('apercu', 'ko', 'Bulletin de freinage provisoire', '', 'C\'est une « Preview » : elle sert à préparer le train. Il faut le bulletin définitif avant le départ. Dès qu\'il arrive, il remplace celui-ci.');
+
   // Départ interdit ou freinage insuffisant
   if (f.avarie === true) add('avarie', 'ko', 'Véhicule avarié en queue', 'Oui', 'Pas de départ avec un véhicule avarié en queue.');
   else if (f.avarie === false && f.photo) add('avarie', 'warn', 'Véhicule avarié en queue', 'Non', 'Lu sur ta photo : confirme la case 13 sur le papier.');
