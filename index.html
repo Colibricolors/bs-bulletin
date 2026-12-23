@@ -89,6 +89,15 @@
   .regle.ko span b{color:var(--rouge)}.regle.warn span b{color:var(--ambre)}
   .regle p{grid-column:1/-1;margin:0;font-size:14px;color:var(--gris)}
   .regle.ko p,.regle.warn p{color:var(--encre)}
+  #kvb{background:#1d2023;color:#f2f2ee;border-radius:10px;padding:12px 14px 14px;display:grid;grid-template-columns:auto auto auto 1fr;gap:0 18px;align-items:end;margin-bottom:10px}
+  #kvb div>small{display:block;text-align:center;font-size:14px;font-weight:700;margin-bottom:6px}
+  #kvb p{margin:0;display:flex;gap:4px}
+  #kvb p b{width:27px;height:42px;border-radius:3px;background:#34383c;font:600 28px/42px inherit;font-size:28px;font-weight:600;line-height:42px;text-align:center;font-variant-numeric:tabular-nums}
+  #kvb .dec b{background:#a4552f}
+  #kvb .cl{justify-self:end;display:flex;gap:4px;font-size:15px;font-weight:700}
+  #kvb .cl span{padding:0 5px;height:42px;line-height:42px;border-radius:3px;color:#8d9398}#kvb .cl .on{background:#f2f2ee;color:#1d2023}
+  #pages{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#pages img{width:66px;height:88px;object-fit:cover;border-radius:6px;border:1.5px solid var(--trait)}
+  #pages span{position:relative}#pages button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border:0;border-radius:50%;background:var(--rouge);color:var(--papier)}
   .regle .mini{grid-column:1/-1;justify-self:start;margin:6px 0 0}
   details summary{padding:12px 0;color:var(--rail);font-weight:600;cursor:pointer;border-top:1px solid var(--trait)}
   .reste{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--trait);padding:13px 0}
@@ -124,7 +133,13 @@
   <button id="alerte" class="hide"></button>
 
   <div data-page="train">
-    <section><h2>Bulletin de freinage</h2><div class="note" id="bfNote" style="margin-top:0"></div><div id="bfListe"></div></section>
+    <section><h2>À afficher au KVB</h2><div id="kvb"></div><div class="note" id="kvbNote" style="margin-top:0" role="status"></div></section>
+    <section><h2>Bulletin de freinage</h2><div class="note" id="bfNote" style="margin-top:0"></div><div id="bfListe"></div>
+      <div id="pages"></div>
+      <button class="mini" id="docLire">Lire les photos</button>
+      <button class="mini sec" id="docPhoto">Prendre en photo</button> <button class="mini sec" id="docFich">Choisir un fichier</button> <button class="mini sec" id="docSup">Retirer ce document</button>
+      <div class="err" id="docMsg" role="status"></div>
+      <input type="file" id="docCam" accept="image/*" capture="environment" style="display:none"><input type="file" id="docIn" accept="image/*,application/pdf" multiple style="display:none"></section>
     <section>
       <h2>Composition</h2>
       <div class="g2">
@@ -419,17 +434,59 @@ function ligneRegle(r){ return '<div class="regle '+r.niv+'"><b>'+esc(r.titre)+'
 document.addEventListener('click',function(e){ var id=e.target.dataset&&e.target.dataset.fix; if(!id) return; var r=BF.filter(function(x){ return x.id===id; })[0]; if($('dlg').open) $('dlg').close(); if(r && r.fix){ set(r.fix.k,r.fix.v); toast('Corrigé'); } });
 function majBF(){
   var f=J&&J.bf, n=$('bfNote'), z=$('bfListe'); BF=[]; z.innerHTML='';
-  if(!f){ n.textContent='Pas encore reçu. Envoie le PDF TRAIN_DOCUMENTATION de ta boîte pro à ta boîte perso, puis appuie sur Actualiser : la composition se remplit toute seule.'; return; }
+  if(!f){ n.textContent='Pas encore reçu. Envoie le PDF TRAIN_DOCUMENTATION à ta boîte perso puis appuie sur Actualiser, ou prends le papier en photo : bulletin et relevé, une photo par page.'; return; }
   try{ BF=COHERENCE(f,B,J.prefill); }catch(e){ console.error(e); n.textContent='Contrôle impossible : vérifie à la main.'; return; }
   var d=new Date(f.recu), v=BF.filter(function(r){ return r.niv==='ko'||r.niv==='warn'; }), o=BF.filter(function(r){ return v.indexOf(r)<0; });
   v.sort(function(a,b){ return (a.niv==='ko'?0:1)-(b.niv==='ko'?0:1); });
-  n.textContent=(f.autre||f.erreur?'Reçu':'Composition remplie avec le PDF reçu')+' le '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' à '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(v.length||f.erreur?'.':'. Tout correspond.');
+  n.textContent=(f.autre||f.erreur?'Reçu':f.photo?'Composition remplie avec tes photos':f.ajoute?'Composition remplie avec ton fichier':'Composition remplie avec le PDF reçu')+' le '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' à '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(v.length||f.erreur?'.':'. Tout correspond.')+(f.photo?' Une photo peut être mal lue : compare les chiffres avec le papier.':'');
   var ouvert=BF_OUV; z.innerHTML=v.map(ligneRegle).join('')+(o.length?'<details'+(ouvert?' open':'')+'><summary>'+o.length+' points vérifiés</summary>'+o.map(ligneRegle).join('')+'</details>':'');
   var de=z.querySelector('details'); if(de) de.ontoggle=function(){ BF_OUV=de.open; };
 }
 var BF_OUV=false;
+
+/* ---------- KVB : présenté comme le pupitre ---------- */
+function majKVB(){
+  var r=KVB(B,SUG.kvb), z=$('kvb'), n=$('kvbNote'), ch=function(s,k){ s=s||'–––'.slice(0,k); return s.split('').map(function(c){ return '<b>'+c+'</b>'; }).join(''); };
+  z.innerHTML='<div><small>V</small><p>'+ch(r.v,2)+'</p></div><div><small>L</small><p>'+ch(r.l,1)+'</p></div><div class="dec"><small>D</small><p>'+ch(r.d,3)+'</p></div><div class="cl"><span'+(r.c==='ME'?' class="on"':'')+'>ME</span><span'+(r.c==='MA'?' class="on"':'')+'>MA</span></div>';
+  z.setAttribute('role','img'); z.setAttribute('aria-label','KVB : vitesse '+(r.v||'inconnue')+', longueur '+(r.l||'inconnue')+', décélération '+(r.d||'inconnue')+', '+(r.c||''));
+  var lim=J&&J.bf&&!J.bf.autre&&J.bf.vmax ? 'Un transport est limité à '+J.bf.vmax+' km/h : adapte la vitesse. ' : '';
+  n.className='note'+(r.err||lim?' alerte':''); n.textContent = r.err || (r.manque.length ? 'Il manque '+r.manque.join(', ')+'.' : lim+r.det+(r.d?' Vérifie avec la fiche 7030 avant de valider.':''));
+  if(r.bas) BF.push({id:'bf:kvb',niv:'ko',titre:'Masse freinée trop faible pour le KVB',valeur:'',max:'',detail:r.err,fix:null});
+}
+
+/* ---------- Document ajouté depuis le téléphone (photos du papier ou PDF) ---------- */
+var PAGES=[], DOC_OCC=false;
+function majDoc(){ $('docLire').classList.toggle('hide',!PAGES.length); $('docLire').textContent = PAGES.length>1?'Lire les '+PAGES.length+' photos':'Lire la photo'; $('docSup').classList.toggle('hide',!(J&&J.bf&&J.bf.ajoute)); }
+function renduPages(){ var z=$('pages'); z.innerHTML=''; PAGES.forEach(function(d,k){ var s=document.createElement('span'), i=document.createElement('img'), x=document.createElement('button'); i.src=d; i.alt='Page '+(k+1); x.textContent='✕'; x.setAttribute('aria-label','Retirer la page '+(k+1)); x.onclick=function(){ if(DOC_OCC) return; PAGES.splice(k,1); renduPages(); }; s.appendChild(i); s.appendChild(x); z.appendChild(s); }); majDoc(); }
+// Le document ajouté à la main remplace celui du mail, sauf si un mail plus récent arrive.
+function appliquerDoc(j){
+  var d=lireCache('bsbf:'+j.jour); if(!d || (j.bf && !j.bf.ajoute && j.bf.recu>d.recu)) return;
+  if(!j.pf0){ j.pf0=JSON.parse(JSON.stringify(j.prefill)); j.bf0=j.bf||null; }
+  var p=JSON.parse(JSON.stringify(j.pf0)), nums=p.numOptions||[];
+  d.autre = nums.length>0 && d.nums.length>0 && !d.nums.some(function(a){ return nums.some(function(b){ return Math.floor(a/2)===Math.floor(b/2); }); });
+  if(p.indiceCmd===undefined) p.indiceCmd=p.indice||'';
+  if(!d.autre) Object.keys(d.champs||{}).forEach(function(k){ p[k]=d.champs[k]; });
+  j.prefill=p; j.bf=d;
+}
+function lireDoc(liste){
+  if(DOC_OCC||!J||!liste.length) return; DOC_OCC=true; var j=J.jour, m=$('docMsg'), bs=[$('docLire'),$('docPhoto'),$('docFich'),$('docSup')]; m.className=''; m.textContent='Lecture en cours, environ une minute, parfois plus si l\'IA est chargée…'; bs.forEach(function(b){ b.disabled=true; });
+  appelAPI('lireDocument',[liste]).then(function(d){ ecrireCache('bsbf:'+j,d); PAGES=[]; m.textContent='';
+    var x=JOURS.filter(function(z){ return z.jour===j; })[0]; if(x){ appliquerDoc(x); if(J.jour===j) chargerJour(x); } renduPages(); toast('Document lu'); },
+    function(e){ m.className='err'; m.textContent='Lecture impossible : '+msgErr(e); })
+    .then(function(){ DOC_OCC=false; bs.forEach(function(b){ b.disabled=false; }); });
+}
+function ajouterFichiers(fs){
+  fs=[].slice.call(fs||[]); $('docMsg').textContent='';
+  var pdf=fs.filter(function(f){ return /pdf$/i.test(f.type)||/\.pdf$/i.test(f.name); })[0];
+  if(pdf){ var r=new FileReader(); r.onload=function(){ lireDoc([String(r.result).replace(/^data:[^;,]*/,'data:application/pdf')]); }; r.readAsDataURL(pdf); return; }
+  fs.reduce(function(p,f){ return p.then(function(){ return reduirePhoto(f,2600,0.85).then(function(d){ if(PAGES.length<8) PAGES.push(d); else toast('8 pages au maximum'); }).catch(function(){ toast('Une photo n\'a pas pu être lue'); }); }); },Promise.resolve()).then(renduPages);
+}
+$('docPhoto').onclick=function(){ $('docCam').click(); }; $('docFich').onclick=function(){ $('docIn').click(); };
+$('docCam').onchange=$('docIn').onchange=function(){ var f=[].slice.call(this.files||[]); this.value=''; ajouterFichiers(f); };
+$('docLire').onclick=function(){ lireDoc(PAGES.slice()); };
+$('docSup').onclick=function(){ if(!J||DOC_OCC) return; try{ localStorage.removeItem('bsbf:'+J.jour); }catch(e){} if(J.pf0){ J.prefill=J.pf0; J.bf=J.bf0; delete J.pf0; delete J.bf0; } chargerJour(J); toast('Document retiré'); };
 function majRegles(){
-  majBF();
+  majBF(); majKVB(); majDoc();
   var L=SUG.limites; REG=[];
   if(J && L){ try{ REG=REGLES.controler(JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }), J.jour, L); }catch(e){ console.error(e); } }
   var rang={ko:0,warn:1,info:2,ok:3}, l=REG.slice().sort(function(a,b){ return rang[a.niv]-rang[b.niv]; });
@@ -585,12 +642,12 @@ function renderPh(){
     x.onclick=function(){ i.photos.splice(n,1); savePh(); renderPh(); };
     w.appendChild(im); w.appendChild(x); z.appendChild(w); });
 }
-function reduirePhoto(file){
+function reduirePhoto(file,max,qual){
   return new Promise(function(ok,ko){
     var url=URL.createObjectURL(file), im=new Image();
-    im.onload=function(){ var m=1600, k=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement('canvas');
+    im.onload=function(){ var m=max||1600, k=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement('canvas');
       c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',0.75)); };
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',qual||0.75)); };
     im.onerror=function(){ URL.revokeObjectURL(url); ko(new Error('photo illisible')); };
     im.src=url; });
 }
@@ -682,7 +739,7 @@ function chargerJour(j){
   $('infoJour').textContent = j.nb+(j.nb>1?' commandes reçues':' commande reçue');
   renderTrj(); chips(); maj();
 }
-$('jour').onchange=function(){ chargerJour(JOURS[+$('jour').value]); };
+$('jour').onchange=function(){ if(DOC_OCC){ toast('Attends la fin de la lecture'); $('jour').value=String(JOURS.indexOf(J)); return; } PAGES=[]; renduPages(); $('docMsg').textContent=''; chargerJour(JOURS[+$('jour').value]); };
 
 /* ---------- Envoi ---------- */
 $('send').onclick=function(){
@@ -781,7 +838,7 @@ function libelleJour(j){ var a=j.jour.split('/'), d=new Date(+a[2],a[1]-1,+a[0])
 // Par défaut : la dernière journée déjà commencée (la commande du lendemain arrive souvent avant).
 function jourParDefaut(l){ var m=Date.now()/60000; for(var n=0;n<l.length;n++){ var s=null; try{ s=REGLES.service(l[n].jour,l[n].prefill,l[n].prefill,SUG.limites||{}); }catch(e){} if(s && s.ps<=m) return n; } return 0; }
 function afficherJours(l, garder){
-  JOURS=l;
+  JOURS=l; l.forEach(appliquerDoc);
   if(!l.length){ $('jour').innerHTML='<option>Aucune commande trouvée</option>'; return; }
   var cur = (garder && J) ? J.jour : null, idx=jourParDefaut(l);
   $('jour').innerHTML=l.map(function(j,n){ return '<option value="'+n+'">'+esc(libelleJour(j))+'</option>'; }).join('');
