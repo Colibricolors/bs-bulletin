@@ -89,6 +89,8 @@
   .regle.ko span b{color:var(--rouge)}.regle.warn span b{color:var(--ambre)}
   .regle p{grid-column:1/-1;margin:0;font-size:14px;color:var(--gris)}
   .regle.ko p,.regle.warn p{color:var(--encre)}
+  .regle .mini{grid-column:1/-1;justify-self:start;margin:6px 0 0}
+  details summary{padding:12px 0;color:var(--rail);font-weight:600;cursor:pointer;border-top:1px solid var(--trait)}
   .reste{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--trait);padding:13px 0}
   .reste:first-of-type{border-top:0}
   #send{width:100%;height:56px;font-size:18px;border:0;border-radius:8px;background:var(--rail);color:var(--surrail);font-weight:700;margin-bottom:10px}
@@ -122,6 +124,7 @@
   <button id="alerte" class="hide"></button>
 
   <div data-page="train">
+    <section><h2>Bulletin de freinage</h2><div class="note" id="bfNote" style="margin-top:0"></div><div id="bfListe"></div></section>
     <section>
       <h2>Composition</h2>
       <div class="g2">
@@ -408,30 +411,49 @@ function majLigne(){
 }
 
 /* ---------- Règles de temps de travail ---------- */
-var REG=[], REG_H=0;
+var REG=[], REG_H=0, BF=[], BFK=['nbVeh','longueur','masse','masseFreinee','indice'];   // BFK : repris du bulletin de freinage si je les vide
 function lireB(j){ var b=defauts(), t={}; Object.keys(j.prefill).forEach(function(k){ b[k]=JSON.parse(JSON.stringify(j.prefill[k])); });
-  try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s) Object.keys(s).forEach(function(k){ b[k]=s[k]; t[k]=1; }); }catch(e){} return {b:b,t:t}; }
-function ligneRegle(r){ return '<div class="regle '+r.niv+'"><b>'+esc(r.titre)+'</b><span><b>'+esc(r.valeur)+'</b>'+(r.max?(r.valeur?' / ':'max ')+esc(r.max):'')+'</span>'+(r.detail?'<p>'+esc(r.detail)+'</p>':'')+'</div>'; }
+  try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s) Object.keys(s).forEach(function(k){ if(s[k]==='' && BFK.indexOf(k)>=0) return; b[k]=s[k]; t[k]=1; }); }catch(e){} return {b:b,t:t}; }
+function ligneRegle(r){ return '<div class="regle '+r.niv+'"><b>'+esc(r.titre)+'</b><span><b>'+esc(r.valeur)+'</b>'+(r.max?(r.valeur?' / ':'max ')+esc(r.max):'')+'</span>'+(r.detail?'<p>'+esc(r.detail)+'</p>':'')+(r.fix?'<button class="mini sec" data-fix="'+esc(r.id)+'">'+(typeof r.fix.v==='boolean'?'Mettre '+(r.fix.v?'Oui':'Non'):'Mettre '+esc(r.fix.v))+'</button>':'')+'</div>'; }
+// Correction proposée : appliquée seulement quand j'appuie.
+document.addEventListener('click',function(e){ var id=e.target.dataset&&e.target.dataset.fix; if(!id) return; var r=BF.filter(function(x){ return x.id===id; })[0]; if($('dlg').open) $('dlg').close(); if(r && r.fix){ set(r.fix.k,r.fix.v); toast('Corrigé'); } });
+function majBF(){
+  var f=J&&J.bf, n=$('bfNote'), z=$('bfListe'); BF=[]; z.innerHTML='';
+  if(!f){ n.textContent='Pas encore reçu. Envoie le PDF TRAIN_DOCUMENTATION de ta boîte pro à ta boîte perso, puis appuie sur Actualiser : la composition se remplit toute seule.'; return; }
+  try{ BF=COHERENCE(f,B,J.prefill); }catch(e){ console.error(e); n.textContent='Contrôle impossible : vérifie à la main.'; return; }
+  var d=new Date(f.recu), v=BF.filter(function(r){ return r.niv==='ko'||r.niv==='warn'; }), o=BF.filter(function(r){ return v.indexOf(r)<0; });
+  v.sort(function(a,b){ return (a.niv==='ko'?0:1)-(b.niv==='ko'?0:1); });
+  n.textContent=(f.autre||f.erreur?'Reçu':'Composition remplie avec le PDF reçu')+' le '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' à '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(v.length||f.erreur?'.':'. Tout correspond.');
+  var ouvert=BF_OUV; z.innerHTML=v.map(ligneRegle).join('')+(o.length?'<details'+(ouvert?' open':'')+'><summary>'+o.length+' points vérifiés</summary>'+o.map(ligneRegle).join('')+'</details>':'');
+  var de=z.querySelector('details'); if(de) de.ontoggle=function(){ BF_OUV=de.open; };
+}
+var BF_OUV=false;
 function majRegles(){
+  majBF();
   var L=SUG.limites; REG=[];
   if(J && L){ try{ REG=REGLES.controler(JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }), J.jour, L); }catch(e){ console.error(e); } }
   var rang={ko:0,warn:1,info:2,ok:3}, l=REG.slice().sort(function(a,b){ return rang[a.niv]-rang[b.niv]; });
   $('regles').innerHTML = l.length ? l.map(ligneRegle).join('') : '<p class="note" style="margin-top:0">Il manque les heures de prise et de fin de service'+(L?'':', ou la mise à jour du serveur')+'.</p>';
-  var ko=l.filter(function(r){return r.niv==='ko'}), wa=l.filter(function(r){return r.niv==='warn'}), al=ko.concat(wa), a=$('alerte');
+  var nr=l.filter(function(r){return r.niv==='ko'||r.niv==='warn'}), tous=BF.concat(l), ko=tous.filter(function(r){return r.niv==='ko'}), wa=tous.filter(function(r){return r.niv==='warn'}), al=ko.concat(wa), a=$('alerte');
   a.classList.toggle('hide',!al.length); a.classList.toggle('warn',!ko.length);
-  if(al.length) a.innerHTML='<b>'+esc(al[0].titre)+' : '+esc(al[0].valeur)+(al[0].max?' (limite '+esc(al[0].max)+')':'')+'</b>'+(al.length>1?'<br>et '+(al.length-1)+' autre'+(al.length>2?'s':'')+' point'+(al.length>2?'s':'')+' à voir':'');
-  pastille('regles',al.length,ko.length>0);
+  if(al.length) a.innerHTML='<b>'+esc(al[0].titre)+(al[0].valeur?' : '+esc(al[0].valeur):'')+(al[0].max?' (limite '+esc(al[0].max)+')':'')+'</b>'+(al.length>1?'<br>et '+(al.length-1)+' autre'+(al.length>2?'s':'')+' point'+(al.length>2?'s':'')+' à voir':'');
+  a.dataset.va=al.length?pageRegle(al[0]):''; pastille('regles',nr.length,nr.some(function(r){return r.niv==='ko'}));
   clearTimeout(REG_H); if(ko.length) REG_H=setTimeout(function(){ prevenir(ko); },900);
 }
+function estBF(r){ return r.id.indexOf('bf:')===0; }
+function pageRegle(r){ return estBF(r)?'train':'regles'; }
+function cleAlerte(r){ return estBF(r) ? r.id+'@'+String((J.bf||{}).recu||'') : r.id; }   // nouveau PDF reçu = nouvel avertissement
 // Fenêtre d'avertissement : une seule fois par dépassement et par journée, jamais pendant une saisie.
 function prevenir(ko){
   if(!J || $('dlg').open) return;
   if(/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){ REG_H=setTimeout(function(){ majRegles(); },1500); return; }
-  var sig=ko.map(function(r){return r.id}).sort().join(','), cle='bsal:'+J.jour, vu=''; try{ vu=localStorage.getItem(cle)||''; }catch(e){}
-  var neuf=ko.filter(function(r){ return vu.split(',').indexOf(r.id)<0; }); 
+  var sig=ko.map(cleAlerte).sort().join(','), cle='bsal:'+J.jour, vu=''; try{ vu=localStorage.getItem(cle)||''; }catch(e){}
+  var neuf=ko.filter(function(r){ return vu.split(',').indexOf(cleAlerte(r))<0; }); 
   if(!neuf.length) return;
   try{ localStorage.setItem(cle,sig); }catch(e){}
-  $('dlg').querySelector('h2').textContent = neuf.length>1 ? neuf.length+' durées non respectées' : 'Durée non respectée';
+  var bf=neuf.filter(estBF).length;
+  $('dlg').querySelector('h2').textContent = bf===neuf.length ? (neuf.some(function(r){return r.id==='bf:avarie'}) ? 'Départ impossible' : bf>1 ? bf+' incohérences à vérifier' : 'Incohérence à vérifier') : bf ? neuf.length+' points à vérifier' : neuf.length>1 ? neuf.length+' durées non respectées' : 'Durée non respectée';
+  $('dlg').dataset.va=pageRegle(neuf[0]); $('dlgVoir').textContent=bf?'Voir le détail':'Voir les règles';
   $('dlgCorps').innerHTML=neuf.map(ligneRegle).join(''); $('dlg').showModal();
 }
 
@@ -445,18 +467,19 @@ function manques(){
   if(decFS() && !(B.justifFS||'').trim()) a('justifFS','Justification de la fin de service','service',true);
   if(!B.pause && !(B.justifPause||'').trim()) a('justifPause','Justification de l\'absence de pause','service',false);
   if(B.regul && !B.motifCat) a('motifCat','Motif du retard','train',false);
+  BF.forEach(function(r){ if(r.niv==='ko') l.push({k:'',t:r.titre+(r.valeur?' : '+r.valeur:''),p:'train',b:false,n:r.detail,bf:true}); });
   B.trajets.forEach(function(t,n){ if(t.mode==='Véhicule de service' && !t.num) a('trajet'+n,'Numéro du véhicule de service, trajet '+(n+1),'trajets',false); });
   return l;
 }
 function pastille(p,n,ko){ var b=document.querySelector('nav [data-tab="'+p+'"]'), u=b.querySelector('u'); if(!u){ u=document.createElement('u'); b.appendChild(u); } u.textContent=n; u.className=n?(ko?'ko':''):'hide'; }
 function majReste(){
   if(!J) return; var l=manques(), z=$('reste'); z.innerHTML='';
-  $('titreReste').textContent = l.length ? 'Il reste à remplir' : 'Tout est rempli';
-  l.forEach(function(m){ var b=document.createElement('button'); b.className='reste'; b.innerHTML='<b>'+esc(m.t)+'</b>'+(m.b?'':'<br><small>Facultatif pour l\'envoi, demandé par Kernix</small>');
+  $('titreReste').textContent = l.length ? (l.some(function(m){return m.bf}) ? 'À remplir ou à vérifier' : 'Il reste à remplir') : 'Tout est rempli';
+  l.forEach(function(m){ var b=document.createElement('button'); b.className='reste'; b.innerHTML='<b>'+esc(m.t)+'</b>'+(m.b?'':'<br><small>'+(m.bf?esc(m.n):'Facultatif pour l\'envoi, demandé par Kernix')+'</small>');
     b.onclick=function(){ onglet(m.p); var e=document.querySelector('[data-k="'+m.k+'"]'); if(e){ e.scrollIntoView({block:'center'}); e.focus(); } }; z.appendChild(b); });
   document.querySelectorAll('.manque').forEach(function(e){ e.classList.remove('manque'); });
   l.forEach(function(m){ var e=m.b && document.querySelector('input[data-k="'+m.k+'"],select[data-k="'+m.k+'"]'); if(e) e.classList.add('manque'); });
-  ['train','service','trajets'].forEach(function(p){ pastille(p,l.filter(function(m){return m.p===p}).length,false); });
+  ['train','service','trajets'].forEach(function(p){ pastille(p,l.filter(function(m){return m.p===p}).length,p==='train'&&l.some(function(m){return m.bf})); });
 }
 
 /* ---------- Onglets ---------- */
@@ -472,9 +495,9 @@ function purgeInc(){ if(!J) return; var n=B.incidents.length;
   if(B.incidents.length!==n){ cI=B.incidents.length-1; T.incidents=1; save(); savePh(); maj(); } }
 function boutonInc(){ if(VUE!=='I') purgeInc(); var i=VUE==='I'; $('btnInc').textContent=i?'Retour':'Incident'; $('btnInc').classList.toggle('back',i); }
 document.querySelectorAll('nav [data-tab]').forEach(function(b){ b.onclick=function(){ onglet(b.dataset.tab); }; });
-$('alerte').onclick=function(){ onglet('regles'); };
+$('alerte').onclick=function(){ onglet($('alerte').dataset.va||'regles'); };
 $('dlgOk').onclick=function(){ $('dlg').close(); };
-$('dlgVoir').onclick=function(){ $('dlg').close(); onglet('regles'); };
+$('dlgVoir').onclick=function(){ $('dlg').close(); onglet($('dlg').dataset.va||'regles'); };
 
 function chips(){
   document.querySelectorAll('[data-sug]').forEach(function(c){
