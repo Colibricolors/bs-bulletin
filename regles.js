@@ -173,6 +173,7 @@ function COHERENCE(f, b, pf) {
 
   // Départ interdit ou freinage insuffisant
   if (f.avarie === true) add('avarie', 'ko', 'Véhicule avarié en queue', 'Oui', 'Pas de départ avec un véhicule avarié en queue.');
+  else if (f.avarie === false && f.photo) add('avarie', 'warn', 'Véhicule avarié en queue', 'Non', 'Lu sur ta photo : confirme la case 13 sur le papier.');
   else if (f.avarie === false) add('avarie', 'ok', 'Véhicule avarié en queue', 'Non');
   if (f.masseFreinee !== '' && f.necessaire !== '') add('frein', f.masseFreinee < f.necessaire ? 'ko' : 'ok', 'Masse freinée', f.masseFreinee + ' t', 'Nécessaire : ' + f.necessaire + ' t.');
   if (f.pct !== '' && f.masse && f.masseFreinee && Math.abs(f.pct - f.masseFreinee * 100 / f.masse) > 1) add('pct', 'ko', 'Pourcentage de freinage', f.pct + ' %', 'Le calcul donne ' + Math.round(f.masseFreinee * 100 / f.masse) + ' %.');
@@ -182,6 +183,8 @@ function COHERENCE(f, b, pf) {
   if (f.explosif) add('explosif', 'warn', 'Explosifs', 'Oui');
 
   // Heure, loco, indice
+  var jr = function (d) { var x = /^(\d\d)\/(\d\d)\/(\d\d(?:\d\d)?)$/.exec(d || ''); return x ? Date.UTC(+x[3] < 100 ? 2000 + +x[3] : +x[3], x[2] - 1, +x[1]) / 864e5 : null; };
+  if (jr(f.date) !== null && jr(pf.datePS) !== null && Math.abs(jr(f.date) - jr(pf.datePS)) > 1) add('date', 'ko', 'Date différente', f.date, 'Ce bulletin de freinage n\'est pas de cette journée.');
   if (f.depart && b.depPrevue && f.depart !== b.depPrevue) add('heure', 'warn', 'Heure de départ prévue', f.depart, 'Ta commande dit ' + b.depPrevue + '.');
   var loc = ch(b.loc);
   if (f.locos.length && loc) {
@@ -192,7 +195,8 @@ function COHERENCE(f, b, pf) {
   if (pf.indiceCmd && f.indice && pf.indiceCmd !== f.indice.split('/')[0]) add('indice', 'ko', 'Indice différent', f.indice, 'Ta commande dit ' + pf.indiceCmd + '.');
 
   var ib = b.indice + (b.p100 && /^M[AE]100$/.test(b.indice) ? '/P100' : '');
-  if (f.indice && b.indice && ib !== f.indice) add('indice2', 'ko', 'Indice : ta saisie', ib, 'Le bulletin de freinage dit ' + f.indice + '.');
+  var ia = f.indiceK || f.indice;
+  if (ia && b.indice && ib !== ia) add('indice2', 'ko', 'Indice : ta saisie', ib, 'Le bulletin de freinage donne ' + ia + '.');
 
   // Transport exceptionnel et ATE
   var wa = W.filter(function (w) { return /\bATE\b/.test(w.o); }), noms = [];
@@ -236,13 +240,33 @@ function COHERENCE(f, b, pf) {
     var ex = f.extremes || []; if (ex.length === 2 && ex[0].length === 12 && ex[1].length === 12 && !(W[0].n === ex[0] && W[nb - 1].n === ex[1])) pb.push('premier ou dernier wagon différent');
     if (W.some(function (w, i) { return w.p !== i + 1; })) pb.push('numérotation des wagons incomplète');
     if (W.some(function (w, i) { return W.some(function (z, j) { return j > i && z.n === w.n; }); })) pb.push('un wagon est en double');
-    add('compo', pb.length ? 'ko' : 'ok', 'Bulletin et relevé', nb + ' wagons', pb.length ? pb.join(' ; ') + '.' : 'Nombre, longueur, masse et wagons d\'extrémité identiques.');
+    add('compo', pb.length ? (f.photo ? 'warn' : 'ko') : 'ok', 'Bulletin et relevé', nb + ' wagons', pb.length ? pb.join(' ; ') + '.' + (f.photo ? ' Peut venir d\'une photo mal lue : compare avec le papier.' : '') : 'Nombre, longueur, masse et wagons d\'extrémité identiques.');
   }
   [['nbVeh', 'Nombre de véhicules', ''], ['longueur', 'Longueur', ' m'], ['masse', 'Masse', ' t'], ['masseFreinee', 'Masse freinée', ' t']].forEach(function (x) {
     if (f[x[0]] !== '' && b[x[0]] !== '' && b[x[0]] !== undefined && +b[x[0]] !== +f[x[0]]) add(x[0], 'ko', x[1] + ' : ta saisie', b[x[0]] + x[2], 'Le bulletin de freinage dit ' + f[x[0]] + x[2] + '.', { k: x[0], v: String(f[x[0]]) });
   });
   if (f.change) add('change', 'warn', 'La composition change en route', '', 'L\'appli a pris la première colonne du bulletin. Vérifie que c\'est bien ta partie du parcours.');
-  if (f.manque.length) add('manque', 'warn', 'Non lu dans le PDF', '', f.manque.map(function (m) { return { nbVeh: 'nombre de véhicules', longueur: 'longueur', masse: 'masse', masseFreinee: 'masse freinée' }[m] || m; }).join(', ') + ' : à vérifier à la main.');
+  if (f.manque.length) add('manque', 'warn', f.photo ? 'Non lu sur la photo' : 'Non lu dans le document', '', f.manque.map(function (m) { return { nbVeh: 'nombre de véhicules', longueur: 'longueur', masse: 'masse', masseFreinee: 'masse freinée' }[m] || m; }).join(', ') + ' : à vérifier à la main.');
   return R;
 }
-if (typeof module !== 'undefined') { module.exports = REGLES; module.exports.COHERENCE = COHERENCE; }
+
+// Paramètres KVB : classe, vitesse, longueur, décélération. Les tableaux (T) viennent du serveur privé, jamais de cette page.
+function KVB(b, T) {
+  var i = String(b.indice || '').split('/')[0], r = { v: '', l: '', d: '', c: '', err: '', manque: [], det: '' };
+  if (i === 'HLP') { r.c = 'ME'; r.v = '10'; r.l = '0'; r.d = '057'; r.det = 'Une ou deux machines seules, sans bulletin de freinage.'; return r; }
+  var m = /^(ME|MA)(80|90|100|120|140)$/.exec(i);
+  if (!m) { r.manque.push('l\'indice'); } else { r.c = m[1]; r.v = ('0' + (+m[2] / 10)).slice(-2); }
+  var n = function (v) { v = parseFloat(String(v || '').replace(',', '.')); return v > 0 ? v : 0; }, L = n(b.longueur), M = n(b.masse), F = n(b.masseFreinee);
+  if (L) { r.l = String(Math.min(9, Math.ceil(L / 100))); if (L > 800) r.det = 'Plus de 800 m : mets 8 si la version du KVB est UC 512. '; } else r.manque.push('la longueur');
+  if (!M) r.manque.push('la masse'); if (!F) r.manque.push('la masse freinée');
+  if (!m || !M || !F) return r;
+  var t = T && T[m[1] === 'MA' ? 'MA100' : i]; if (!t) { r.err = 'Tableau pas encore reçu : appuie sur Actualiser.'; return r; }
+  if (F > M * 1.6) { r.err = 'Masse freinée trop grande par rapport à la masse : vérifie les chiffres.'; return r; }
+  var x = t.r.filter(function (z) { return Math.ceil(M) >= z[0] && Math.ceil(M) <= z[1]; })[0];
+  if (!x) { r.err = 'Masse hors du tableau de la fiche 7030.'; return r; }
+  var k = -1; for (var q = 0; q < 8; q++) if (Math.floor(F) >= x[q + 2]) k = q;
+  if (k < 0) { r.err = 'Masse freinée trop faible pour ' + i + ' : il faut au moins ' + x[2] + ' t. Voir « Situations exceptionnelles », fiche 0001.'; r.bas = true; return r; }
+  r.d = t.d[k]; r.det += 'Ligne ' + x[0] + ' à ' + x[1] + ' t : ' + x[k + 2] + ' t freinées suffisent pour 0,' + r.d.slice(1) + (k < 7 ? ', il en faudrait ' + x[k + 3] + ' pour 0,' + t.d[k + 1].slice(1) : '') + '.';
+  return r;
+}
+if (typeof module !== 'undefined') { module.exports = REGLES; module.exports.KVB = KVB; module.exports.COHERENCE = COHERENCE; }
