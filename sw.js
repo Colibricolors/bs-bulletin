@@ -1,8 +1,8 @@
 // Service worker : l'appli s'ouvre instantanément, même sans réseau (les appels à Google ne sont jamais interceptés).
-var V = 'bs-v8';
+var V = 'bs-v9';
 var FICHIERS = ['./', 'index.html', 'regles.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
@@ -13,7 +13,7 @@ self.addEventListener('fetch', function (e) {
   var r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
   e.respondWith(caches.match(r, { ignoreSearch: true }).then(function (hit) {
-    var reseau = fetch(r).then(function (res) {
+    var reseau = fetch(r, { cache: 'no-cache' }).then(function (res) {
       if (res && res.ok) { var cp = res.clone(); caches.open(V).then(function (c) { c.put(r, cp); }); }
       return res;
     }).catch(function () { return hit; });
