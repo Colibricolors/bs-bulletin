@@ -28,7 +28,8 @@ var REGLES = (function () {
     var ec = mod(r - hm(ref)); if (ec > 720) ec -= 1440;
     var ps = base + ec, fs = ps + mod(f - r);
     var at = function (h) { var m = hm(h); return m === null ? null : ps + mod(m - r); };
-    var s = { jour: jour, ps: ps, fs: fs, lieuPS: b.lieuPS, lieuFS: b.lieuFS, conduites: [], taxi: 0, vsApres: 0, pause: 0, pauseDeb: null };
+    var sg = function (v) { return String(v || '').trim().split(/[\/ ]/)[0].toUpperCase(); };   // « PPN Agence » = PPN
+    var s = { jour: jour, ps: ps, fs: fs, lieuPS: sg(b.lieuPS), lieuFS: sg(b.lieuFS), conduites: [], taxi: 0, vsApres: 0, pause: 0, pauseDeb: null };
     var legs = pf.legs || [], intact = legs.length && b.depReelle === pf.depReelle && b.arrReelle === pf.arrReelle;
     (intact ? legs : [{ hd: b.depReelle, ha: b.arrReelle }]).forEach(function (l) {
       var x = at(l.hd), y = hm(l.ha); if (x === null || y === null) return;
