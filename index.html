@@ -56,7 +56,9 @@
   select,input,textarea{width:100%;min-width:0;max-width:100%;font-size:18px;height:48px;padding:0 10px;border:1.5px solid var(--trait);border-radius:8px;background:var(--papier);color:var(--encre);font-family:inherit;font-variant-numeric:tabular-nums}
   textarea{height:auto;min-height:84px;padding:10px;font-size:16px;line-height:1.4}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 2px var(--rail)}
-  input.manque,select.manque{border-color:var(--ambre);background:var(--fa)}
+  input.manque,select.manque,textarea.manque{border:3px solid var(--ambre);background:var(--fa)}
+  .manque::placeholder{color:var(--ambre);font-weight:600;opacity:1}
+  .lx{margin-top:6px}.horaire .lx{grid-column:2/-1;margin:0 0 4px}
   .g2,.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
   .horaire{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:8px 6px;align-items:center;margin-bottom:12px}
   .horaire span{font-size:14px;color:var(--gris)}.horaire strong{font-size:15px;font-weight:600}
@@ -206,8 +208,8 @@
       <h2>Journée de service</h2>
       <div class="f"><label>Code de la JS et numéro de mission</label><input data-k="code" ></div>
       <div class="horaire"><span></span><span>Lieu</span><span>Prévu</span><span>Réel</span>
-        <strong>Prise</strong><input data-k="lieuPS" ><input data-k="psPrevue" type="time"><input data-k="psReelle" type="time">
-        <strong>Fin</strong><input data-k="lieuFS" ><input data-k="fsPrevue" type="time"><input data-k="fsReelle" type="time"></div>
+        <strong>Prise</strong><input data-k="lieuPS" ><input data-k="psPrevue" type="time"><input data-k="psReelle" type="time"><div class="yn lx hide" data-lx="lieuPS"></div>
+        <strong>Fin</strong><input data-k="lieuFS" ><input data-k="fsPrevue" type="time"><input data-k="fsReelle" type="time"><div class="yn lx hide" data-lx="lieuFS"></div></div>
       <div class="zone hide" id="zPS">
         <label>Pourquoi la prise de service est décalée</label>
         <div class="chips" data-sug="justifPS" data-cat="justifs"></div>
@@ -353,8 +355,16 @@ function defauts(){ return {code:'',client:'',lieuPS:'',lieuFS:'',psPrevue:'',fs
   typeRest:'',justifPause:'',via:'',serie:'',statutLoc:'Titulaire',signe:'+',motifCat:'',motifDet:''}; }
 /* ---------- Valeurs choisies toutes seules tant que je n'y touche pas ---------- */
 function serieAuto(s){ s=String(s||''); return /^186/.test(s)?'BR186':/^185/.test(s)?'BR185':/^27\d{3}$/.test(s)?'BB 27000':/^37\d{3}$/.test(s)?'BB 37000':/^66/.test(s)?'CL66':/^77/.test(s)?'CL77':''; }
+/* ---------- Lieux qui existent en double dans Kernix : PPN / PPN Agence, VCE / VCE Hôtel ---------- */
+var GENRE={PPN:'Agence',VCE:'Hôtel'};
+function genreLieu(v){ return /agence/i.test(v||'')?'Agence':/h[oô]tel/i.test(v||'')?'Hôtel':''; }
+function baseLieu(v){ return String(v||'').replace(/^([A-Z]{2,5}) +(agence|h[oô]tel)$/i,'$1'); }
+// Ce que je tape : « ppn » devient PPN ; service = PS/FS (toujours à l'agence ou à l'hôtel), sinon seul VCE est l'hôtel par défaut.
+function tapeLieu(v,service){ var s=v.trim(); if(/^[a-z]{2,3}$/i.test(s)) s=s.toUpperCase(); else return v; return GENRE[s]&&(service||s==='VCE') ? s+' '+GENRE[s] : s; }
+function choixLieu(z,v,cb){ var s=baseLieu(v), g=GENRE[s]; z.innerHTML=''; z.classList.toggle('hide',!g); if(!g) return;
+  ['',g].forEach(function(x){ var b=document.createElement('button'); b.type='button'; b.textContent=x||'Normal'; b.classList.toggle('on',genreLieu(v)===x); b.onclick=function(){ cb(x?s+' '+x:s); }; z.appendChild(b); }); }
 function autoB(b,t){
-  if(!t.typeRest) b.typeRest = b.lieuFS ? (b.lieuFS.toUpperCase()==='PPN'?'RJR':'RHR') : '';
+  if(!t.typeRest) b.typeRest = b.lieuFS ? (baseLieu(b.lieuFS).toUpperCase()==='PPN'?'RJR':'RHR') : '';
   if(!t.serie) b.serie = serieAuto(b.loc);
   if(!t.p2Dep) b.p2Dep=b.lieuDep||''; if(!t.p2Arr) b.p2Arr=b.lieuArr||'';
 }
@@ -364,7 +374,7 @@ function inc(){ return B.incidents[cI]||null; }
 function get(k){ if(k.indexOf('i.')===0){var i=inc(); return i?i[k.slice(2)]:'';} return B[k]; }
 function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') shiftArr(); autoB(B,T); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
 function sansPhotos(l){ return l.map(function(i){ var c={}; Object.keys(i).forEach(function(k){ if(k!=='photos') c[k]=i[k]; }); return c; }); }
-function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=(k==='incidents')?sansPhotos(B.incidents):B[k]});
+function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=(k==='incidents')?sansPhotos(B.incidents):B[k]}); if(J.prefill&&J.prefill.lx) o._lx=1;
   try{localStorage.setItem('bs:'+J.jour, JSON.stringify(o));}catch(e){} }
 function decPS(){ return B.psFlag || (B.psPrevue!==B.psReelle); }
 function decFS(){ return B.fsFlag || (B.fsPrevue!==B.fsReelle); }
@@ -375,7 +385,8 @@ function diff(a,b){ if(!a||!b) return ''; var x=a.split(':'),y=b.split(':');
 function maj(){
   var act=document.activeElement;
   document.querySelectorAll('[data-k]').forEach(function(el){
-    if(el===act) return; var v=get(el.dataset.k); el.value=(v===undefined||v===null)?'':v; });
+    if(el===act) return; var v=get(el.dataset.k); el.value=(v===undefined||v===null)?'':/^lieu[PF]S$/.test(el.dataset.k)?baseLieu(v):v; });
+  document.querySelectorAll('[data-lx]').forEach(function(z){ var k=z.dataset.lx; choixLieu(z,B[k],function(v){ set(k,v); }); });
   document.querySelectorAll('[data-t]').forEach(function(g){
     var on=get(g.dataset.t)?'1':'0';
     g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===on); }); });
@@ -427,8 +438,12 @@ function majLigne(){
 
 /* ---------- Règles de temps de travail ---------- */
 var REG=[], REG_H=0, BF=[], BFK=['nbVeh','longueur','masse','masseFreinee','indice'];   // BFK : repris du bulletin de freinage si je les vide
+// Saisies d'avant la précision Agence / Hôtel : on reprend celle de la commande quand c'est le même lieu.
+function preciserLieux(s,p){ var f=function(o,k,x){ if(o && x && o[k] && genreLieu(x[k]) && o[k]===baseLieu(x[k])) o[k]=x[k]; };
+  f(s,'lieuPS',p); f(s,'lieuFS',p); (s.trajets||[]).forEach(function(t){ (p.trajets||[]).forEach(function(x){ if(baseLieu(x.de)===baseLieu(t.de) && baseLieu(x.a)===baseLieu(t.a)){ f(t,'de',x); f(t,'a',x); } }); }); }
 function lireB(j){ var b=defauts(), t={}; Object.keys(j.prefill).forEach(function(k){ b[k]=JSON.parse(JSON.stringify(j.prefill[k])); });
-  try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s) Object.keys(s).forEach(function(k){ if(s[k]==='' && BFK.indexOf(k)>=0) return; b[k]=s[k]; t[k]=1; }); }catch(e){} return {b:b,t:t}; }
+  try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s && j.prefill.lx && !s._lx) preciserLieux(s,j.prefill);
+    if(s) Object.keys(s).forEach(function(k){ if(k==='_lx' || s[k]==='' && BFK.indexOf(k)>=0) return; b[k]=s[k]; t[k]=1; }); }catch(e){} return {b:b,t:t}; }
 function ligneRegle(r){ return '<div class="regle '+r.niv+'"><b>'+esc(r.titre)+'</b><span><b>'+esc(r.valeur)+'</b>'+(r.max?(r.valeur?' / ':'max ')+esc(r.max):'')+'</span>'+(r.detail?'<p>'+esc(r.detail)+'</p>':'')+(r.fix?'<button class="mini sec" data-fix="'+esc(r.id)+'">'+(typeof r.fix.v==='boolean'?'Mettre '+(r.fix.v?'Oui':'Non'):'Mettre '+esc(r.fix.v))+'</button>':'')+'</div>'; }
 // Correction proposée : appliquée seulement quand j'appuie.
 document.addEventListener('click',function(e){ var id=e.target.dataset&&e.target.dataset.fix; if(!id) return; var r=BF.filter(function(x){ return x.id===id; })[0]; if($('dlg').open) $('dlg').close(); if(r && r.fix){ set(r.fix.k,r.fix.v); toast('Corrigé'); } });
@@ -525,7 +540,7 @@ function manques(){
   if(!B.pause && !(B.justifPause||'').trim()) a('justifPause','Justification de l\'absence de pause','service',false);
   if(B.regul && !B.motifCat) a('motifCat','Motif du retard','train',false);
   BF.forEach(function(r){ if(r.niv==='ko') l.push({k:'',t:r.titre+(r.valeur?' : '+r.valeur:''),p:'train',b:false,n:r.detail,bf:true}); });
-  B.trajets.forEach(function(t,n){ if(t.mode==='Véhicule de service' && !t.num) a('trajet'+n,'Numéro du véhicule de service, trajet '+(n+1),'trajets',false); });
+  B.trajets.forEach(function(t,n){ [['de','Lieu de départ'],['a','Lieu d\'arrivée'],['hd','Heure de départ'],['ha','Heure d\'arrivée']].concat(t.mode==='Véhicule de service'?[['num','Numéro du véhicule de service']]:[]).forEach(function(x){ if(!String(t[x[0]]||'').trim()) a('trajet'+n+'.'+x[0],x[1]+', trajet '+(n+1),'trajets',false); }); });
   return l;
 }
 function pastille(p,n,ko){ var b=document.querySelector('nav [data-tab="'+p+'"]'), u=b.querySelector('u'); if(!u){ u=document.createElement('u'); b.appendChild(u); } u.textContent=n; u.className=n?(ko?'ko':''):'hide'; }
@@ -533,9 +548,9 @@ function majReste(){
   if(!J) return; var l=manques(), z=$('reste'); z.innerHTML='';
   $('titreReste').textContent = l.length ? (l.some(function(m){return m.bf}) ? 'À remplir ou à vérifier' : 'Il reste à remplir') : 'Tout est rempli';
   l.forEach(function(m){ var b=document.createElement('button'); b.className='reste'; b.innerHTML='<b>'+esc(m.t)+'</b>'+(m.b?'':'<br><small>'+(m.bf?esc(m.n):'Facultatif pour l\'envoi, demandé par Kernix')+'</small>');
-    b.onclick=function(){ onglet(m.p); var e=document.querySelector('[data-k="'+m.k+'"]'); if(e){ e.scrollIntoView({block:'center'}); e.focus(); } }; z.appendChild(b); });
+    b.onclick=function(){ onglet(m.p); var e=document.querySelector('[data-k="'+m.k+'"],[data-tr="'+m.k+'"]'); if(e){ e.scrollIntoView({block:'center'}); e.focus(); } }; z.appendChild(b); });
   document.querySelectorAll('.manque').forEach(function(e){ e.classList.remove('manque'); });
-  l.forEach(function(m){ var e=m.b && document.querySelector('input[data-k="'+m.k+'"],select[data-k="'+m.k+'"]'); if(e) e.classList.add('manque'); });
+  l.forEach(function(m){ var e=m.k && document.querySelector('[data-k="'+m.k+'"],[data-tr="'+m.k+'"]'); if(e) e.classList.add('manque'); });
   ['train','service','trajets'].forEach(function(p){ pastille(p,l.filter(function(m){return m.p===p}).length,p==='train'&&l.some(function(m){return m.bf})); });
 }
 
@@ -582,7 +597,7 @@ document.querySelectorAll('[data-t]').forEach(function(g){
 document.querySelectorAll('[data-c]').forEach(function(g){
   g.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ set(g.dataset.c, b.dataset.v); }; }); });
 document.querySelectorAll('[data-k]').forEach(function(el){
-  el.oninput=function(ev){ set(el.dataset.k, el.value); avance(el,ev); }; });
+  el.oninput=function(ev){ set(el.dataset.k, /^lieu[PF]S$/.test(el.dataset.k)?tapeLieu(el.value,true):el.value); avance(el,ev); }; });
 
 /* ---------- Trajets ---------- */
 function renderTrj(){
@@ -592,17 +607,19 @@ function renderTrj(){
     var modes=['Véhicule de service','Taxi','Train voyageur','Train ECR','Transport en commun','Marche à pied','Véhicule personnel','Avion'];
     if(t.mode==='Train DB') t.mode='Train voyageur';
     d.innerHTML='<select>'+modes.map(function(m){return '<option'+(m===t.mode?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+
-      '<div class="row"><div><label>De</label><input value="'+esc(t.de)+'"></div><div><label>À</label><input value="'+esc(t.a)+'"></div></div>'+
+      '<div class="row"><div><label>De</label><input value="'+esc(baseLieu(t.de))+'"><div class="yn lx"></div></div><div><label>À</label><input value="'+esc(baseLieu(t.a))+'"><div class="yn lx"></div></div></div>'+
       '<div class="row"><div><label>Départ</label><input type="time" value="'+esc(t.hd)+'"></div><div><label>Arrivée</label><input type="time" value="'+esc(t.ha)+'"></div></div>'+
-      '<div class="'+(t.mode==='Véhicule de service'?'':'hide')+'"><label style="margin-top:10px">Numéro du véhicule de service</label><input value="'+esc(t.num||'')+'"></div>'+
-      '<button class="mini sec">Retirer ce trajet</button>';
+      '<div class="'+(t.mode==='Véhicule de service'?'':'hide')+'"><label style="margin-top:10px">Numéro du véhicule de service (immatriculation)</label><input placeholder="À remplir" value="'+esc(t.num||'')+'"></div>'+
+      '<button class="mini sec" data-ret>Retirer ce trajet</button>';
     var ins=d.querySelectorAll('input'), sel=d.querySelector('select');
     var tch=function(){ T.trajets=1; save(); majRegles(); majReste(); };
-    ins[0].oninput=function(){t.de=ins[0].value;tch()}; ins[1].oninput=function(){t.a=ins[1].value;tch()};
+    ['de','a','hd','ha','num'].forEach(function(k,x){ ins[x].dataset.tr='trajet'+n+'.'+k; });
+    ['de','a'].forEach(function(k,x){ var z2=d.querySelectorAll('.lx')[x], v=function(){ choixLieu(z2,t[k],function(y){ t[k]=y; v(); tch(); }); };
+      ins[x].oninput=function(){ t[k]=tapeLieu(ins[x].value,false); v(); tch(); }; v(); });
     ins[2].oninput=function(){t.hd=ins[2].value;tch()}; ins[3].oninput=function(){t.ha=ins[3].value;tch()};
     ins[4].oninput=function(){t.num=ins[4].value;tch()};
-    sel.onchange=function(){ t.mode=sel.value; tch(); renderTrj(); };
-    d.querySelector('button').onclick=function(){ B.trajets.splice(n,1); tch(); renderTrj(); maj(); };
+    sel.onchange=function(){ t.mode=sel.value; renderTrj(); tch(); };
+    d.querySelector('[data-ret]').onclick=function(){ B.trajets.splice(n,1); tch(); renderTrj(); maj(); };
     z.appendChild(d);
   });
 }
