@@ -756,7 +756,7 @@ function chargerJour(j){
   $('infoJour').textContent = j.nb+(j.nb>1?' commandes reçues':' commande reçue');
   renderTrj(); chips(); maj();
 }
-$('jour').onchange=function(){ if(DOC_OCC){ toast('Attends la fin de la lecture'); $('jour').value=String(JOURS.indexOf(J)); return; } PAGES=[]; renduPages(); $('docMsg').textContent=''; chargerJour(JOURS[+$('jour').value]); };
+$('jour').onchange=function(){ if(DOC_OCC){ toast('Attends la fin de la lecture'); $('jour').value=String(JOURS.indexOf(J)); return; } PAGES=[]; renduPages(); $('docMsg').textContent=''; CHOIX={jour:JOURS[+$('jour').value].jour,t:Date.now()}; chargerJour(JOURS[+$('jour').value]); };
 
 /* ---------- Envoi ---------- */
 $('send').onclick=function(){
@@ -852,8 +852,19 @@ document.addEventListener('click',function(ev){
 function lireCache(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
 function ecrireCache(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 function libelleJour(j){ var a=j.jour.split('/'), d=new Date(+a[2],a[1]-1,+a[0]); return ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'][d.getDay()]+' '+a[0]+'/'+a[1]+'  '+j.code; }
-// Par défaut : la dernière journée déjà commencée (la commande du lendemain arrive souvent avant).
-function jourParDefaut(l){ var m=Date.now()/60000; for(var n=0;n<l.length;n++){ var s=null; try{ s=REGLES.service(l[n].jour,l[n].prefill,l[n].prefill,SUG.limites||{}); }catch(e){} if(s && s.ps<=m) return n; } return 0; }
+// Par défaut : la journée en cours, sinon celle dont la prise ou la fin de service (heures réelles) est la plus proche de maintenant.
+// Une journée choisie à la main reste affichée pendant une heure.
+var CHOIX=null;
+function jourParDefaut(l){
+  var m=Date.now()/60000, best=0, ecart=Infinity;
+  for(var n=0;n<l.length;n++){
+    if(CHOIX && CHOIX.jour===l[n].jour && Date.now()-CHOIX.t<3600000) return n;
+    var s=null; try{ s=REGLES.service(l[n].jour,lireB(l[n]).b,l[n].prefill,SUG.limites||{}); }catch(e){}
+    if(!s) continue;
+    var d=m<s.ps ? s.ps-m : m>s.fs ? m-s.fs : 0; if(d<ecart){ ecart=d; best=n; }
+  }
+  return best;
+}
 function afficherJours(l, garder){
   JOURS=l; l.forEach(appliquerDoc);
   if(!l.length){ $('jour').innerHTML='<option>Aucune commande trouvée</option>'; return; }
