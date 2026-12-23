@@ -1,0 +1,100 @@
+// Fiche train : itinéraire sur les vraies lignes, gares de la marche, position. Tout est calculé dans le téléphone.
+var LIGNE = (function () {
+  var N = [], V = [], GA = [], pret = false;       // N : [lat, lon, pk, ligne]  V : voisins [i, km]
+  var dist = function (a, b, c, d) { var x = (b - d) * Math.cos(a * Math.PI / 180) * 111.32, y = (a - c) * 110.95; return Math.sqrt(x * x + y * y); };
+  var simple = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9()]+/g, ' ').trim(); };
+  function charger(j) {
+    N = []; V = []; GA = j.G; var bouts = [];
+    var lie = function (a, b, d) { V[a].push([b, d]); V[b].push([a, d]); };
+    Object.keys(j.L).forEach(function (k) {
+      var t = j.L[k], p = [0, 0, 0], prec = -1;
+      for (var i = 0; i < t.length; i += 3) {
+        p = [p[0] + t[i], p[1] + t[i + 1], p[2] + t[i + 2]]; var n = N.length; N.push([p[1] / 1e5, p[2] / 1e5, p[0] / 10, k]); V.push([]);
+        var d = prec < 0 ? 9 : dist(N[n][0], N[n][1], N[prec][0], N[prec][1]);
+        if (d < 0.7) lie(prec, n, d); else { if (prec >= 0) bouts.push(prec); bouts.push(n); }
+        prec = n;
+      }
+      bouts.push(prec);
+    });
+    // Les lignes se rejoignent seulement par leurs extrémités (jamais là où elles se croisent)
+    bouts.forEach(function (b) {
+      var m = {}; N.forEach(function (x, i) { if (x[3] === N[b][3]) return; var d = dist(N[b][0], N[b][1], x[0], x[1]); if (d < 1 && (!m[x[3]] || d < m[x[3]][1])) m[x[3]] = [i, d]; });
+      Object.keys(m).forEach(function (k) { lie(b, m[k][0], m[k][1] * 1.5 + 0.05); });
+    });
+    pret = true;
+  }
+  function proche(lat, lon, seuil) { var b = -1, e = seuil || 1.5; N.forEach(function (x, i) { var d = dist(lat, lon, x[0], x[1]); if (d < e) { e = d; b = i; } }); return b; }
+  function chemin(a, z) {      // Dijkstra avec un tas
+    var D = {}, P = {}, F = {}, T = [[0, a]]; D[a] = 0;
+    var pousser = function (x) { var i = T.push(x) - 1; while (i) { var p = (i - 1) >> 1; if (T[p][0] <= T[i][0]) break; var t = T[p]; T[p] = T[i]; T[i] = t; i = p; } };
+    var tirer = function () { var r = T[0], f = T.pop(); if (T.length) { T[0] = f; var i = 0; for (;;) { var g = 2 * i + 1, m = i; if (g < T.length && T[g][0] < T[m][0]) m = g; if (g + 1 < T.length && T[g + 1][0] < T[m][0]) m = g + 1; if (m === i) break; var t = T[m]; T[m] = T[i]; T[i] = t; i = m; } } return r; };
+    while (T.length) {
+      var c = tirer(), u = c[1]; if (F[u]) continue; F[u] = 1; if (u === z) break;
+      V[u].forEach(function (v) { var d = c[0] + v[1]; if (D[v[0]] === undefined || d < D[v[0]]) { D[v[0]] = d; P[v[0]] = u; pousser([d, v[0]]); } });
+    }
+    if (D[z] === undefined) return null;
+    var l = [z]; while (l[0] !== a) l.unshift(P[l[0]]); return l;
+  }
+  var ALIAS = { CWF: 'CE' };
+  function parCode(c) { c = ALIAS[c] || c; return GA.filter(function (g) { return g[1] === c; })[0] || null; }
+  function parNom(n) { n = simple(n); return GA.filter(function (g) { return simple(g[0]) === n; }); }
+  // etapes : [[lat, lon], …] -> { t: [[km, lat, lon, pk, ligne], …], km }
+  function trace(etapes) {
+    var I = etapes.map(function (e) { return proche(e[0], e[1]); }).filter(function (i, k, l) { return i >= 0 && i !== l[k - 1]; }), S = [];
+    if (I.length < 2) return null;
+    for (var k = 1; k < I.length; k++) { var c = chemin(I[k - 1], I[k]); if (!c) return null; S = S.concat(S.length ? c.slice(1) : c); }
+    // Une étape placée sur la ligne d'à côté ferait un aller-retour : on l'enlève
+    for (var modif = true; modif;) { modif = false; for (var q = 1; q < S.length - 1; q++) if (S[q - 1] === S[q + 1]) { S.splice(q, 2); q = Math.max(0, q - 2); modif = true; } }
+    var km = 0, t = S.map(function (n, i) { if (i) km += dist(N[n][0], N[n][1], N[S[i - 1]][0], N[S[i - 1]][1]); return [km, N[n][0], N[n][1], N[n][2], N[n][3]]; });
+    return { t: t, km: km };
+  }
+  function placer(t, lat, lon, de, a) { var b = null; t.forEach(function (x) { if (x[0] < (de || 0) || a !== undefined && x[0] > a) return; var d = dist(lat, lon, x[1], x[2]); if (!b || d < b.ecart) b = { km: x[0], pk: x[3], ligne: x[4], ecart: d }; }); return b; }
+  function mn(h) { var x = /^(\d\d?):(\d\d)/.exec(h || ''); return x ? +x[1] * 60 + +x[2] : null; }
+  function ecartH(a, z) { return a === null || z === null ? null : ((z - a) % 1440 + 1440) % 1440; }
+  // marche : [[gare, heure, arrivée, départ, voie], …] ou null ; de / a / via : sigles de la commande ; ici : [lat, lon] pour recaler l'itinéraire
+  function fiche(marche, de, a, via, ici) {
+    if (!pret) return null;
+    var G, etapes, A = parCode(de), Z = parCode(a), c = function (g) { return [g[2], g[3]]; };
+    if (marche && marche.length > 1) {
+      G = marche.map(function (m) { return { nom: m[0], h: m[1] || m[3] || m[2], arr: m[2], dep: m[3], voie: m[4], c: parNom(m[0]) }; });
+      etapes = G.filter(function (g) { return g.c.length; }).map(function (g) { return c(g.c[0]); });
+    } else {
+      if (!A || !Z) return null;
+      // Fret : contournement de Nîmes et Montpellier ; rive droite par Remoulins et Le Teil ; dans le sens de la marche
+      var nord = Z[2] > A[2], E = ici ? [] : ['MCN'].concat(via === 'VAV' ? ['RMS', 'VAV', 'LTE'] : via ? [via] : []).map(parCode).filter(function (g) { return g && g[2] > Math.min(A[2], Z[2]) && g[2] < Math.max(A[2], Z[2]); });
+      etapes = [c(A)].concat(ici ? [ici] : (nord ? E : E.reverse()).map(c), [c(Z)]);
+    }
+    var r = etapes.length > 1 ? trace(etapes) : null;
+    if (!G) {
+      if (!r) return null; var vu = {};
+      G = GA.filter(function (g) { return g[1] !== 'MCN'; }).map(function (g) { var p = placer(r.t, g[2], g[3]); return { nom: g[0], c: [g], p: p }; }).filter(function (g) { if (g.p.ecart > 0.35 || vu[g.nom]) return false; vu[g.nom] = 1; return true; })
+        .sort(function (x, y) { return x.p.km - y.p.km; });
+    }
+    var min = 0; G.forEach(function (g) {
+      var p = r && g.c.length ? placer(r.t, g.c[0][2], g.c[0][3], min) : null;
+      if (p && p.ecart < 0.6) { g.km = p.km; g.pk = p.pk; g.ligne = p.ligne; min = p.km; } delete g.p; delete g.c;
+    });
+    // Gares sans coordonnées publiques : placées à peu près, d'après les heures de la marche (sinon à intervalles égaux)
+    for (var i = 0; i < G.length; i++) if (G[i].km === undefined && i && G[i - 1].km !== undefined) {
+      var z = i; while (z < G.length && G[z].km === undefined) z++; if (z === G.length) break;
+      var u = G[i - 1], w = G[z], h0 = mn(u.dep || u.h), dh = ecartH(h0, mn(w.arr || w.h));
+      for (var n = i; n < z; n++) { var e = ecartH(h0, mn(G[n].h)), q = dh > 0 && e !== null && e <= dh ? e / dh : (n - i + 1) / (z - i + 1); G[n].km = u.km + (w.km - u.km) * q; G[n].approx = true; }
+      i = z;
+    }
+    return { G: G, t: r ? r.t : [], km: r ? r.km : 0, marche: !!(marche && marche.length > 1) };
+  }
+  // Position sur la fiche ; dernier : kilomètre précédent, pour ne pas sauter sur une autre partie du parcours
+  function position(f, lat, lon, dernier) {
+    if (!f || !f.t.length) return null;
+    var p = dernier === undefined ? null : placer(f.t, lat, lon, dernier - 5, dernier + 15);
+    if (!p || p.ecart > 0.5) p = placer(f.t, lat, lon);
+    var avant = null, apres = null; f.G.forEach(function (g) { if (g.km === undefined) return; if (g.km <= p.km + 0.05) avant = g; else if (!apres) apres = g; });
+    p.avant = avant; p.apres = apres; p.reste = apres ? apres.km - p.km : 0; p.prevu = null;
+    // Heure prévue à cet endroit, entre les deux points horaires qui l'encadrent
+    var h1 = avant && mn(avant.dep || avant.h), h2 = apres && mn(apres.arr || apres.h);
+    if (avant && apres && h1 !== null && h2 !== null) p.prevu = h1 + ecartH(h1, h2) * Math.max(0, Math.min(1, (p.km - avant.km) / (apres.km - avant.km || 1)));
+    return p;
+  }
+  return { charger: charger, fiche: fiche, position: position, surLigne: function (a, o) { return proche(a, o, 0.4) >= 0; }, pret: function () { return pret; } };
+})();
+if (typeof module !== 'undefined') module.exports = LIGNE;
