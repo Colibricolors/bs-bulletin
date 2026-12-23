@@ -153,4 +153,96 @@ var REGLES = (function () {
   }
   return { service: service, controler: controler, duree: dur };
 })();
-if (typeof module !== 'undefined') module.exports = REGLES;
+
+// Cohérence entre la commande (pf), le bulletin de freinage et le relevé (f), et ce qui est saisi (b).
+// Chaque point : { id, niv, titre, valeur, max, detail, fix: { k, v } } ; fix = correction proposée d'un appui, jamais faite toute seule.
+function COHERENCE(f, b, pf) {
+  var R = [], W = f.W || [], nb = W.length;
+  var add = function (id, niv, titre, valeur, detail, fix) { R.push({ id: 'bf:' + id, niv: niv, titre: titre, valeur: valeur || '', max: '', detail: detail || '', fix: fix || null }); };
+  var oui = function (v) { return v ? 'Oui' : 'Non'; }, pos = function (l) { return l.length === nb ? 'tous les wagons' : 'wagon' + (l.length > 1 ? 's ' : ' ') + l.map(function (w) { return w.p; }).join(', '); };
+  var ch = function (s) { return String(s || '').replace(/\D/g, ''); };
+  if (f.erreur) { add('lu', 'warn', 'Bulletin de freinage illisible', '', f.erreur + '. Remplis les champs à la main.'); return R; }
+
+  // Le bon train d'abord
+  var no = pf.numOptions || [], paire = function (n) { return Math.floor(+n / 2); };
+  if (f.nums.length && b.numTrain) {
+    var okn = f.nums.some(function (n) { return paire(n) === paire(b.numTrain); });
+    add('num', okn ? 'ok' : 'ko', okn ? 'Numéro de train' : 'Bulletin d\'un autre train', f.nums.join(' / '), okn ? '' : 'Ta commande dit ' + (no.join(' / ') || b.numTrain) + '. Ce n\'est pas le bulletin de freinage de ce train : rien n\'a été repris.');
+    if (!okn) return R;
+  }
+
+  // Départ interdit ou freinage insuffisant
+  if (f.avarie === true) add('avarie', 'ko', 'Véhicule avarié en queue', 'Oui', 'Pas de départ avec un véhicule avarié en queue.');
+  else if (f.avarie === false) add('avarie', 'ok', 'Véhicule avarié en queue', 'Non');
+  if (f.masseFreinee !== '' && f.necessaire !== '') add('frein', f.masseFreinee < f.necessaire ? 'ko' : 'ok', 'Masse freinée', f.masseFreinee + ' t', 'Nécessaire : ' + f.necessaire + ' t.');
+  if (f.pct !== '' && f.masse && f.masseFreinee && Math.abs(f.pct - f.masseFreinee * 100 / f.masse) > 1) add('pct', 'ko', 'Pourcentage de freinage', f.pct + ' %', 'Le calcul donne ' + Math.round(f.masseFreinee * 100 / f.masse) + ' %.');
+  if (f.nonSatisfait && /\d/.test(f.nonSatisfait.replace(/in\/in\/en/g, ''))) add('case10', 'ko', 'Règles de freinage non satisfaites', '', 'Case 10 du bulletin : ' + f.nonSatisfait + '.');
+  if (f.freinIsole) add('isole', 'warn', 'Frein isolé', '', f.freinIsole);
+  if (f.vmax) add('vmax', 'warn', 'Vitesse limitée par un transport', f.vmax + ' km/h');
+  if (f.explosif) add('explosif', 'warn', 'Explosifs', 'Oui');
+
+  // Heure, loco, indice
+  if (f.depart && b.depPrevue && f.depart !== b.depPrevue) add('heure', 'warn', 'Heure de départ prévue', f.depart, 'Ta commande dit ' + b.depPrevue + '.');
+  var loc = ch(b.loc);
+  if (f.locos.length && loc) {
+    var okl = f.locos.indexOf(loc) >= 0;
+    add('loco', okl ? 'ok' : 'ko', okl ? 'Locomotive' : 'Locomotive différente', f.locos.join(' + '), okl ? '' : 'Ton bulletin dit ' + loc + '. Vérifie laquelle est vraiment en tête.', okl || f.locos.length > 1 ? null : { k: 'loc', v: f.locos[0] });
+  }
+  if (f.locsRem) add('vehicule', 'warn', 'Locomotive remorquée', String(f.locsRem), 'Vérifie le statut de la loco dans Kernix.');
+  if (pf.indiceCmd && f.indice && pf.indiceCmd !== f.indice.split('/')[0]) add('indice', 'ko', 'Indice différent', f.indice, 'Ta commande dit ' + pf.indiceCmd + '.');
+
+  var ib = b.indice + (b.p100 && /^M[AE]100$/.test(b.indice) ? '/P100' : '');
+  if (f.indice && b.indice && ib !== f.indice) add('indice2', 'ko', 'Indice : ta saisie', ib, 'Le bulletin de freinage dit ' + f.indice + '.');
+
+  // Transport exceptionnel et ATE
+  var wa = W.filter(function (w) { return /\bATE\b/.test(w.o); }), noms = [];
+  wa.forEach(function (w) { var m = /\bATE\s+(GB\b|\d[\d ]{6,}\d(?:\s*\/?\s*R\d+)?)/.exec(w.o), n = m ? 'ATE ' + m[1].replace(/\s+/g, ' ') : 'ATE'; if (noms.indexOf(n) < 0) noms.push(n); });
+  if (f.te === true && !b.ate) add('te', 'ko', 'Transport exceptionnel sans ATE', '', 'Le bulletin de freinage dit « transport exceptionnel : oui »' + (noms.length ? ' (' + noms.join(', ') + ')' : '') + ', mais il n\'y a pas d\'ATE dans ta commande.');
+  else if (f.te === false && b.ate) add('te', 'ko', 'ATE sans transport exceptionnel', b.ateNum, 'Ta commande a une ATE, mais le bulletin de freinage dit « transport exceptionnel : non ».');
+  else if (f.te !== null) {
+    var brut = String(pf.ateBrut || '') + ' ' + String(b.ateNum || ''), autres = noms.filter(function (n) {
+      var c = ch(n.replace(/R\d+$/, '')); return c ? ch(brut).indexOf(c) < 0 : n !== 'ATE' && !/\bGB\b/.test(brut); });
+    if (autres.length) add('ate', 'ko', 'ATE différente', autres.join(', '), 'Ta commande dit ' + (b.ateNum || 'rien') + '.');
+    else add('ate', 'ok', 'Transport exceptionnel', oui(f.te), f.te ? (noms.join(', ') || 'ATE') + ' : ' + (wa.length ? pos(wa) : 'non précisé sur le relevé') + '.' : '');
+  }
+  if (f.te === false && wa.length) add('ate2', 'ko', 'ATE sur le relevé', pos(wa), 'Le bulletin de freinage dit « transport exceptionnel : non ».');
+  if (f.te === true && nb && !wa.length) add('ate3', 'ko', 'Transport exceptionnel', 'Oui', 'Aucun wagon avec une ATE sur le relevé de composition.');
+  if (f.te === true && f.ordreFR === false) add('ordre', 'warn', 'Transport exceptionnel sans ordre écrit', '', 'Case 8, FR : non.');
+
+  // Matières dangereuses et charge D
+  var paireOui = function (id, titre, bul, liste, saisi, k) {
+    if (bul === null || bul === undefined) return;
+    if (nb && bul && !liste.length) add(id, 'ko', titre, 'Oui', 'Aucun wagon concerné sur le relevé de composition.');
+    else if (nb && !bul && liste.length) add(id, 'ko', titre, 'Non', 'Le relevé en signale : ' + pos(liste) + '.');
+    else add(id, 'ok', titre, oui(bul), liste.length ? pos(liste) + '.' : '');
+    if (!!saisi !== bul) add(id + '2', 'ko', titre + ' : ta saisie', oui(saisi), 'Le bulletin de freinage dit ' + oui(bul).toLowerCase() + '.', { k: k, v: bul });
+  };
+  var md = W.filter(function (w) { return /dangereuse|\bUN\s*:|MDQL|\bMD\b|\bRID\b/i.test(w.o); });
+  var ql = md.filter(function (w) { return !/dangereuse|\bUN\s*:/i.test(w.o.replace(/marchandises? dangereuses?[^.]*quantit\S* limit\S*/ig, '')); });
+  if (f.md === false && !f.explosif && ql.length && ql.length === md.length) { add('mdql', 'warn', 'Quantités limitées (MDQL)', pos(ql), 'Le bulletin de freinage dit « matières dangereuses : non ».'); md = []; }
+  paireOui('md', 'Matières dangereuses', f.md === null ? null : f.md || f.explosif === true, md, b.matDang, 'matDang');
+  paireOui('charged', 'Charge D', f.chargeD, W.filter(function (w) { return /charge\s*D\b/i.test(w.o); }), b.chargeD, 'chargeD');
+  var un = []; md.forEach(function (w) { var m = /UN\s*:?\s*(\d{4})(?:.*?danger\s*:?\s*(\w+))?/i.exec(w.o); if (m) un.push('wagon ' + w.p + ' : UN ' + m[1] + (m[2] ? ', danger ' + m[2] : '')); });
+  if (un.length) add('un', 'info', 'Codes des matières dangereuses', '', un.join(' ; ') + '.');
+
+  // Bulletin de freinage et relevé : mêmes wagons, mêmes totaux
+  if (nb) {
+    var som = function (k) { return W.reduce(function (n, w) { return n + (w[k] || 0); }, 0); }, L = som('l'), M = som('m'), pb = [];
+    if (f.wagons !== '' && f.wagons !== nb) pb.push('nombre de wagons : ' + f.wagons + ' au bulletin, ' + nb + ' au relevé');
+    if (f.longWag !== '' && Math.abs(f.longWag - L) > 2) pb.push('longueur : ' + f.longWag + ' m au bulletin, ' + Math.round(L) + ' m au relevé');
+    if (f.masseWag !== '' && Math.abs(f.masseWag - M) > 3) pb.push('masse : ' + f.masseWag + ' t au bulletin, ' + Math.round(M) + ' t au relevé');
+    if (f.freinWag !== '' && f.freinWag - som('f') > 3) pb.push('masse freinée : ' + f.freinWag + ' t au bulletin, ' + Math.round(som('f')) + ' t au relevé');
+    if (f.total && (Math.abs(f.total.l - L) > 0.1 || Math.abs(f.total.m - M) > 0.1)) pb.push('le total du relevé ne correspond pas à la somme des wagons');
+    var ex = f.extremes || []; if (ex.length === 2 && ex[0].length === 12 && ex[1].length === 12 && !(W[0].n === ex[0] && W[nb - 1].n === ex[1])) pb.push('premier ou dernier wagon différent');
+    if (W.some(function (w, i) { return w.p !== i + 1; })) pb.push('numérotation des wagons incomplète');
+    if (W.some(function (w, i) { return W.some(function (z, j) { return j > i && z.n === w.n; }); })) pb.push('un wagon est en double');
+    add('compo', pb.length ? 'ko' : 'ok', 'Bulletin et relevé', nb + ' wagons', pb.length ? pb.join(' ; ') + '.' : 'Nombre, longueur, masse et wagons d\'extrémité identiques.');
+  }
+  [['nbVeh', 'Nombre de véhicules', ''], ['longueur', 'Longueur', ' m'], ['masse', 'Masse', ' t'], ['masseFreinee', 'Masse freinée', ' t']].forEach(function (x) {
+    if (f[x[0]] !== '' && b[x[0]] !== '' && b[x[0]] !== undefined && +b[x[0]] !== +f[x[0]]) add(x[0], 'ko', x[1] + ' : ta saisie', b[x[0]] + x[2], 'Le bulletin de freinage dit ' + f[x[0]] + x[2] + '.', { k: x[0], v: String(f[x[0]]) });
+  });
+  if (f.change) add('change', 'warn', 'La composition change en route', '', 'L\'appli a pris la première colonne du bulletin. Vérifie que c\'est bien ta partie du parcours.');
+  if (f.manque.length) add('manque', 'warn', 'Non lu dans le PDF', '', f.manque.map(function (m) { return { nbVeh: 'nombre de véhicules', longueur: 'longueur', masse: 'masse', masseFreinee: 'masse freinée' }[m] || m; }).join(', ') + ' : à vérifier à la main.');
+  return R;
+}
+if (typeof module !== 'undefined') { module.exports = REGLES; module.exports.COHERENCE = COHERENCE; }
