@@ -3,288 +3,308 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b3d6b">
+<meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <title>BS - Bulletin de service</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  :root{--bleu:#0b3d6b;--bleu2:#1565a8;--fond:#eef2f7;--txt:#14202e;--gris:#66758a;--ligne:#d3dce7;--orange:#ef6c00;--rouge:#c62828;--vert:#2e7d32}
+  :root{--fond:#e9edf0;--papier:#fff;--encre:#17212b;--gris:#566472;--trait:#c5ced6;--rail:#1b4965;--surrail:#fff;--teinte:#e3edf3;--rouge:#c0142b;--ambre:#9a5200;--vert:#1b7046;--fr:#fbe9eb;--fa:#fdf1df;--fv:#e4f3ea;color-scheme:light}
+  :root.nuit{--fond:#0f161c;--papier:#18222a;--encre:#e7edf1;--gris:#9dabb7;--trait:#3a4955;--rail:#7ab6da;--surrail:#0b1820;--teinte:#22323d;--rouge:#ff7a85;--ambre:#f2b25c;--vert:#6fcf9a;--fr:#3a1d22;--fa:#372a17;--fv:#173024;color-scheme:dark}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fond);color:var(--txt);font-size:16px}
-  header{background:linear-gradient(135deg,#0b3d6b,#1565a8);color:#fff;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px #0003}
-  .br{display:flex;align-items:center;gap:9px}
-  .logo{width:36px;height:36px;flex:none;border-radius:9px;box-shadow:0 1px 4px #0005}
-  .tt{display:flex;flex-direction:column;line-height:1.05}
-  .tt b{font-size:20px;letter-spacing:1.5px}
-  .tt small{font-size:10.5px;opacity:.85}
-  .hb{display:flex;gap:6px;align-items:center}
-  .hb button{background:#ffffff26;color:#fff;border:0;border-radius:11px;min-width:40px;height:38px;padding:0 10px;font-size:17px}
-  #btnInc{background:var(--rouge)!important;font-size:14px!important;font-weight:700}
-  #btnInc.back{background:#455a64!important}
-  main{padding:10px 10px 130px;max-width:640px;margin:auto}
-  .card{background:#fff;border-radius:16px;padding:12px 14px 14px;margin-bottom:10px;box-shadow:0 1px 2px #0b3d6b14,0 4px 14px #0b3d6b0d}
-  .card.train{border-top:4px solid var(--bleu2)}
-  h3{margin:0 0 8px;font-size:13px;color:var(--bleu);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
-  label{display:block;font-size:11.5px;color:var(--gris);margin:0 0 4px 2px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
-  .f{margin-bottom:10px}
-  select,input,textarea{width:100%;font-size:18px;height:48px;padding:0 12px;border:1.5px solid var(--ligne);border-radius:12px;background:#fff;color:var(--txt);font-family:inherit}
-  input[type=time]{padding:0 8px}
-  textarea{height:auto;min-height:84px;padding:10px 12px;font-size:16px;line-height:1.4}
-  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--bleu2);box-shadow:0 0 0 3px #1565a826}
-  .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-  .yn{display:flex;border:1.5px solid var(--ligne);border-radius:12px;overflow:hidden;height:48px;background:#fff}
-  .yn button{flex:1;border:0;background:transparent;font-size:16px;font-weight:600;color:var(--gris);padding:0 6px}
-  .yn button+button{border-left:1.5px solid var(--ligne)}
-  .yn button.on{background:var(--bleu2);color:#fff}
-  .yn.danger button[data-v="1"].on{background:var(--rouge)}
-  .ch{display:flex;gap:6px;flex-wrap:wrap}
-  .ch button{flex:1;min-width:58px;height:46px;border:1.5px solid var(--ligne);border-radius:12px;background:#fff;color:var(--gris);font-size:16px;font-weight:600;padding:0 6px}
-  .ch button.on{background:var(--bleu2);border-color:var(--bleu2);color:#fff}
-  .ch.fit button{min-width:0}
-  .badge{display:inline-block;background:var(--orange);color:#fff;border-radius:7px;padding:1px 6px;font-size:10px;margin-left:4px;vertical-align:1px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-  .chips button{border:1px solid var(--bleu2);background:#e8f1fa;color:var(--bleu);border-radius:16px;padding:7px 11px;font-size:14px}
-  .mini{border:0;background:var(--bleu2);color:#fff;border-radius:11px;padding:0 14px;height:42px;font-size:15px;font-weight:600;margin-top:6px}
-  .mini.sec{background:#78909c}
-  .zone{border-left:4px solid var(--orange);padding-left:10px;margin:2px 0 12px;background:#fff8f0;border-radius:0 10px 10px 0;padding-top:8px;padding-bottom:6px}
-  .trj{border:1.5px solid var(--ligne);border-radius:14px;padding:10px;margin-bottom:8px}
-  .info{font-size:13px;color:var(--gris);margin:6px 2px}
-  .vide{color:var(--gris);font-size:14px;margin:2px 2px 8px}
-  #barre{position:fixed;left:0;right:0;bottom:0;background:#ffffffee;backdrop-filter:blur(6px);padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0b3d6b22;z-index:15}
-  #barre .in{max-width:640px;margin:auto}
-  #send{width:100%;height:52px;font-size:18px;border:0;border-radius:14px;background:linear-gradient(135deg,#0b3d6b,#1565a8);color:#fff;font-weight:700}
-  #send:disabled{opacity:.5}
-  #msg{text-align:center;font-size:14px;min-height:18px;margin-bottom:4px}
-  .ok{color:var(--vert)}.err{color:var(--rouge)}
-  .hide{display:none!important}
-  .bulle{padding:10px 12px;border-radius:14px;margin:8px 0;font-size:16px;line-height:1.45;max-width:92%}
-  .bulle.moi{background:var(--bleu2);color:#fff;margin-left:auto}
-  .bulle.ia{background:#f3f6fa;border:1px solid var(--ligne)}
-  #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14202ee6;color:#fff;padding:9px 14px;border-radius:12px;font-size:14px;z-index:30;max-width:90%}
   html,body{max-width:100%;overflow-x:hidden}
-  main,#barre .in{width:100%}
-  .g2,.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  select,input,textarea{min-width:0;max-width:100%}
-  #barre{width:100%}
+  body{margin:0;font:16px/1.35 "Roboto Flex",Roboto,"Segoe UI",system-ui,sans-serif;background:var(--fond);color:var(--encre)}
+  button{font:inherit;color:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--rail);outline-offset:1px}
+  .hide{display:none!important}
+  header{background:var(--papier);position:sticky;top:0;z-index:20;border-bottom:1px solid var(--trait)}
+  .haut{display:flex;align-items:center;gap:8px;max-width:640px;margin:auto;padding:8px 12px}
+  .logo{width:34px;height:34px;flex:none}
+  .haut strong{flex:1;font-size:18px}
+  .haut.date{padding-top:0}
+  #jour{flex:1;min-width:0;font-size:17px;font-weight:700;height:44px;text-overflow:ellipsis}
+  .haut button{border:0;background:var(--teinte);color:var(--encre);border-radius:8px;min-width:42px;height:42px;padding:0 10px;font-size:15px;font-weight:600}
+  .haut #btnInc{background:var(--rouge);color:var(--papier)}
+  .haut #btnInc.back{background:var(--rail);color:var(--surrail)}
+  main{max-width:640px;margin:auto;padding:0 0 calc(92px + env(safe-area-inset-bottom))}
+
+  /* La ligne du jour : prise de service, départ, arrivée, fin de service */
+  #ligne{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:14px 6px 12px;background:var(--papier);position:relative}
+  #ligne div{text-align:center;position:relative;font-variant-numeric:tabular-nums}
+  #ligne b{display:block;font-size:18px;line-height:1.1}
+  #ligne s{display:block;font-size:12px;color:var(--gris);height:15px}
+  #ligne i{display:block;height:14px;margin:6px 0 4px;position:relative}
+  #ligne i:before{content:"";position:absolute;left:0;right:0;top:5px;border-top:4px solid var(--trait)}
+  #ligne .roule i:before{border-color:var(--rail)}
+  #ligne div:first-child i:before{left:50%}#ligne div:last-child i:before{right:50%}
+  #ligne .dep i:before{background:linear-gradient(90deg,var(--trait) 50%,var(--rail) 50%);border:0;height:4px}
+  #ligne .arr i:before{background:linear-gradient(90deg,var(--rail) 50%,var(--trait) 50%);border:0;height:4px}
+  #ligne i:after{content:"";position:absolute;left:50%;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--papier);border:4px solid var(--rail)}
+  #ligne .ecart b{color:var(--ambre)}#ligne .ecart i:after{border-color:var(--ambre)}
+  #ligne small{font-size:13px;color:var(--gris)}
+  #ligne em{position:absolute;left:100%;top:36px;transform:translateX(-50%);font:700 11px/18px inherit;font-style:normal;font-size:11px;font-weight:700;background:var(--rail);color:var(--surrail);padding:1px 6px;border-radius:9px;z-index:1}
+  #info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px;background:var(--papier);font-size:13px;color:var(--gris)}
+  #info button{border:0;background:none;color:var(--rail);font-weight:600;padding:8px 0}
+  #alerte{display:block;width:100%;text-align:left;border:0;border-left:6px solid var(--rouge);background:var(--fr);padding:11px 12px;font-size:15px}
+  #alerte.warn{border-color:var(--ambre);background:var(--fa)}
+
+  section{background:var(--papier);margin-top:10px;padding:14px 12px 6px}
+  h2{margin:0 0 10px;font-size:17px;line-height:1.2;font-weight:700}
+  label,.lab{display:block;font-size:14px;color:var(--gris);margin:0 0 4px}
+  .f{margin-bottom:12px;min-width:0}
+  select,input,textarea{width:100%;min-width:0;max-width:100%;font-size:18px;height:48px;padding:0 10px;border:1.5px solid var(--trait);border-radius:8px;background:var(--papier);color:var(--encre);font-family:inherit;font-variant-numeric:tabular-nums}
+  textarea{height:auto;min-height:84px;padding:10px;font-size:16px;line-height:1.4}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 2px var(--rail)}
+  input.manque,select.manque{border-color:var(--ambre);background:var(--fa)}
+  .g2,.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+  .horaire{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:8px 6px;align-items:center;margin-bottom:12px}
+  .horaire span{font-size:14px;color:var(--gris)}.horaire strong{font-size:15px;font-weight:600}
+  .horaire input{padding:0 6px;text-align:center}
+  .horaire input[type=time]::-webkit-calendar-picker-indicator{display:none}
+  .horaire input.ecart{border-color:var(--ambre);color:var(--ambre);font-weight:700}
+  .yn,.ch{display:flex;gap:6px}
+  .ch{flex-wrap:wrap}
+  .yn button,.ch button{flex:1;min-width:0;height:46px;border:1.5px solid var(--trait);border-radius:8px;background:var(--papier);font-size:16px;font-weight:600;padding:0 6px}
+  .yn button.on,.ch button.on{background:var(--rail);border-color:var(--rail);color:var(--surrail)}
+  .yn.danger button[data-v="1"].on{background:var(--rouge);border-color:var(--rouge);color:var(--papier)}
+  .ch.libre button{flex:none;padding:0 14px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .chips button{border:1.5px solid var(--trait);background:var(--teinte);border-radius:8px;padding:8px 11px;font-size:14px;text-align:left;white-space:normal}
+  .chips span{display:flex;max-width:100%}
+  .mini{border:0;background:var(--rail);color:var(--surrail);border-radius:8px;padding:0 14px;min-height:44px;font-size:15px;font-weight:600;margin:6px 0 8px}
+  .mini.sec{background:var(--teinte);color:var(--encre)}
+  .zone{background:var(--fa);margin:0 -12px 12px;padding:12px 12px 4px}
+  .note{font-size:14px;color:var(--gris);margin:-6px 0 12px}
+  .note.alerte{color:var(--ambre);font-weight:600}
+  .trj{border-top:1px solid var(--trait);padding:12px 0 4px}
+  .trj:first-child{border-top:0;padding-top:0}
+  .trj .row{margin-top:10px}
+
+  .regle{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0 11px 14px;border-top:1px solid var(--trait);position:relative}
+  .regle:first-of-type{border-top:0}
+  .regle:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:4px;border-radius:2px;background:var(--vert)}
+  .regle.ko:before{background:var(--rouge)}.regle.warn:before{background:var(--ambre)}.regle.info:before{background:var(--trait)}
+  .regle b{font-weight:600}.regle span{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .regle.ko span b{color:var(--rouge)}.regle.warn span b{color:var(--ambre)}
+  .regle p{grid-column:1/-1;margin:0;font-size:14px;color:var(--gris)}
+  .regle.ko p,.regle.warn p{color:var(--encre)}
+  .reste{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--trait);padding:13px 0}
+  .reste:first-of-type{border-top:0}
+  #send{width:100%;height:56px;font-size:18px;border:0;border-radius:8px;background:var(--rail);color:var(--surrail);font-weight:700;margin-bottom:10px}
+  #send:disabled{opacity:.5}
+  #msg{font-size:15px;min-height:20px;margin-bottom:8px}#msg a{display:block;margin-top:6px;color:var(--rail);font-weight:700}
+  .ok{color:var(--vert)}.err{color:var(--rouge)}
+
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--papier);border-top:1px solid var(--trait);padding-bottom:env(safe-area-inset-bottom)}
+  nav div{display:grid;grid-template-columns:repeat(5,1fr);max-width:640px;margin:auto}
+  nav button{border:0;background:none;color:var(--gris);padding:8px 0 9px;font-size:13px;position:relative;border-top:3px solid transparent;margin-top:-1px}
+  nav svg{width:24px;height:24px;display:block;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  nav button.on{color:var(--rail);font-weight:700;border-color:var(--rail)}
+  nav u{position:absolute;top:4px;left:calc(50% + 8px);min-width:18px;height:18px;border-radius:9px;background:var(--ambre);color:var(--papier);font:700 12px/18px sans-serif;text-decoration:none;padding:0 5px}
+  nav u.ko{background:var(--rouge)}
+
+  dialog{border:0;border-radius:12px;padding:18px 16px;width:min(420px,calc(100vw - 32px));background:var(--papier);color:var(--encre)}
+  dialog::backdrop{background:#0009}
+  dialog h2{color:var(--rouge)}
+  .bulle{padding:10px 12px;border-radius:12px;margin:8px 0;line-height:1.45;max-width:92%}
+  .bulle.moi{background:var(--rail);color:var(--surrail);margin-left:auto}.bulle.ia{background:var(--teinte)}
+  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--encre);color:var(--papier);padding:10px 14px;border-radius:8px;font-size:14px;z-index:30;width:max-content;max-width:90%}
 </style>
 </head>
 <body>
-<header><div class="br"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#EC0016"/><rect x="15" y="10" width="34" height="36" rx="9" fill="#fff"/><rect x="20" y="15" width="24" height="13" rx="3.5" fill="#EC0016"/><circle cx="23.5" cy="37" r="3.2" fill="#EC0016"/><circle cx="40.5" cy="37" r="3.2" fill="#EC0016"/><rect x="28" y="33" width="8" height="8" rx="2" fill="#EC0016"/><path d="M20 46l-5 8M44 46l5 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12 54h40" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg><div class="tt"><b>BS</b><small>Bulletin de service</small></div></div>
-  <span class="hb"><button id="btnFs" title="Plein écran">⛶</button><button id="btnChat">💬</button><button id="btnSet">⚙</button><button id="btnInc">⚠ Incident</button></span></header>
+<header><div class="haut"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#EC0016"/><rect x="15" y="10" width="34" height="36" rx="9" fill="#fff"/><rect x="20" y="15" width="24" height="13" rx="3.5" fill="#EC0016"/><circle cx="23.5" cy="37" r="3.2" fill="#EC0016"/><circle cx="40.5" cy="37" r="3.2" fill="#EC0016"/><rect x="28" y="33" width="8" height="8" rx="2" fill="#EC0016"/><path d="M20 46l-5 8M44 46l5 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12 54h40" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg><strong>Bulletin</strong>
+  <button id="btnFs" aria-label="Plein écran">⛶</button><button id="btnChat" aria-label="Discuter avec l'IA">IA</button><button id="btnSet" aria-label="Réglages">⚙</button><button id="btnInc">Incident</button></div><div class="haut date"><select id="jour" aria-label="Journée"><option>Chargement…</option></select></div></header>
 <main>
-
-<!-- ============ VUE BULLETIN ============ -->
 <div id="vueB">
+  <div id="ligne"></div>
+  <div id="info"><span id="infoJour"></span><button id="actu">Actualiser</button></div>
+  <button id="alerte" class="hide"></button>
 
-  <div class="card">
-    <select id="jour"><option>Chargement…</option></select>
-    <div class="info" id="infoJour"></div>
+  <div data-page="train">
+    <section>
+      <h2>Composition</h2>
+      <div class="g2">
+        <div class="f"><label>Véhicules</label><input data-k="nbVeh" type="number" inputmode="numeric" placeholder="25"></div>
+        <div class="f"><label>Longueur (m)</label><input data-k="longueur" type="number" inputmode="numeric" placeholder="450"></div>
+        <div class="f"><label>Masse (t)</label><input data-k="masse" type="number" inputmode="numeric" placeholder="1650"></div>
+        <div class="f"><label>Masse freinée (t)</label><input data-k="masseFreinee" type="number" inputmode="numeric" placeholder="1500"></div>
+        <div class="f"><label>Matières dangereuses</label><div class="yn danger" data-t="matDang"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+        <div class="f"><label>Charge D</label><div class="yn danger" data-t="chargeD"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      </div>
+      <div class="f"><span class="lab">Indice de composition</span><div class="ch" data-c="indice" data-o="MA100,ME100,ME120,HLP"></div>
+        <select data-k="indice" style="margin-top:6px" aria-label="Tous les indices"><option value="">Autre indice</option><option>HLP</option><option>TM</option><option>EVO</option><option>MA80</option><option>MA90</option><option>MA90/G90</option><option>MA100</option><option>MA100/G90</option><option>MA100/G100</option><option>ME100</option><option>ME120</option><option>ME120/P100</option><option>ME140</option><option>MNV</option></select></div>
+      <div class="f hide" id="zP100"><label>P100 (bulletin de freinage)</label><div class="yn" data-t="p100"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      <div class="f"><label>Client</label><input data-k="client" ></div>
+    </section>
+    <section>
+      <h2>Circulation</h2>
+      <div class="f"><label>Numéro de train</label><input data-k="numTrain" inputmode="numeric"><div class="chips" id="numChoix"></div></div>
+      <div class="note" id="numNote"></div>
+      <div class="horaire"><span></span><span>Lieu</span><span>Prévu</span><span>Réel</span>
+        <strong>Départ</strong><input data-k="lieuDep" ><input data-k="depPrevue" type="time"><input data-k="depReelle" type="time">
+        <strong>Arrivée</strong><input data-k="lieuArr" ><input data-k="arrPrevue" type="time"><input data-k="arrReelle" type="time"></div>
+      <div class="f"><span class="lab">Via</span><div class="ch" data-c="via" data-o="TCN,VAV," data-lab="Rive gauche TCN|Rive droite VAV|Aucun"></div></div>
+      <div class="note" id="viaNote"></div>
+      <div class="g2">
+        <div class="f"><label>EPS</label><div class="yn" data-t="eps"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+        <div class="f"><label>ATE</label><div class="yn" data-t="ate"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      </div>
+      <div class="note hide" id="zEps">« Sillon non reconnu par EPSM » sera ajouté.</div>
+      <div class="f hide" id="zAte"><label>Numéro d'ATE</label><input data-k="ateNum" ></div>
+      <div class="g2">
+        <div class="f"><label>Manœuvre avant (min)</label><div class="ch" data-c="manDep" data-o="0,10,20"></div></div>
+        <div class="f"><label>Manœuvre après (min)</label><div class="ch" data-c="manArr" data-o="0,10,20"></div></div>
+      </div>
+    </section>
+    <section>
+      <h2>Locomotive</h2>
+      <div class="g2">
+        <div class="f"><label>Numéro</label><input data-k="loc" inputmode="numeric"></div>
+        <div class="f"><label>Série</label><select data-k="serie"><option value="">Choisir</option><option>BB 27000</option><option>BB 37000</option><option>BR185</option><option>BR186</option><option>CL66</option><option>CL77</option><option>CL92</option><option>G1000</option><option>V311</option><option>Y8000</option><option>Wagon</option></select></div>
+        <div class="f"><label>Parcours de</label><input data-k="p2Dep" ></div>
+        <div class="f"><label>à</label><input data-k="p2Arr" ></div>
+      </div>
+      <div class="f"><label>Statut</label><select data-k="statutLoc"><option>Titulaire</option><option>En véhicule</option><option>En Unité Multiple</option><option>Pousse</option><option>Double Traction</option></select></div>
+    </section>
+    <section>
+      <h2>Régularité</h2>
+      <div class="f"><label>Retard ou avance à signaler</label><div class="yn" data-t="regul"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      <div class="hide" id="zRegul">
+        <div class="ch f" data-c="signe" data-o="+,-" data-lab="Retard|Avance"></div>
+        <div class="g2"><div class="f"><label>Minutes</label><input data-k="retardMin" type="number" inputmode="numeric"></div><div class="f"><label>Lieu</label><input data-k="retardLieu" ></div></div>
+        <div class="f"><label>Motif</label><select data-k="motifCat"><option value="">Choisir</option><option>Circulation</option><option>Extérieur EF</option><option>Gestion engin moteur ou parc</option><option>Gestion personnel de conduite ou accompagnement</option><option>Incident en chantier de production EF</option><option>Incident matériel roulant</option><option>Incidents liés à l'interface sol machine</option><option>Installations</option><option>Planification</option><option>Pôle opérationnel</option><option>Travaux</option></select></div>
+        <div class="f" id="zDet"><label>Précision</label><select data-k="motifDet"><option value="">Choisir</option><option>Espacement</option><option>Garage, rétention</option><option>LTV inopinée</option><option>Obstacle sur la voie ou aux abords</option><option>Non ouverture de signal</option><option>Croisement en VU</option><option>Détournement, circulation sur autre itinéraire</option><option>Patinage</option><option>Enrayage</option><option>Boîte chaude, déclenchement DBC, dérangement DBC</option><option>Choc anormal</option><option>Collision</option><option>Collision contre heurtoir, accostage brutal</option><option>Collision contre un obstacle hors PN</option><option>Collision entre 2 mouvements</option><option>Déraillement, bi-voie, talonnage</option><option>Dérive</option><option>Dévoiement inopiné</option><option>Erreur de direction, reprise de voie</option><option>Franchit signal arrêt fermé</option><option>Franchit signal arrêt fermé avec engagt point protégé</option><option>Franchit signal arrêt fermé sans engagt point protégé</option><option>Incendie aux abords ou sur la voie</option><option>Non respect marche tracée (sf compo non conforme)</option><option>Non respect règles de priorité du doc réf réseau</option></select></div>
+        <label>Explication</label>
+        <div class="chips" data-sug="retardMotif" data-cat="regul"></div>
+        <textarea data-k="retardMotif" aria-label="Explication"></textarea>
+        <button class="mini sec" data-ref="retardMotif|REG">Reformuler</button>
+      </div>
+    </section>
   </div>
 
-  <!-- INFOS DU TRAIN : à saisir en premier -->
-  <section class="card train">
-    <h3>🚂 Infos du train</h3>
-    <div class="g2">
-      <div class="f"><label>Véhicules</label><input data-k="nbVeh" type="number" inputmode="numeric" placeholder="ex : 25"></div>
-      <div class="f"><label>Longueur (m)</label><input data-k="longueur" type="number" inputmode="numeric" placeholder="ex : 450"></div>
-      <div class="f"><label>Masse (t)</label><input data-k="masse" type="number" inputmode="numeric" placeholder="ex : 1650"></div>
-      <div class="f"><label>Masse freinée (t)</label><input data-k="masseFreinee" type="number" inputmode="numeric" placeholder="ex : 1500"></div>
-    </div>
-    <div class="g2">
-      <div class="f"><label>Matières dangereuses</label><div class="yn danger" data-t="matDang"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-      <div class="f"><label>Charge D</label><div class="yn danger" data-t="chargeD"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-    </div>
-    <div class="f"><label>Indice de composition</label><div class="ch fit" data-c="indice" data-o="MA100,ME100,ME120,HLP"></div></div>
-    <div class="f hide" id="zP100"><label>P100 (bulletin de freinage)</label><div class="yn" data-t="p100"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-  </section>
-
-  <section class="card">
-    <h3>🕒 Service</h3>
-    <div class="g2">
-      <div class="f"><label>Code JS</label><input data-k="code"></div>
-      <div class="f"><label>Client</label><input data-k="client"></div>
-    </div>
-    <div class="g2">
-      <div>
-        <div class="f"><label>Lieu PS</label><input data-k="lieuPS"></div>
-        <div class="f"><label>PS prévue</label><input data-k="psPrevue" type="time"></div>
-        <div class="f"><label>PS réelle <span class="badge hide" id="bPS">DÉCALÉE</span></label><input data-k="psReelle" type="time"></div>
+  <div data-page="service">
+    <section>
+      <h2>Journée de service</h2>
+      <div class="f"><label>Code de la JS et numéro de mission</label><input data-k="code" ></div>
+      <div class="horaire"><span></span><span>Lieu</span><span>Prévu</span><span>Réel</span>
+        <strong>Prise</strong><input data-k="lieuPS" ><input data-k="psPrevue" type="time"><input data-k="psReelle" type="time">
+        <strong>Fin</strong><input data-k="lieuFS" ><input data-k="fsPrevue" type="time"><input data-k="fsReelle" type="time"></div>
+      <div class="zone hide" id="zPS">
+        <label>Pourquoi la prise de service est décalée</label>
+        <div class="chips" data-sug="justifPS" data-cat="justifs"></div>
+        <textarea data-k="justifPS" placeholder="Dicte avec le micro du clavier ou choisis une phrase"></textarea>
+        <button class="mini sec" data-ref="justifPS|PS">Reformuler</button>
       </div>
-      <div>
-        <div class="f"><label>Lieu FS</label><input data-k="lieuFS"></div>
-        <div class="f"><label>FS prévue</label><input data-k="fsPrevue" type="time"></div>
-        <div class="f"><label>FS réelle <span class="badge hide" id="bFS">DÉCALÉE</span></label><input data-k="fsReelle" type="time"></div>
+      <div class="zone hide" id="zFS">
+        <label>Pourquoi la fin de service est décalée</label>
+        <div class="chips" data-sug="justifFS" data-cat="justifs"></div>
+        <textarea data-k="justifFS" placeholder="Dicte avec le micro du clavier ou choisis une phrase"></textarea>
+        <button class="mini sec" data-ref="justifFS|FS">Reformuler</button>
       </div>
-    </div>
+      <div class="f"><span class="lab">Type de repos</span><div class="ch" data-c="typeRest" data-o="RJR,RHR,RNF,RDP"></div></div>
+      <div class="note">RJR à la maison, RHR ailleurs qu'à Perpignan : choisi tout seul.</div>
+    </section>
+    <section>
+      <h2>Pause</h2>
+      <div class="f"><div class="yn" data-t="pause"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      <div class="g2 hide" id="zPause"><div class="f"><label>Début</label><input data-k="pauseDeb" type="time"></div><div class="f"><label>Fin</label><input data-k="pauseFin" type="time"></div></div>
+      <div class="f hide" id="zSansPause"><label>Pourquoi il n'y a pas eu de pause</label><textarea data-k="justifPause"></textarea></div>
+    </section>
+  </div>
 
-    <div class="zone hide" id="zPS">
-      <label>Justification du décalage de PS</label>
-      <div class="chips" data-sug="justifPS" data-cat="justifs"></div>
-      <textarea data-k="justifPS" placeholder="Dicte avec le micro du clavier ou choisis une phrase"></textarea>
-      <button class="mini" data-ref="justifPS|PS">✨ Reformuler</button>
-    </div>
-    <div class="zone hide" id="zFS">
-      <label>Justification du décalage de FS</label>
-      <div class="chips" data-sug="justifFS" data-cat="justifs"></div>
-      <textarea data-k="justifFS" placeholder="Dicte avec le micro du clavier ou choisis une phrase"></textarea>
-      <button class="mini" data-ref="justifFS|FS">✨ Reformuler</button>
-    </div>
+  <div data-page="trajets">
+    <section>
+      <h2>Trajets</h2>
+      <div id="infoTrj" class="lab"></div>
+      <div id="trajets"></div>
+      <button class="mini sec" id="addTrj">Ajouter un trajet</button>
+      <div class="note" style="margin-top:4px">Taxi : « Forfait » est mis tout seul dans Kernix.</div>
+    </section>
+  </div>
 
-    <div class="f"><label>Pause</label><div class="yn" data-t="pause"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-    <div class="g2 hide" id="zPause">
-      <div class="f"><label>Début de pause</label><input data-k="pauseDeb" type="time"></div>
-      <div class="f"><label>Fin de pause</label><input data-k="pauseFin" type="time"></div>
-    </div>
-  </section>
+  <div data-page="regles">
+    <section><h2>Temps de travail et repos</h2><div id="regles"></div></section>
+    <section><h2>À savoir</h2><p class="note" style="margin-top:0">Calculé avec tes heures réelles et les commandes reçues ces 12 derniers jours. Une journée sans commande (dispo, congé) n'est pas comptée. Tableau des règles applicables au 09/12/2018 : en cas de doute, l'accord d'entreprise fait foi.</p></section>
+  </div>
 
-  <section class="card">
-    <h3>📊 Production</h3>
-    <div class="f"><label>Régularité</label><div class="yn" data-t="regul"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-    <div class="zone hide" id="zRegul">
-      <div class="g2">
-        <div class="f"><label>Retard (min)</label><input data-k="retardMin" type="number" inputmode="numeric"></div>
-        <div class="f"><label>Lieu du retard</label><input data-k="retardLieu"></div>
-      </div>
-      <label>Motif</label>
-      <div class="chips" data-sug="retardMotif" data-cat="regul"></div>
-      <textarea data-k="retardMotif"></textarea>
-      <button class="mini" data-ref="retardMotif|REG">✨ Reformuler</button>
-    </div>
-  </section>
-
-  <section class="card">
-    <h3>🚉 Circulation</h3>
-    <div class="g2">
-      <div class="f"><label>N° de train</label><input data-k="numTrain" inputmode="numeric"></div>
-      <div class="f"><label>Locomotive</label><input data-k="loc" inputmode="numeric"></div>
-    </div>
-    <div class="g2">
-      <div class="f"><label>EPS</label><div class="yn" data-t="eps"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-      <div class="f"><label>ATE</label><div class="yn" data-t="ate"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-    </div>
-    <div class="info hide" id="zEps" style="margin-top:-4px">EPS non : « Sillon non reconnu par EPSM » sera ajouté automatiquement.</div>
-    <div class="f hide" id="zAte"><label>N° d'ATE</label><input data-k="ateNum"></div>
-    <div class="g2">
-      <div class="f"><label>Manœuvre avant (min)</label><div class="ch fit" data-c="manDep" data-o="0,10,20"></div></div>
-      <div class="f"><label>Manœuvre après (min)</label><div class="ch fit" data-c="manArr" data-o="0,10,20"></div></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <h3>🛤 Parcours</h3>
-    <div class="g2">
-      <div class="f"><label>Départ (lieu)</label><input data-k="lieuDep"></div>
-      <div class="f"><label>Arrivée (lieu)</label><input data-k="lieuArr"></div>
-      <div class="f"><label>Départ prévu</label><input data-k="depPrevue" type="time"></div>
-      <div class="f"><label>Arrivée prévue</label><input data-k="arrPrevue" type="time"></div>
-      <div class="f"><label>Départ réel</label><input data-k="depReelle" type="time"></div>
-      <div class="f"><label>Arrivée réelle</label><input data-k="arrReelle" type="time"></div>
-      <div class="f"><label>Parcours 2 : de</label><input data-k="p2Dep"></div>
-      <div class="f"><label>à</label><input data-k="p2Arr"></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <h3>🚕 Trajets</h3>
-    <div class="vide" id="infoTrj"></div>
-    <div id="trajets"></div>
-    <button class="mini sec" id="addTrj">+ Ajouter un trajet</button>
-  </section>
-
-  <div id="barre"><div class="in"><div id="msg"></div><button id="send">Envoyer le bulletin à ma boîte pro</button></div></div>
+  <div data-page="envoi">
+    <section><h2 id="titreReste"></h2><div id="reste"></div></section>
+    <section><h2>Envoyer</h2>
+      <p class="note" style="margin-top:0">Le bulletin part à ta boîte pro, avec le script Kernix du jour en pièce jointe.</p>
+      <div id="msg" role="status"></div><button id="send">Envoyer le bulletin</button></section>
+  </div>
 </div>
 
-<!-- ============ VUE INCIDENT ============ -->
 <div id="vueI" class="hide">
-  <div class="card">
-    <h3>⚠ Incidents du jour</h3>
-    <div class="info" id="infoSec" style="margin-top:0"></div>
+  <section>
+    <h2>Incidents du jour</h2>
+    <div class="lab" id="infoSec"></div>
     <div class="chips" id="listeInc"></div>
-    <button class="mini" id="newInc">+ Nouvel incident</button>
-  </div>
+    <button class="mini sec" id="newInc">Ajouter un incident</button>
+  </section>
   <div id="formInc" class="hide">
-    <div class="card">
+    <section>
+      <h2>Où et quand</h2>
       <div class="f"><label>Heure de l'incident</label><input data-k="i.heure" type="time"></div>
-      <div class="f"><label>Lieu</label><div class="yn" data-c="i.lieuType" data-o="gare,gares encadrantes" data-lab="Gare|Gare encadrante"></div></div>
-      <div class="g2">
-        <div class="f"><label id="lGare1">Gare</label><input data-k="i.gare"></div>
-        <div class="f hide" id="zGare2"><label>à</label><input data-k="i.gare2"></div>
-      </div>
-      <div class="g2">
-        <div class="f"><label>N° de voie</label><input data-k="i.voieNum"></div>
-        <div class="f"><label>PK</label><input data-k="i.pk" inputmode="decimal"></div>
-      </div>
-      <div class="f"><label>Voie</label><div class="ch fit" data-c="i.voieType" data-o="Voie principale,Voie de service"></div></div>
-      <div class="f"><label>Type d'événement de sécurité</label><input data-k="i.typeEv" placeholder="(liste à définir ensemble)"></div>
-      <div class="f"><label>Action / mesure urgente</label><input data-k="i.mesure"></div>
+      <div class="f"><div class="ch" data-c="i.lieuType" data-o="gare,gares encadrantes" data-lab="En gare|Entre deux gares"></div></div>
+      <div class="g2"><div class="f"><label id="lGare1">Gare</label><input data-k="i.gare" ></div><div class="f hide" id="zGare2"><label>et</label><input data-k="i.gare2" ></div></div>
+      <div class="g2"><div class="f"><label>Numéro de voie</label><input data-k="i.voieNum" ></div><div class="f"><label>PK</label><input data-k="i.pk" inputmode="decimal"></div></div>
+      <div class="f"><div class="ch" data-c="i.voieType" data-o="VP,VS,ITE" data-lab="Voie principale|Voie de service|ITE"></div></div>
+    </section>
+    <section>
+      <h2>Ce qui s'est passé</h2>
+      <div class="f"><label>Type d'événement de sécurité</label><select data-k="i.typeEv"><option value="">Choisir</option><option>Collision avec un train</option><option>Collision autres</option><option>Déraillement</option><option>Incendie sur matériels</option><option>Marchandises dangereuses</option><option>Incident caténaire</option><option>Anomalie de signalisation</option><option>Boite Chaude avérée</option><option>Rupture roue, essieux</option><option>Freinage</option><option>Rupture d'attelage</option><option>Perte de pièces</option><option>Réception voie occupée</option><option>Circulation d'un ATE non annoncé ou non respect des termes de l'autorisation</option><option>Dérive</option><option>Talonnage d'aiguilles</option><option>Anomalie ou défaut de chargement (bâches /portes ouvertes...)</option><option>Dépassement du point d'arrêt (franchissement signaux...)</option><option>Non respect de marche restrictive</option><option>Accident de personne</option><option>FU KVB</option><option>FU VA</option><option>FU RSO</option><option>FU DAAT</option><option>Autres</option></select></div>
+      <div class="f"><span class="lab">Mesures urgentes prises</span><div class="ch libre" data-m="i.actions" data-o="BP Urg,Baisser panto,SAR,SAL,Sifflet,Avis GI,Avis DBCFR,Figeage de la situation,Aucune"></div></div>
       <div class="f"><label>Engagement du point protégé</label><div class="yn" data-t="i.engagement"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-    </div>
-    <div class="card">
-      <h3>📝 Description du cas</h3>
-      <div class="f"><label>Ce qui s'est passé et ce que j'ai fait (notes rapides)</label>
-        <textarea data-k="i.notes" placeholder="Ex : absence de tension en ligne, j'ai avisé le régulateur…"></textarea>
-        <button class="mini" id="redigeInc">✨ Reformuler mon texte</button></div>
-      <div class="f"><label>Description (modifiable)</label><textarea data-k="i.description" style="min-height:140px"></textarea></div>
-    </div>
-    <div class="card">
-      <h3>📎 Photos de l'incident</h3>
-      <div class="info" style="margin-top:0">Elles seront jointes au mail du bulletin.</div>
+      <div class="f"><label>Tes notes</label><textarea data-k="i.notes" placeholder="Absence de tension en ligne, j'ai avisé le régulateur…"></textarea>
+        <button class="mini sec" id="redigeInc">Reformuler mon texte</button></div>
+      <div class="f"><label>Description du cas</label><textarea data-k="i.description" style="min-height:140px"></textarea></div>
+    </section>
+    <section>
+      <h2>Photos</h2>
+      <div class="lab">Elles seront jointes au mail du bulletin.</div>
       <div id="phZone" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"></div>
       <input type="file" id="phIn" accept="image/*" multiple style="display:none">
-      <button class="mini" id="phAdd">📷 Ajouter des photos</button>
-    </div>
-    <div class="card">
-      <h3>🚨 Conséquences</h3>
-      <div class="g2">
-        <div class="f"><label>EM avarié</label><div class="yn" data-t="i.em"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-        <div class="f"><label>DDS (secours)</label><div class="yn" data-t="i.dds"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-      </div>
-      <div class="f"><label>Wagons avariés</label><div class="ch fit" data-c="i.wagons" data-o="0,1,2,3,4"></div></div>
+      <button class="mini sec" id="phAdd">Ajouter des photos</button>
+    </section>
+    <section>
+      <h2>Conséquences</h2>
+      <div class="g2"><div class="f"><label>Engin moteur avarié</label><div class="yn" data-t="i.em"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div><div class="f"><label>Demande de secours</label><div class="yn" data-t="i.dds"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div></div>
+      <div class="f hide" id="zEm"><label>Numéro de l'engin avarié</label><input data-k="i.emNum" inputmode="numeric"></div>
+      <div class="f"><span class="lab">Wagons avariés</span><div class="ch" data-c="i.wagons" data-o="0,1,2,3,4"></div></div>
+      <div class="f hide" id="zWag"><label>Numéros des wagons</label><input data-k="i.wagonsNum" ></div>
       <div class="f"><label>Train calé</label><div class="yn" data-t="i.cale"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
-      <div class="f"><label>Heure de reprise (je suis reparti à)</label><input data-k="i.reprise" type="time"></div>
-      <div class="info" id="perte"></div>
+      <div class="f"><label>Reparti à</label><input data-k="i.reprise" type="time"></div>
+      <div class="note" id="perte"></div>
       <button class="mini sec" id="supInc">Supprimer cet incident</button>
-    </div>
+    </section>
   </div>
 </div>
 
-<!-- ============ VUE DISCUSSION IA ============ -->
-<div id="vueC" class="hide">
-  <div class="card">
-    <h3>💬 Discuter avec l'IA</h3>
-    <div class="info" style="margin-top:0">Je m'appuie sur ton Instruction d'application (fiches F0000 à F9000). La première question peut prendre une minute. L'IA peut se tromper : vérifie toujours dans la fiche citée (fichier hors ligne ou PDF).</div>
-    <div class="yn" id="modeDoc" style="margin:8px 0"><button data-m="court" class="on">Urgences (rapide)</button><button data-m="tout">Tout le document</button></div>
-    <div id="chatLog"></div>
-    <textarea id="chatIn" placeholder="Pose ta question (micro du clavier possible)"></textarea>
-    <button class="mini" id="chatSend">Envoyer</button> <button class="mini sec" id="chatNew">Nouvelle discussion</button>
-  </div>
-</div>
+<div id="vueC" class="hide"><section>
+  <h2>Demander à l'IA</h2>
+  <p class="note" style="margin-top:0">Elle s'appuie sur ton Instruction d'application. La première question peut prendre une minute. Elle peut se tromper : vérifie toujours dans la fiche citée.</p>
+  <div class="yn" id="modeDoc"><button data-m="court" class="on">Urgences (rapide)</button><button data-m="tout">Tout le document</button></div>
+  <div id="chatLog"></div>
+  <textarea id="chatIn" placeholder="Pose ta question" style="margin-top:10px"></textarea>
+  <button class="mini" id="chatSend">Demander</button> <button class="mini sec" id="chatNew">Nouvelle discussion</button>
+</section></div>
 
-<!-- ============ VUE RÉGLAGES ============ -->
 <div id="vueS" class="hide">
-  <div class="card">
-    <h3>🔑 Code d'accès</h3>
-    <div class="info" id="stTok"></div>
-    <div class="f"><label>Code d'accès à l'appli</label>
-    <input id="tokIA" type="password" autocomplete="off" placeholder="Colle le code ici"></div>
-    <button class="mini" id="saveTok">Enregistrer le code</button>
-    <div class="info" id="msgTok"></div>
-  </div>
-  <div class="card">
-    <h3>⚙ Réglages IA</h3>
-    <div class="info" id="stIA"></div>
-    <div class="f"><label>Clé Gemini</label>
-    <input id="cleIA" type="password" autocomplete="off" placeholder="Colle ta clé ici"></div>
-    <button class="mini" id="saveCle">Enregistrer la clé</button>
-    <div class="info" id="msgCle"></div>
-  </div>
+  <section><h2>Affichage</h2><div class="yn f" id="modeAff"><button data-m="auto">Auto</button><button data-m="jour">Jour</button><button data-m="nuit">Nuit</button></div></section>
+  <section><h2>Code d'accès</h2><div class="lab" id="stTok"></div>
+    <div class="f"><label>Code d'accès à l'appli</label><input id="tokIA" type="password" autocomplete="off" placeholder="Colle le code ici"></div>
+    <button class="mini" id="saveTok">Enregistrer le code</button><div class="lab" id="msgTok"></div></section>
+  <section><h2>Clé Gemini</h2><div class="lab" id="stIA"></div>
+    <div class="f"><label>Clé</label><input id="cleIA" type="password" autocomplete="off" placeholder="Colle ta clé ici"></div>
+    <button class="mini" id="saveCle">Enregistrer la clé</button><div class="lab" id="msgCle"></div></section>
 </div>
-
 </main>
+<nav id="nav"><div><button data-tab="train"><svg viewBox="0 0 24 24"><path d="M7 3h10a3 3 0 0 1 3 3v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6a3 3 0 0 1 3-3zM4 11h16M8 18l-2 3M16 18l2 3M8.5 14.5h.01M15.5 14.5h.01"/></svg><span>Train</span></button><button data-tab="service"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Service</span></button><button data-tab="trajets"><svg viewBox="0 0 24 24"><path d="M5 16V9l2-4h10l2 4v7M4 16h16v3H4zM5 10h14M8 13h.01M16 13h.01"/></svg><span>Trajets</span></button><button data-tab="regles"><svg viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8l7-2 7 2M5 8l-2.5 6h5zM19 8l-2.5 6h5z"/></svg><span>Règles</span></button><button data-tab="envoi"><svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 3 3 7z M10 14l4-4"/></svg><span>Envoi</span></button></div></nav>
+<dialog id="dlg"><h2></h2><div id="dlgCorps"></div><button class="mini" id="dlgOk">J'ai compris</button> <button class="mini sec" id="dlgVoir">Voir les règles</button></dialog>
 <div id="toast" class="hide"></div>
+<script src="regles.js"></script>
 <script>
 var $ = function(i){return document.getElementById(i)};
 /* ---------- Liaison avec le serveur Google (API protégée par un code d'accès) ---------- */
@@ -311,12 +331,20 @@ function defauts(){ return {code:'',client:'',lieuPS:'',lieuFS:'',psPrevue:'',fs
   psFlag:false,fsFlag:false,justifPS:'',justifFS:'',pause:false,pauseDeb:'',pauseFin:'',numTrain:'',eps:true,
   manDep:'0',manArr:'0',lieuDep:'',lieuArr:'',depPrevue:'',arrPrevue:'',depReelle:'',arrReelle:'',loc:'',
   p2Dep:'',p2Arr:'',nbVeh:'',longueur:'',masse:'',masseFreinee:'',matDang:false,chargeD:false,ate:false,
-  ateNum:'',indice:'',p100:false,regul:false,retardMin:'',retardLieu:'',retardMotif:'',trajets:[],incidents:[]}; }
+  ateNum:'',indice:'',p100:false,regul:false,retardMin:'',retardLieu:'',retardMotif:'',trajets:[],incidents:[],
+  typeRest:'',justifPause:'',via:'',serie:'',statutLoc:'Titulaire',signe:'+',motifCat:'',motifDet:''}; }
+/* ---------- Valeurs choisies toutes seules tant que je n'y touche pas ---------- */
+function serieAuto(s){ s=String(s||''); return /^186/.test(s)?'BR186':/^185/.test(s)?'BR185':/^27\d{3}$/.test(s)?'BB 27000':/^37\d{3}$/.test(s)?'BB 37000':/^66/.test(s)?'CL66':/^77/.test(s)?'CL77':''; }
+function autoB(b,t){
+  if(!t.typeRest) b.typeRest = b.lieuFS ? (b.lieuFS.toUpperCase()==='PPN'?'RJR':'RHR') : '';
+  if(!t.serie) b.serie = serieAuto(b.loc);
+  if(!t.p2Dep) b.p2Dep=b.lieuDep||''; if(!t.p2Arr) b.p2Arr=b.lieuArr||'';
+}
 
 /* ---------- Accès aux champs (b.xxx ou i.xxx = incident courant) ---------- */
 function inc(){ return B.incidents[cI]||null; }
 function get(k){ if(k.indexOf('i.')===0){var i=inc(); return i?i[k.slice(2)]:'';} return B[k]; }
-function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') shiftArr(); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
+function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') shiftArr(); autoB(B,T); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
 function sansPhotos(l){ return l.map(function(i){ var c={}; Object.keys(i).forEach(function(k){ if(k!=='photos') c[k]=i[k]; }); return c; }); }
 function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=(k==='incidents')?sansPhotos(B.incidents):B[k]});
   try{localStorage.setItem('bs:'+J.jour, JSON.stringify(o));}catch(e){} }
@@ -336,25 +364,117 @@ function maj(){
   document.querySelectorAll('[data-c]').forEach(function(g){
     var cur=String(get(g.dataset.c)||'');
     g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===cur); }); });
+  document.querySelectorAll('[data-m^="i."]').forEach(function(g){ var l=get(g.dataset.m)||[];
+    g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', l.indexOf(b.dataset.v)>=0); }); });
   var ps=decPS(), fs=decFS();
-  $('bPS').classList.toggle('hide',!ps); $('bFS').classList.toggle('hide',!fs);
+  [['psReelle',ps],['fsReelle',fs],['depReelle',B.depPrevue!==B.depReelle],['arrReelle',B.arrPrevue!==B.arrReelle]].forEach(function(x){
+    document.querySelector('[data-k="'+x[0]+'"]').classList.toggle('ecart',!!(x[1] && B[x[0]])); });
+  $('zSansPause').classList.toggle('hide',!!B.pause); $('zDet').classList.toggle('hide',B.motifCat!=='Circulation');
   $('zPS').classList.toggle('hide',!ps); $('zFS').classList.toggle('hide',!fs);
   $('zPause').classList.toggle('hide',!B.pause);
   $('zEps').classList.toggle('hide',!!B.eps);
   $('zAte').classList.toggle('hide',!B.ate);
   $('zRegul').classList.toggle('hide',!B.regul);
   $('zP100').classList.toggle('hide', !(B.indice==='MA100'||B.indice==='ME100'));
-  $('infoTrj').textContent = B.trajets.length ? '' : 'Aucun trajet : NON';
+  $('infoTrj').textContent = B.trajets.length ? '' : 'Aucun trajet ce jour-là.';
   $('infoSec').textContent = B.incidents.length ? 'Sécurité : OUI ('+B.incidents.length+' incident'+(B.incidents.length>1?'s':'')+' déclaré'+(B.incidents.length>1?'s':'')+')' : 'Sécurité : NON (aucun incident déclaré)';
   var i=inc();
   if(i){
     var enc = i.lieuType==='gares encadrantes';
-    $('zGare2').classList.toggle('hide',!enc); $('lGare1').textContent = enc?'Gare encadrante : de':'Gare';
+    $('zGare2').classList.toggle('hide',!enc); $('lGare1').textContent = enc?'Entre':'Gare';
+    $('zEm').classList.toggle('hide',!i.em); $('zWag').classList.toggle('hide',!+i.wagons);
     var p=diff(i.heure,i.reprise); i.perte = (p===''?'':p);
-    $('perte').textContent = p!=='' ? 'Conséquence : perte de temps de '+p+' min' : '';
+    $('perte').textContent = p!=='' ? 'Perte de temps : '+p+' min' : '';
   }
-  listeInc(); renderPh();
+  listeInc(); renderPh(); majNum(); majLigne(); majRegles(); majReste();
 }
+
+/* ---------- Numéro de train et VIA : d'où ils viennent ---------- */
+function majNum(){
+  var pf=(J&&J.prefill)||{}, c=$('numChoix'), l=pf.numOptions||[]; c.innerHTML='';
+  if(l.length>1) l.forEach(function(n){ if(n===B.numTrain) return; var b=document.createElement('button'); b.textContent='Mettre '+n; b.onclick=function(){ set('numTrain',n); }; c.appendChild(b); });
+  var n=$('numNote'), doute=pf.numSource!=='marche' && !T.numTrain;
+  n.className='note'+(doute?' alerte':'');
+  n.textContent = T.numTrain ? '' : pf.numSource==='marche' ? 'Lu sur la marche, à ton point de départ.' : pf.numSource==='commande' ? (l.length>1?'Pas de marche reçue : vérifie la parité.':'Lu sur la commande.') : 'Absent de la commande : à saisir.';
+  $('viaNote').textContent = T.via ? '' : pf.numSource==='marche' ? (B.via?'Lu sur la marche.':'La marche ne passe ni par Tarascon ni par Villeneuve-lès-Avignon.') : 'Pas de marche reçue : à choisir.';
+  $('viaNote').className='note'+(!T.via && pf.numSource!=='marche'?' alerte':'');
+}
+
+/* ---------- La ligne du jour ---------- */
+function majLigne(){
+  var p=function(cl,h,prevu,lieu,nom,via){ var e=h&&prevu&&h!==prevu;
+    return '<div class="'+cl+(e?' ecart':'')+'" title="'+nom+'"><s>'+(e?esc(prevu):'')+'</s><b>'+esc(h||'--:--')+'</b><i></i>'+(via?'<em>'+esc(via)+'</em>':'')+'<small>'+nom+' '+esc(lieu||'')+'</small></div>'; };
+  $('ligne').innerHTML=p('',B.psReelle,B.psPrevue,B.lieuPS,'Prise')+p('dep',B.depReelle,B.depPrevue,B.lieuDep,'Départ',B.via)+p('arr',B.arrReelle,B.arrPrevue,B.lieuArr,'Arrivée')+p('',B.fsReelle,B.fsPrevue,B.lieuFS,'Fin');
+}
+
+/* ---------- Règles de temps de travail ---------- */
+var REG=[], REG_H=0;
+function lireB(j){ var b=defauts(), t={}; Object.keys(j.prefill).forEach(function(k){ b[k]=JSON.parse(JSON.stringify(j.prefill[k])); });
+  try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s) Object.keys(s).forEach(function(k){ b[k]=s[k]; t[k]=1; }); }catch(e){} return {b:b,t:t}; }
+function ligneRegle(r){ return '<div class="regle '+r.niv+'"><b>'+esc(r.titre)+'</b><span><b>'+esc(r.valeur)+'</b>'+(r.max?(r.valeur?' / ':'max ')+esc(r.max):'')+'</span>'+(r.detail?'<p>'+esc(r.detail)+'</p>':'')+'</div>'; }
+function majRegles(){
+  var L=SUG.limites; REG=[];
+  if(J && L){ try{ REG=REGLES.controler(JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }), J.jour, L); }catch(e){ console.error(e); } }
+  var rang={ko:0,warn:1,info:2,ok:3}, l=REG.slice().sort(function(a,b){ return rang[a.niv]-rang[b.niv]; });
+  $('regles').innerHTML = l.length ? l.map(ligneRegle).join('') : '<p class="note" style="margin-top:0">Il manque les heures de prise et de fin de service'+(L?'':', ou la mise à jour du serveur')+'.</p>';
+  var ko=l.filter(function(r){return r.niv==='ko'}), wa=l.filter(function(r){return r.niv==='warn'}), al=ko.concat(wa), a=$('alerte');
+  a.classList.toggle('hide',!al.length); a.classList.toggle('warn',!ko.length);
+  if(al.length) a.innerHTML='<b>'+esc(al[0].titre)+' : '+esc(al[0].valeur)+(al[0].max?' (limite '+esc(al[0].max)+')':'')+'</b>'+(al.length>1?'<br>et '+(al.length-1)+' autre'+(al.length>2?'s':'')+' point'+(al.length>2?'s':'')+' à voir':'');
+  pastille('regles',al.length,ko.length>0);
+  clearTimeout(REG_H); if(ko.length) REG_H=setTimeout(function(){ prevenir(ko); },900);
+}
+// Fenêtre d'avertissement : une seule fois par dépassement et par journée, jamais pendant une saisie.
+function prevenir(ko){
+  if(!J || $('dlg').open) return;
+  if(/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){ REG_H=setTimeout(function(){ majRegles(); },1500); return; }
+  var sig=ko.map(function(r){return r.id}).sort().join(','), cle='bsal:'+J.jour, vu=''; try{ vu=localStorage.getItem(cle)||''; }catch(e){}
+  var neuf=ko.filter(function(r){ return vu.split(',').indexOf(r.id)<0; }); 
+  if(!neuf.length) return;
+  try{ localStorage.setItem(cle,sig); }catch(e){}
+  $('dlg').querySelector('h2').textContent = neuf.length>1 ? neuf.length+' durées non respectées' : 'Durée non respectée';
+  $('dlgCorps').innerHTML=neuf.map(ligneRegle).join(''); $('dlg').showModal();
+}
+
+/* ---------- Ce qu'il reste à remplir ---------- */
+function manques(){
+  var l=[], hlp=B.indice==='HLP', a=function(k,t,p,b){ l.push({k:k,t:t,p:p,b:b}); };
+  if(!hlp) [['nbVeh','Nombre de véhicules'],['longueur','Longueur'],['masse','Masse'],['masseFreinee','Masse freinée']].forEach(function(x){ if(!B[x[0]] && B.depReelle) a(x[0],x[1],'train',true); });
+  if(!B.indice && B.depReelle) a('indice','Indice de composition','train',true);
+  if(!B.numTrain && B.depReelle) a('numTrain','Numéro de train','train',false);
+  if(decPS() && !(B.justifPS||'').trim()) a('justifPS','Justification de la prise de service','service',true);
+  if(decFS() && !(B.justifFS||'').trim()) a('justifFS','Justification de la fin de service','service',true);
+  if(!B.pause && !(B.justifPause||'').trim()) a('justifPause','Justification de l\'absence de pause','service',false);
+  if(B.regul && !B.motifCat) a('motifCat','Motif du retard','train',false);
+  B.trajets.forEach(function(t,n){ if(t.mode==='Véhicule de service' && !t.num) a('trajet'+n,'Numéro du véhicule de service, trajet '+(n+1),'trajets',false); });
+  return l;
+}
+function pastille(p,n,ko){ var b=document.querySelector('nav [data-tab="'+p+'"]'), u=b.querySelector('u'); if(!u){ u=document.createElement('u'); b.appendChild(u); } u.textContent=n; u.className=n?(ko?'ko':''):'hide'; }
+function majReste(){
+  if(!J) return; var l=manques(), z=$('reste'); z.innerHTML='';
+  $('titreReste').textContent = l.length ? 'Il reste à remplir' : 'Tout est rempli';
+  l.forEach(function(m){ var b=document.createElement('button'); b.className='reste'; b.innerHTML='<b>'+esc(m.t)+'</b>'+(m.b?'':'<br><small>Facultatif pour l\'envoi, demandé par Kernix</small>');
+    b.onclick=function(){ onglet(m.p); var e=document.querySelector('[data-k="'+m.k+'"]'); if(e){ e.scrollIntoView({block:'center'}); e.focus(); } }; z.appendChild(b); });
+  document.querySelectorAll('.manque').forEach(function(e){ e.classList.remove('manque'); });
+  l.forEach(function(m){ var e=m.b && document.querySelector('input[data-k="'+m.k+'"],select[data-k="'+m.k+'"]'); if(e) e.classList.add('manque'); });
+  ['train','service','trajets'].forEach(function(p){ pastille(p,l.filter(function(m){return m.p===p}).length,false); });
+}
+
+/* ---------- Onglets ---------- */
+var TAB='train';
+function onglet(t){ TAB=t;
+  ['vueS','vueC','vueI'].forEach(function(x){ $(x).classList.add('hide'); }); $('vueB').classList.remove('hide'); VUE='B'; boutonInc();
+  document.querySelectorAll('[data-page]').forEach(function(p){ p.classList.toggle('hide',p.dataset.page!==t); });
+  document.querySelectorAll('nav [data-tab]').forEach(function(b){ b.classList.toggle('on',b.dataset.tab===t); b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'); });
+  window.scrollTo(0,0); }
+// Un incident ouvert par erreur et laissé vide ne doit pas déclarer « Sécurité : OUI ».
+function purgeInc(){ if(!J) return; var n=B.incidents.length;
+  B.incidents=B.incidents.filter(function(i){ return i.gare||i.gare2||i.voieNum||i.pk||i.typeEv||(i.actions||[]).length||(i.notes||'').trim()||(i.description||'').trim()||i.em||i.dds||i.cale||i.engagement||+i.wagons||i.reprise||(i.photos||[]).length; });
+  if(B.incidents.length!==n){ cI=B.incidents.length-1; T.incidents=1; save(); savePh(); maj(); } }
+function boutonInc(){ if(VUE!=='I') purgeInc(); var i=VUE==='I'; $('btnInc').textContent=i?'Retour':'Incident'; $('btnInc').classList.toggle('back',i); }
+document.querySelectorAll('nav [data-tab]').forEach(function(b){ b.onclick=function(){ onglet(b.dataset.tab); }; });
+$('alerte').onclick=function(){ onglet('regles'); };
+$('dlgOk').onclick=function(){ $('dlg').close(); };
+$('dlgVoir').onclick=function(){ $('dlg').close(); onglet('regles'); };
 
 function chips(){
   document.querySelectorAll('[data-sug]').forEach(function(c){
@@ -374,6 +494,9 @@ document.querySelectorAll('[data-c]').forEach(function(g){
   var opts=g.dataset.o.split(','), labs=g.dataset.lab?g.dataset.lab.split('|'):opts;
   opts.forEach(function(o,n){ var b=document.createElement('button'); b.dataset.v=o; b.textContent=labs[n]; g.appendChild(b); });
 });
+document.querySelectorAll('[data-m^="i."]').forEach(function(g){
+  g.dataset.o.split(',').forEach(function(o){ var b=document.createElement('button'); b.dataset.v=o; b.textContent=o; g.appendChild(b);
+    b.onclick=function(){ var l=(get(g.dataset.m)||[]).slice(), n=l.indexOf(o); if(n>=0) l.splice(n,1); else { if(o==='Aucune') l=[]; else l=l.filter(function(x){return x!=='Aucune'}); l.push(o); } set(g.dataset.m,l); }; }); });
 document.querySelectorAll('[data-t]').forEach(function(g){
   g.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ set(g.dataset.t, b.dataset.v==='1'); }; }); });
 document.querySelectorAll('[data-c]').forEach(function(g){
@@ -386,14 +509,15 @@ function renderTrj(){
   var z=$('trajets'); z.innerHTML='';
   B.trajets.forEach(function(t,n){
     var d=document.createElement('div'); d.className='trj';
-    var modes=['Véhicule de service','Taxi','Train DB','Véhicule personnel'];
+    var modes=['Véhicule de service','Taxi','Train voyageur','Train ECR','Transport en commun','Marche à pied','Véhicule personnel','Avion'];
+    if(t.mode==='Train DB') t.mode='Train voyageur';
     d.innerHTML='<select>'+modes.map(function(m){return '<option'+(m===t.mode?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+
       '<div class="row"><div><label>De</label><input value="'+esc(t.de)+'"></div><div><label>À</label><input value="'+esc(t.a)+'"></div></div>'+
       '<div class="row"><div><label>Départ</label><input type="time" value="'+esc(t.hd)+'"></div><div><label>Arrivée</label><input type="time" value="'+esc(t.ha)+'"></div></div>'+
-      '<div class="'+(t.mode==='Véhicule de service'?'':'hide')+'"><label>N° du véhicule de service</label><input value="'+esc(t.num||'')+'"></div>'+
-      '<button class="mini sec">Retirer</button>';
+      '<div class="'+(t.mode==='Véhicule de service'?'':'hide')+'"><label style="margin-top:10px">Numéro du véhicule de service</label><input value="'+esc(t.num||'')+'"></div>'+
+      '<button class="mini sec">Retirer ce trajet</button>';
     var ins=d.querySelectorAll('input'), sel=d.querySelector('select');
-    var tch=function(){ T.trajets=1; save(); };
+    var tch=function(){ T.trajets=1; save(); majRegles(); majReste(); };
     ins[0].oninput=function(){t.de=ins[0].value;tch()}; ins[1].oninput=function(){t.a=ins[1].value;tch()};
     ins[2].oninput=function(){t.hd=ins[2].value;tch()}; ins[3].oninput=function(){t.ha=ins[3].value;tch()};
     ins[4].oninput=function(){t.num=ins[4].value;tch()};
@@ -415,7 +539,7 @@ function listeInc(){
   $('formInc').classList.toggle('hide', !inc());
 }
 function nouvelInc(){
-  B.incidents.push({heure:maintenant(),lieuType:'gare',gare:'',gare2:'',voieNum:'',pk:'',voieType:'Voie principale',
+  B.incidents.push({heure:maintenant(),lieuType:'gare',gare:'',gare2:'',voieNum:'',pk:'',voieType:'VP',actions:[],emNum:'',wagonsNum:'',
     typeEv:'',mesure:'',engagement:false,notes:'',description:'',em:false,dds:false,wagons:'0',cale:false,reprise:'',perte:'',photos:[]});
   cI=B.incidents.length-1; T.incidents=1; save(); savePh(); maj();
 }
@@ -434,7 +558,7 @@ function renderPh(){
   l.forEach(function(d,n){
     var w=document.createElement('div'); w.style.cssText='position:relative';
     var im=document.createElement('img'); im.src=d; im.style.cssText='width:88px;height:88px;object-fit:cover;border-radius:10px;border:1.5px solid var(--ligne)';
-    var x=document.createElement('button'); x.textContent='✕'; x.style.cssText='position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:13px;border:0;background:#c62828;color:#fff;font-size:14px';
+    var x=document.createElement('button'); x.textContent='✕'; x.style.cssText='position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:13px;border:0;background:var(--rouge);color:#fff;font-size:14px';
     x.onclick=function(){ i.photos.splice(n,1); savePh(); renderPh(); };
     w.appendChild(im); w.appendChild(x); z.appendChild(w); });
 }
@@ -452,13 +576,13 @@ $('phIn').onchange=function(){
   var i=inc(), fs=[].slice.call(this.files||[]); this.value=''; if(!i||!fs.length) return;
   $('phAdd').disabled=true; $('phAdd').textContent='Préparation…';
   fs.reduce(function(p,f){ return p.then(function(){ return reduirePhoto(f).then(function(d){ (i.photos=i.photos||[]).push(d); }).catch(function(){ toast('Une photo n\'a pas pu être lue'); }); }); },Promise.resolve())
-    .then(function(){ $('phAdd').disabled=false; $('phAdd').textContent='📷 Ajouter des photos'; savePh(); renderPh(); });
+    .then(function(){ $('phAdd').disabled=false; $('phAdd').textContent='Ajouter des photos'; savePh(); renderPh(); });
 };
 $('redigeInc').onclick=function(){
   var i=inc(); if(!i) return; var btn=$('redigeInc');
   if(!(i.notes||'').trim()){ toast('Écris d\'abord ton texte : je le reformule seulement'); return; }
   btn.disabled=true; btn.textContent='Reformulation…';
-  var fin=function(){ btn.disabled=false; btn.textContent='✨ Reformuler mon texte'; maj(); };
+  var fin=function(){ btn.disabled=false; btn.textContent='Reformuler mon texte'; maj(); };
   google.script.run.withSuccessHandler(function(t){ i.description=t; T.incidents=1; save(); fin(); })
    .withFailureHandler(function(e){ fin(); toast('IA indisponible : '+msgErr(e)); })
    .redigerIncident({notes:i.notes});
@@ -473,7 +597,7 @@ document.querySelectorAll('[data-ref]').forEach(function(b){
     var cat = quoi==='REG' ? 'regul' : 'justifs';
     b.disabled=true; var old=b.textContent; b.textContent='…';
     google.script.run.withSuccessHandler(function(t){ b.disabled=false; b.textContent=old; set(k,t); })
-      .withFailureHandler(function(e){ b.disabled=false; b.textContent=old; $('msg').className='err'; $('msg').textContent='IA : '+msgErr(e); })
+      .withFailureHandler(function(e){ b.disabled=false; b.textContent=old; toast('IA : '+msgErr(e)); })
       .reformulerJustif(txt, ctx, cat);
   };
 });
@@ -487,9 +611,9 @@ taFS.addEventListener('focus',function(){
 /* ---------- Vues ---------- */
 $('btnInc').onclick=function(){
   $('vueS').classList.add('hide'); $('vueC').classList.add('hide');
-  if(VUE==='B'){ VUE='I'; $('vueB').classList.add('hide'); $('vueI').classList.remove('hide'); $('btnInc').textContent='← Bulletin'; $('btnInc').classList.add('back');
+  if(VUE==='B'){ VUE='I'; $('vueB').classList.add('hide'); $('vueI').classList.remove('hide'); boutonInc();
     if(!B.incidents.length) nouvelInc(); else { if(cI<0) cI=B.incidents.length-1; maj(); } }
-  else { VUE='B'; $('vueI').classList.add('hide'); $('vueB').classList.remove('hide'); $('btnInc').textContent='⚠ Incident'; $('btnInc').classList.remove('back'); maj(); }
+  else { VUE='B'; $('vueI').classList.add('hide'); $('vueB').classList.remove('hide'); boutonInc(); maj(); }
 };
 
 /* ---------- Chargement d'un jour ---------- */
@@ -524,16 +648,15 @@ function avance(el,ev){
   }
 }
 function chargerJour(j){
-  J=j; B=defauts(); T={};
-  Object.keys(j.prefill).forEach(function(k){ B[k]=j.prefill[k]; });
-  try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null');
-    if(s) Object.keys(s).forEach(function(k){ B[k]=s[k]; T[k]=1; }); }catch(e){}
+  J=j; var x=lireB(j); B=x.b; T=x.t;
+  B.incidents.forEach(function(i){ i.voieType={'Voie principale':'VP','Voie de service':'VS'}[i.voieType]||i.voieType; i.actions=i.actions||[]; });
+  autoB(B,T); $('msg').textContent='';
   if(!B.manDep) B.manDep='0'; if(!B.manArr) B.manArr='0';
   try{ var ph=JSON.parse(localStorage.getItem('bsph:'+j.jour)||'[]'); B.incidents.forEach(function(x,n){ x.photos=ph[n]||[]; }); }catch(e){}
   PH_SIG='';
   shiftArr(); recalcRegul();
   cI=B.incidents.length-1;
-  $('infoJour').textContent = j.nb+' commande(s) reçue(s) ce jour-là';
+  $('infoJour').textContent = j.nb+(j.nb>1?' commandes reçues':' commande reçue');
   renderTrj(); chips(); maj();
 }
 $('jour').onchange=function(){ chargerJour(JOURS[+$('jour').value]); };
@@ -541,29 +664,28 @@ $('jour').onchange=function(){ chargerJour(JOURS[+$('jour').value]); };
 /* ---------- Envoi ---------- */
 $('send').onclick=function(){
   var m=$('msg'); m.className='err';
-  var req=[['nbVeh','Nombre de véhicules'],['longueur','Longueur'],['masse','Masse'],['masseFreinee','Masse freinée'],['indice','Indice de composition']];
-  for(var i=0;i<req.length;i++) if(!B[req[i][0]]){ m.textContent='Il manque : '+req[i][1]; return; }
-  if(decPS() && !B.justifPS){ m.textContent='Justification du décalage de PS ?'; return; }
-  if(decFS() && !B.justifFS){ m.textContent='Justification du décalage de FS ?'; return; }
+  var bl=manques().filter(function(x){ return x.b; })[0];
+  if(bl){ m.textContent='Il manque : '+bl.t; return; }
   var remplace=[];
   Object.keys(EDIT).forEach(function(k){ var v=(B[k]||'').trim(); if(v && v!==EDIT[k]) remplace.push({cat:(k==='retardMotif'?'regul':'justifs'),de:EDIT[k],vers:v}); });
   $('send').disabled=true; m.className=''; m.textContent='Envoi…';
   B.incidents.forEach(function(x){ var p=diff(x.heure,x.reprise); x.perte=(p===''?'':p); x.lieu = x.lieuType==='gares encadrantes' ? 'entre '+x.gare+' et '+x.gare2 : 'gare de '+x.gare; });
   var nbPh=B.incidents.reduce(function(s,x){ return s+((x.photos||[]).length); },0);
-  google.script.run.withSuccessHandler(function(r){ $('send').disabled=false; m.className='ok'; m.textContent='✔ Bulletin envoyé à ta boîte pro'+(nbPh?(' avec '+nbPh+' photo'+(nbPh>1?'s':'')):'');
+  google.script.run.withSuccessHandler(function(r){ $('send').disabled=false; m.className='ok'; m.textContent='Bulletin envoyé à ta boîte pro'+(r&&r.kernix?', avec le script Kernix':'')+(nbPh?(' et '+nbPh+' photo'+(nbPh>1?'s':'')):'')+'.';
+      if(!(r&&r.kernix)) m.textContent+=' Le script Kernix n\'a pas pu être joint.';
       if(nbPh && !(r && r.nbPj===nbPh)){ m.className='err'; m.textContent='⚠ Bulletin envoyé SANS les photos (serveur pas à jour) : joins-les toi-même avec Gmail.'; }
       if(r && r.texte){   // secours : le même mail, envoyé par l'appli Gmail du téléphone
         var a=document.createElement('a'); a.textContent='Pas reçu ? Renvoyer avec Gmail';
         a.href='mailto:'+r.a+'?subject='+encodeURIComponent(r.sujet)+'&body='+encodeURIComponent(r.texte.replace(/\n/g,'\r\n'));
-        a.style.cssText='display:block;margin-top:4px;color:#1565a8;font-weight:700';
         m.appendChild(a);
       } })
     .withFailureHandler(function(e){ $('send').disabled=false; m.className='err'; m.textContent='Échec : '+msgErr(e)+' (réessaie)'; })
-    .envoyerBulletin({jour:J.jour,B:B,psDec:decPS(),fsDec:decFS(),securite:B.incidents.length>0,remplace:remplace});
+    .envoyerBulletin({jour:J.jour,B:B,prefill:J.prefill,psDec:decPS(),fsDec:decFS(),securite:B.incidents.length>0,remplace:remplace});
 };
 
 /* ---------- Réglages (clé Gemini saisie par Talal lui-même) ---------- */
 function overlay(id){
+  setTimeout(boutonInc,0);
   var ouvert=!$(id).classList.contains('hide');
   ['vueS','vueC'].forEach(function(x){ $(x).classList.add('hide'); });
   if(ouvert){ $(VUE==='B'?'vueB':'vueI').classList.remove('hide'); return false; }
@@ -571,19 +693,19 @@ function overlay(id){
 }
 $('btnSet').onclick=function(){
   if(!overlay('vueS')) return;
-  $('stTok').textContent = TOKEN ? '✔ Un code d\'accès est enregistré.' : 'Aucun code enregistré : colle-le ci-dessous.';
+  $('stTok').textContent = TOKEN ? 'Un code d\'accès est enregistré.' : 'Aucun code enregistré : colle-le ci-dessous.';
   $('stIA').textContent='Vérification…';
-  google.script.run.withSuccessHandler(function(ok){ $('stIA').textContent = ok ? '✔ Une clé Gemini est enregistrée.' : 'Aucune clé enregistrée : l\'IA est désactivée.'; }).statutIA();
+  google.script.run.withSuccessHandler(function(ok){ $('stIA').textContent = ok ? 'Une clé Gemini est enregistrée.' : 'Aucune clé enregistrée : l\'IA est désactivée.'; }).statutIA();
 };
 $('saveTok').onclick=function(){
   var v=$('tokIA').value.trim(); if(!v) return;
   TOKEN=v; try{ localStorage.setItem('bs_token',v); }catch(e){}
-  $('tokIA').value=''; $('msgTok').textContent='✔ Code enregistré. Chargement…'; $('stTok').textContent='✔ Un code d\'accès est enregistré.';
+  $('tokIA').value=''; $('msgTok').textContent='Code enregistré. Chargement…'; $('stTok').textContent='Un code d\'accès est enregistré.';
   overlay('vueS'); demarrer();
 };
 $('saveCle').onclick=function(){
   var v=$('cleIA').value.trim(); if(!v) return; $('msgCle').textContent='Enregistrement…';
-  google.script.run.withSuccessHandler(function(){ $('cleIA').value=''; $('msgCle').textContent='✔ Clé enregistrée.'; $('stIA').textContent='✔ Une clé Gemini est enregistrée.'; })
+  google.script.run.withSuccessHandler(function(){ $('cleIA').value=''; $('msgCle').textContent='Clé enregistrée.'; $('stIA').textContent='Une clé Gemini est enregistrée.'; })
     .withFailureHandler(function(e){ $('msgCle').textContent='Erreur : '+msgErr(e); }).enregistrerCleIA(v);
 };
 
@@ -632,11 +754,14 @@ document.addEventListener('click',function(ev){
 /* ---------- Démarrage ---------- */
 function lireCache(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
 function ecrireCache(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function libelleJour(j){ var a=j.jour.split('/'), d=new Date(+a[2],a[1]-1,+a[0]); return ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'][d.getDay()]+' '+a[0]+'/'+a[1]+'  '+j.code; }
+// Par défaut : la dernière journée déjà commencée (la commande du lendemain arrive souvent avant).
+function jourParDefaut(l){ var m=Date.now()/60000; for(var n=0;n<l.length;n++){ var s=null; try{ s=REGLES.service(l[n].jour,l[n].prefill,l[n].prefill,SUG.limites||{}); }catch(e){} if(s && s.ps<=m) return n; } return 0; }
 function afficherJours(l, garder){
   JOURS=l;
   if(!l.length){ $('jour').innerHTML='<option>Aucune commande trouvée</option>'; return; }
-  var cur = (garder && J) ? J.jour : null, idx=0;
-  $('jour').innerHTML=l.map(function(j,n){ return '<option value="'+n+'">'+esc(j.jour)+' – '+esc(j.code)+'</option>'; }).join('');
+  var cur = (garder && J) ? J.jour : null, idx=jourParDefaut(l);
+  $('jour').innerHTML=l.map(function(j,n){ return '<option value="'+n+'">'+esc(libelleJour(j))+'</option>'; }).join('');
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
@@ -645,14 +770,14 @@ function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
   var cs=lireCache('bs_cache_sug'); if(cs){ SUG=cs; chips(); }
   var cj=lireCache('bs_cache_jours'), depuisCache=false;
-  if(cj && cj.length){ afficherJours(cj,false); depuisCache=true; $('infoJour').textContent += ' · mise à jour…'; }
+  if(cj && cj.length){ afficherJours(cj,false); depuisCache=true; $('infoJour').textContent += ', mise à jour…'; }
   else $('jour').innerHTML='<option>Chargement…</option>';
-  google.script.run.withSuccessHandler(function(s){ SUG=s; ecrireCache('bs_cache_sug',s); chips(); }).withFailureHandler(function(){}).getSuggestions();
+  google.script.run.withSuccessHandler(function(s){ SUG=s; ecrireCache('bs_cache_sug',s); chips(); if(J) maj(); }).withFailureHandler(function(){}).getSuggestions();
   google.script.run.withSuccessHandler(function(l){
     DEMARRAGE_EN_COURS=false; ecrireCache('bs_cache_jours',l); afficherJours(l,true);
   }).withFailureHandler(function(e){
     DEMARRAGE_EN_COURS=false;
-    if(depuisCache){ $('infoJour').textContent = J ? J.nb+' commande(s) (dernier chargement)' : ''; toast(/réseau/.test(msgErr(e)) ? 'Hors ligne : données du dernier chargement' : msgErr(e)); }
+    if(depuisCache){ $('infoJour').textContent = J ? 'Dernier chargement' : ''; toast(/réseau/.test(msgErr(e)) ? 'Hors ligne : données du dernier chargement' : msgErr(e)); }
     else $('jour').innerHTML='<option>Erreur : '+msgErr(e)+'</option>';
   }).getJours();
 }
@@ -661,8 +786,15 @@ window.addEventListener('online',function(){ if(TOKEN) demarrer(); });
 var DERNIERE_MAJ=Date.now();
 function actualiser(force){ if(!TOKEN) return; if(!force && Date.now()-DERNIERE_MAJ<60000) return; DERNIERE_MAJ=Date.now(); demarrer(); }
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') actualiser(false); });
-(function(){ var a=document.createElement('button'); a.textContent='↻ Actualiser'; a.className='mini sec'; a.style.cssText='margin:6px 0 0';
-  a.onclick=function(){ toast('Mise à jour des commandes…'); actualiser(true); }; $('infoJour').parentNode.appendChild(a); })();
+$('actu').onclick=function(){ toast('Mise à jour des commandes…'); actualiser(true); };
+/* ---------- Jour / nuit ---------- */
+var AFF='auto'; try{ AFF=localStorage.getItem('bs_aff')||'auto'; }catch(e){}
+var MQ=matchMedia('(prefers-color-scheme: dark)');
+function appliquerAff(){ var n=AFF==='nuit'||(AFF==='auto'&&MQ.matches); document.documentElement.classList.toggle('nuit',n); document.querySelector('meta[name=theme-color]').content=n?'#18222a':'#ffffff';
+  document.querySelectorAll('#modeAff button').forEach(function(b){ b.classList.toggle('on',b.dataset.m===AFF); }); }
+document.querySelectorAll('#modeAff button').forEach(function(b){ b.onclick=function(){ AFF=b.dataset.m; try{ localStorage.setItem('bs_aff',AFF); }catch(e){} appliquerAff(); }; });
+if(MQ.addEventListener) MQ.addEventListener('change',appliquerAff);
+appliquerAff(); onglet('train');
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
   // Nouvelle version de l'appli détectée : la page se recharge une fois toute seule (ce que tu as saisi est déjà sauvegardé).
   var AVAIT_SW=!!navigator.serviceWorker.controller, RECHARGE=false;
