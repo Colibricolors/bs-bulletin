@@ -13,12 +13,12 @@
   :root{--fond:#e9edf0;--papier:#fff;--encre:#17212b;--gris:#566472;--trait:#c5ced6;--rail:#1b4965;--surrail:#fff;--teinte:#e3edf3;--rouge:#c0142b;--ambre:#9a5200;--vert:#1b7046;--fr:#fbe9eb;--fa:#fdf1df;--fv:#e4f3ea;color-scheme:light}
   :root.nuit{--fond:#0f161c;--papier:#18222a;--encre:#e7edf1;--gris:#9dabb7;--trait:#3a4955;--rail:#7ab6da;--surrail:#0b1820;--teinte:#22323d;--rouge:#ff7a85;--ambre:#f2b25c;--vert:#6fcf9a;--fr:#3a1d22;--fa:#372a17;--fv:#173024;color-scheme:dark}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{max-width:100%;overflow-x:hidden}
+  html,body{max-width:100%;overflow-x:hidden;overflow-x:clip}
   body{margin:0;font:16px/1.35 "Roboto Flex",Roboto,"Segoe UI",system-ui,sans-serif;background:var(--fond);color:var(--encre)}
   button{font:inherit;color:inherit;cursor:pointer}
   :focus-visible{outline:3px solid var(--rail);outline-offset:1px}
   .hide{display:none!important}
-  header{background:var(--papier);position:sticky;top:0;z-index:20;border-bottom:1px solid var(--trait)}
+  header{background:var(--papier);position:relative;z-index:20;border-bottom:1px solid var(--trait)}
   .haut{display:flex;align-items:center;gap:8px;max-width:640px;margin:auto;padding:8px 12px}
   .logo{width:34px;height:34px;flex:none}
   .haut strong{flex:1;font-size:18px}
@@ -109,8 +109,25 @@
   #msg{font-size:15px;min-height:20px;margin-bottom:8px}#msg a{display:block;margin-top:6px;color:var(--rail);font-weight:700}
   .ok{color:var(--vert)}.err{color:var(--rouge)}
 
+  /* Fiche train */
+  #ftPos{position:sticky;top:0;z-index:10;background:#1d2023;color:#f2f2ee;padding:12px 14px;margin-top:10px}
+  #ftPos small{display:block;font-size:14px;color:#b9bfc4}
+  #ftPos .a{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  #ftPos .a b{font-size:24px;line-height:1.15;min-width:0;overflow-wrap:anywhere}#ftPos .a b+b{white-space:nowrap;font-variant-numeric:tabular-nums}
+  #ftPos .b{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:15px;font-variant-numeric:tabular-nums}
+  #ftPos .tard{color:#f2b25c;font-weight:700}#ftPos .mini{width:100%;margin:10px 0 0;background:#f2f2ee;color:#1d2023}
+  #ftPos:empty{display:none}
+  #ftListe{padding-top:4px}
+  .gr{display:grid;grid-template-columns:52px 20px minmax(0,1fr) auto;gap:0 8px;align-items:center;min-height:46px;position:relative;font-variant-numeric:tabular-nums}
+  .gr time{text-align:right;font-weight:600;font-size:15px}.gr time s{display:block;text-decoration:none;font-weight:400;font-size:13px;color:var(--gris)}
+  .gr i{align-self:stretch;position:relative}.gr i:before{content:"";position:absolute;left:8px;top:0;bottom:0;width:4px;background:var(--rail)}
+  .gr:first-child i:before{top:50%}.gr:last-child i:before{bottom:50%}
+  .gr i:after{content:"";position:absolute;left:4px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--papier);border:3px solid var(--rail)}
+  .gr.stop i:after{background:var(--rail)}.gr small{display:block;font-size:13px;color:var(--gris)}.gr>span:last-child{font-size:14px;color:var(--gris);text-align:right}
+  .gr.passe{color:var(--gris)}.gr.passe i:before,.gr.passe i:after{background:var(--trait);border-color:var(--trait)}
+  .gr.proch{background:var(--teinte);margin:0 -12px;padding:0 12px}.gr.proch strong{font-size:18px}
   nav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--papier);border-top:1px solid var(--trait);padding-bottom:env(safe-area-inset-bottom)}
-  nav div{display:grid;grid-template-columns:repeat(5,1fr);max-width:640px;margin:auto}
+  nav div{display:grid;grid-template-columns:repeat(6,1fr);max-width:640px;margin:auto}
   nav button{border:0;background:none;color:var(--gris);padding:8px 0 9px;font-size:13px;position:relative;border-top:3px solid transparent;margin-top:-1px}
   nav svg{width:24px;height:24px;display:block;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   nav button.on{color:var(--rail);font-weight:700;border-color:var(--rail)}
@@ -243,6 +260,11 @@
     </section>
   </div>
 
+  <div data-page="ligne">
+    <div id="ftPos"></div>
+    <section><div id="ftListe"></div><p class="note" id="ftNote" style="margin-top:10px"></p></section>
+  </div>
+
   <div data-page="regles">
     <section><h2>Temps de travail et repos</h2><div id="regles"></div></section>
     <section><h2>À savoir</h2><p class="note" style="margin-top:0">Calculé avec tes heures réelles et les commandes reçues ces 12 derniers jours. Une journée sans commande (dispo, congé) n'est pas comptée. Tableau des règles applicables au 09/12/2018 : en cas de doute, l'accord d'entreprise fait foi.</p></section>
@@ -321,10 +343,11 @@
     <button class="mini" id="saveCle">Enregistrer la clé</button><div class="lab" id="msgCle"></div></section>
 </div>
 </main>
-<nav id="nav"><div><button data-tab="train"><svg viewBox="0 0 24 24"><path d="M7 3h10a3 3 0 0 1 3 3v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6a3 3 0 0 1 3-3zM4 11h16M8 18l-2 3M16 18l2 3M8.5 14.5h.01M15.5 14.5h.01"/></svg><span>Train</span></button><button data-tab="service"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Service</span></button><button data-tab="trajets"><svg viewBox="0 0 24 24"><path d="M5 16V9l2-4h10l2 4v7M4 16h16v3H4zM5 10h14M8 13h.01M16 13h.01"/></svg><span>Trajets</span></button><button data-tab="regles"><svg viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8l7-2 7 2M5 8l-2.5 6h5zM19 8l-2.5 6h5z"/></svg><span>Règles</span></button><button data-tab="envoi"><svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 3 3 7z M10 14l4-4"/></svg><span>Envoi</span></button></div></nav>
+<nav id="nav"><div><button data-tab="train"><svg viewBox="0 0 24 24"><path d="M7 3h10a3 3 0 0 1 3 3v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6a3 3 0 0 1 3-3zM4 11h16M8 18l-2 3M16 18l2 3M8.5 14.5h.01M15.5 14.5h.01"/></svg><span>Train</span></button><button data-tab="service"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Service</span></button><button data-tab="trajets"><svg viewBox="0 0 24 24"><path d="M5 16V9l2-4h10l2 4v7M4 16h16v3H4zM5 10h14M8 13h.01M16 13h.01"/></svg><span>Trajets</span></button><button data-tab="ligne"><svg viewBox="0 0 24 24"><path d="M7 3v18M7 7h.01M12 6h8M12 12h8M12 18h8"/><circle cx="7" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Ligne</span></button><button data-tab="regles"><svg viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8l7-2 7 2M5 8l-2.5 6h5zM19 8l-2.5 6h5z"/></svg><span>Règles</span></button><button data-tab="envoi"><svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 3 3 7z M10 14l4-4"/></svg><span>Envoi</span></button></div></nav>
 <dialog id="dlg"><h2></h2><div id="dlgCorps"></div><button class="mini" id="dlgOk">J'ai compris</button> <button class="mini sec" id="dlgVoir">Voir les règles</button></dialog>
 <div id="toast" class="hide"></div>
 <script src="regles.js"></script>
+<script src="ligne.js"></script>
 <script>
 var $ = function(i){return document.getElementById(i)};
 /* ---------- Liaison avec le serveur Google (API protégée par un code d'accès) ---------- */
@@ -449,11 +472,11 @@ function ligneRegle(r){ return '<div class="regle '+r.niv+'"><b>'+esc(r.titre)+'
 document.addEventListener('click',function(e){ var id=e.target.dataset&&e.target.dataset.fix; if(!id) return; var r=BF.filter(function(x){ return x.id===id; })[0]; if($('dlg').open) $('dlg').close(); if(r && r.fix){ set(r.fix.k,r.fix.v); toast('Corrigé'); } });
 function majBF(){
   var f=J&&J.bf, n=$('bfNote'), z=$('bfListe'); BF=[]; z.innerHTML='';
-  if(!f){ n.textContent='Pas encore reçu. Envoie le PDF TRAIN_DOCUMENTATION à ta boîte perso puis appuie sur Actualiser, ou prends le papier en photo : bulletin et relevé, une photo par page.'; return; }
+  if(!f){ n.textContent='Pas encore reçu. Envoie le PDF du bulletin de freinage à ta boîte perso puis appuie sur Actualiser, ou prends le papier en photo : bulletin et relevé, une photo par page.'; return; }
   try{ BF=COHERENCE(f,B,J.prefill); }catch(e){ console.error(e); n.textContent='Contrôle impossible : vérifie à la main.'; return; }
   var d=new Date(f.recu), v=BF.filter(function(r){ return r.niv==='ko'||r.niv==='warn'; }), o=BF.filter(function(r){ return v.indexOf(r)<0; });
   v.sort(function(a,b){ return (a.niv==='ko'?0:1)-(b.niv==='ko'?0:1); });
-  n.textContent=(f.autre||f.erreur?'Reçu':f.photo?'Composition remplie avec tes photos':f.ajoute?'Composition remplie avec ton fichier':'Composition remplie avec le PDF reçu')+' le '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' à '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(v.length||f.erreur?'.':'. Tout correspond.')+(f.photo?' Une photo peut être mal lue : compare les chiffres avec le papier.':'');
+  n.textContent=(f.autre||f.erreur?'Reçu':f.apercu?'Composition préparée avec un bulletin provisoire, reçu':f.photo?'Composition remplie avec tes photos':f.ajoute?'Composition remplie avec ton fichier':'Composition remplie avec le PDF reçu')+' le '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' à '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(v.length||f.erreur?'.':'. Tout correspond.')+(f.photo?' Une photo peut être mal lue : compare les chiffres avec le papier.':'');
   var ouvert=BF_OUV; z.innerHTML=v.map(ligneRegle).join('')+(o.length?'<details'+(ouvert?' open':'')+'><summary>'+o.length+' points vérifiés</summary>'+o.map(ligneRegle).join('')+'</details>':'');
   var de=z.querySelector('details'); if(de) de.ontoggle=function(){ BF_OUV=de.open; };
 }
@@ -465,7 +488,7 @@ function majKVB(){
   z.innerHTML='<div><small>V</small><p>'+ch(r.v,2)+'</p></div><div><small>L</small><p>'+ch(r.l,1)+'</p></div><div class="dec"><small>D</small><p>'+ch(r.d,3)+'</p></div><div class="cl"><span'+(r.c==='ME'?' class="on"':'')+'>ME</span><span'+(r.c==='MA'?' class="on"':'')+'>MA</span></div>';
   z.setAttribute('role','img'); z.setAttribute('aria-label','KVB : vitesse '+(r.v||'inconnue')+', longueur '+(r.l||'inconnue')+', décélération '+(r.d||'inconnue')+', '+(r.c||''));
   var lim=J&&J.bf&&!J.bf.autre&&J.bf.vmax ? 'Un transport est limité à '+J.bf.vmax+' km/h : adapte la vitesse. ' : '';
-  n.className='note'+(r.err||lim?' alerte':''); n.textContent = r.err || (r.manque.length ? 'Il manque '+r.manque.join(', ')+'.' : lim+r.det+(r.d?' Vérifie avec la fiche 7030 avant de valider.':''));
+  n.className='note'+(r.err||lim?' alerte':''); n.textContent = (J&&J.bf&&J.bf.apercu&&!J.bf.autre?'Calcul provisoire (Preview). ':'')+(r.err || (r.manque.length ? 'Il manque '+r.manque.join(', ')+'.' : lim+r.det+(r.d?' Vérifie avec la fiche 7030 avant de valider.':'')));
   if(r.bas) BF.push({id:'bf:kvb',niv:'ko',titre:'Masse freinée trop faible pour le KVB',valeur:'',max:'',detail:r.err,fix:null});
 }
 
@@ -475,7 +498,8 @@ function majDoc(){ $('docLire').classList.toggle('hide',!PAGES.length); $('docLi
 function renduPages(){ var z=$('pages'); z.innerHTML=''; PAGES.forEach(function(d,k){ var s=document.createElement('span'), i=document.createElement('img'), x=document.createElement('button'); i.src=d; i.alt='Page '+(k+1); x.textContent='✕'; x.setAttribute('aria-label','Retirer la page '+(k+1)); x.onclick=function(){ if(DOC_OCC) return; PAGES.splice(k,1); renduPages(); }; s.appendChild(i); s.appendChild(x); z.appendChild(s); }); majDoc(); }
 // Le document ajouté à la main remplace celui du mail, sauf si un mail plus récent arrive.
 function appliquerDoc(j){
-  var d=lireCache('bsbf:'+j.jour); if(!d || (j.bf && !j.bf.ajoute && j.bf.recu>d.recu)) return;
+  var d=lireCache('bsbf:'+j.jour); if(!d) return;
+  if(j.bf && !j.bf.ajoute){ if(!j.bf.autre && !d.apercu!==!j.bf.apercu){ if(d.apercu) return; } else if(j.bf.recu>d.recu) return; }   // un définitif gagne toujours sur un provisoire
   if(!j.pf0){ j.pf0=JSON.parse(JSON.stringify(j.prefill)); j.bf0=j.bf||null; }
   var p=JSON.parse(JSON.stringify(j.pf0)), nums=p.numOptions||[];
   d.autre = nums.length>0 && d.nums.length>0 && !d.nums.some(function(a){ return nums.some(function(b){ return Math.floor(a/2)===Math.floor(b/2); }); });
@@ -560,7 +584,7 @@ function onglet(t){ TAB=t;
   ['vueS','vueC','vueI'].forEach(function(x){ $(x).classList.add('hide'); }); $('vueB').classList.remove('hide'); VUE='B'; boutonInc();
   document.querySelectorAll('[data-page]').forEach(function(p){ p.classList.toggle('hide',p.dataset.page!==t); });
   document.querySelectorAll('nav [data-tab]').forEach(function(b){ b.classList.toggle('on',b.dataset.tab===t); b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'); });
-  window.scrollTo(0,0); }
+  window.scrollTo(0,0); if(t==='ligne') majLigne(true); else arretGPS(); }
 // Un incident ouvert par erreur et laissé vide ne doit pas déclarer « Sécurité : OUI ».
 function purgeInc(){ if(!J) return; var n=B.incidents.length;
   B.incidents=B.incidents.filter(function(i){ return i.gare||i.gare2||i.voieNum||i.pk||i.typeEv||(i.actions||[]).length||(i.notes||'').trim()||(i.description||'').trim()||i.em||i.dds||i.cale||i.engagement||+i.wagons||i.reprise||(i.photos||[]).length; });
@@ -754,9 +778,65 @@ function chargerJour(j){
   shiftArr(); recalcRegul();
   cI=B.incidents.length-1;
   $('infoJour').textContent = j.nb+(j.nb>1?' commandes reçues':' commande reçue');
-  renderTrj(); chips(); maj();
+  renderTrj(); chips(); maj(); FTici=null; majLigne();
 }
 $('jour').onchange=function(){ if(DOC_OCC){ toast('Attends la fin de la lecture'); $('jour').value=String(JOURS.indexOf(J)); return; } PAGES=[]; renduPages(); $('docMsg').textContent=''; CHOIX={jour:JOURS[+$('jour').value].jour,t:Date.now()}; chargerJour(JOURS[+$('jour').value]); };
+
+/* ---------- Fiche train ---------- */
+var FT=null, FTcle='', GPS=null, GPSid=null, GPSerr='', FTkm, FTici=null, FTproch=-1, VEILLE=null;
+function hm(m){ m=Math.round(m)%1440; return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2); }
+function kmTxt(k){ return k<10?k.toFixed(1).replace('.',','):String(Math.round(k)); }
+function majLigne(force){
+  if(TAB!=='ligne' || !J) return;
+  if(!LIGNE.pret()){
+    if(!majLigne.c){ majLigne.c=1; $('ftListe').textContent='Chargement de la ligne…';
+      fetch('ligne.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){ LIGNE.charger(d); majLigne.c=0; majLigne(true); })
+        .catch(function(){ majLigne.c=0; $('ftListe').textContent='La ligne n\'est pas chargée. Ouvre cette page une fois avec du réseau.'; }); }
+    return; }
+  var pf=J.prefill||{}, m=J.marche||null, de=m?pf.lieuDep:B.lieuDep, a=m?pf.lieuArr:B.lieuArr, cle=[J.jour,de,a,B.via,m?m.length:0,FTici].join('|');
+  if(cle!==FTcle){ if(cle.split('|').slice(0,5).join()!==FTcle.split('|').slice(0,5).join()) FTkm=undefined;
+    FTcle=cle; FT=LIGNE.fiche(m,de,a,B.via,FTici); force=true; }
+  if(force) dessineLigne();
+  posLigne(force);
+  if(GPSid===null && !GPSerr && navigator.permissions) navigator.permissions.query({name:'geolocation'}).then(function(p){ if(p.state==='granted' && TAB==='ligne' && GPSid===null) lanceGPS(); }).catch(function(){});
+}
+function dessineLigne(){
+  var z=$('ftListe'), n=$('ftNote'); FTproch=-1;
+  if(!FT || !FT.G.length){ z.textContent=(B.lieuDep&&B.lieuArr)?'Itinéraire inconnu entre '+B.lieuDep+' et '+B.lieuArr+'.':'Renseigne le lieu de départ et d\'arrivée dans l\'onglet Train.'; n.textContent=''; return; }
+  z.innerHTML=FT.G.map(function(g,i){ var stop=g.arr||g.dep, h=g.dep||g.h||'';
+    return '<div class="gr'+(stop||i===0||i===FT.G.length-1?' stop':'')+'"><time>'+(g.arr&&g.dep&&g.arr!==g.dep?'<s>'+esc(g.arr)+'</s>':'')+esc(h)+'</time><i></i><div><strong>'+esc(g.nom)+'</strong>'+(g.pk!==undefined?'<small>PK '+g.pk.toFixed(1).replace('.',',')+(g.voie?', voie '+esc(g.voie):'')+'</small>':g.voie?'<small>Voie '+esc(g.voie)+'</small>':'')+'</div><span>'+(g.km===undefined?'':(g.approx?'≈ ':'')+Math.round(g.km)+' km')+'</span></div>'; }).join('');
+  n.textContent=(FT.marche?'Gares et heures de ta marche.':'Pas de marche reçue pour ce jour : itinéraire habituel, sans les heures.')+' Indicatif : ne remplace pas les documents officiels. « ≈ » : gare placée d\'après l\'heure. Données SNCF Réseau et © contributeurs OpenStreetMap, assemblées par N. Wurtz (carto.tchoo.net), licence ODbL.';
+}
+function posLigne(centre){
+  var z=$('ftPos'), p=null, h='', L=$('ftListe').children;
+  if(!FT || !FT.t.length){ z.innerHTML='<small>Position indisponible pour ce trajet.</small>'; return; }
+  if(GPS) p=LIGNE.position(FT,GPS.lat,GPS.lon,FTkm);
+  if(p && p.ecart>1.5){ h='<small>Tu es à '+kmTxt(p.ecart)+' km de la ligne prévue.</small>'; p=null; FTkm=undefined;
+    // Sans marche, l'itinéraire se recale sur la ligne où il se trouve
+    if(!FT.marche && !FTici && LIGNE.surLigne(GPS.lat,GPS.lon)){ FTici=[GPS.lat,GPS.lon]; return majLigne(true); } }
+  if(p){ FTkm=p.km; var v=GPS.v>=0&&GPS.v!==null?Math.round(GPS.v*3.6)+' km/h':'', e='';
+    if(p.prevu!==null && J.jour){ var d=new Date(), k=d.getHours()*60+d.getMinutes()+d.getSeconds()/60-p.prevu; k=((k+720)%1440+1440)%1440-720;
+      if(Math.abs(k)<=180) e=Math.abs(k)<2?'À l\'heure':(k>0?'<span class="tard">Retard '+Math.round(k)+' min</span>':'Avance '+Math.round(-k)+' min'); }
+    h=p.apres?'<small>Prochaine gare'+(p.apres.arr||p.apres.h?', prévue à '+esc(p.apres.arr||p.apres.h):'')+'</small><div class="a"><b>'+esc(p.apres.nom)+'</b><b>'+(p.apres.approx?'≈ ':'')+kmTxt(p.reste)+' km</b></div>':'<div class="a"><b>Arrivé</b></div>';
+    h+='<div class="b"><span>PK '+p.pk.toFixed(1).replace('.',',')+'</span><span>'+v+'</span><span>'+e+'</span></div><div class="b"><small>Parcouru '+Math.round(p.km)+' km</small><small>Reste '+Math.round(Math.max(0,FT.km-p.km))+' km</small></div>';
+    var np=p.apres?FT.G.indexOf(p.apres):FT.G.length;
+    for(var i=0;i<L.length;i++){ L[i].classList.toggle('passe',i<np); L[i].classList.toggle('proch',i===np); }
+    if(np!==FTproch || centre){ FTproch=np; if(L[np]) L[np].scrollIntoView({block:'center',behavior:'auto'}); }
+  } else { for(var q=0;q<L.length;q++) L[q].classList.remove('passe','proch'); FTproch=-1;
+    if(!h) h='<small>'+(GPSerr||(GPSid!==null?'Recherche de ta position…':'Ta position reste dans le téléphone, elle n\'est envoyée nulle part.'))+'</small>'; }
+  if(GPSid===null) h+='<button class="mini" id="ftGo">Suivre ma position</button>';
+  z.innerHTML=h; if($('ftGo')) $('ftGo').onclick=lanceGPS;
+}
+function lanceGPS(){
+  if(!navigator.geolocation){ GPSerr='Ce téléphone ne donne pas sa position.'; posLigne(); return; }
+  if(GPSid!==null) return; GPSerr='';
+  GPSid=navigator.geolocation.watchPosition(function(x){ if(x.coords.accuracy>1000) return; GPSerr=''; GPS={lat:x.coords.latitude,lon:x.coords.longitude,v:x.coords.speed}; posLigne(); },
+    function(e){ if(e.code===1){ arretGPS(); GPSerr='Position refusée. Autorise la localisation pour l\'appli dans les réglages du téléphone.'; } else GPSerr='Pas de signal GPS pour le moment.'; if(TAB==='ligne') posLigne(); },
+    {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  veille(); posLigne();
+}
+function veille(){ if(navigator.wakeLock && GPSid!==null && document.visibilityState==='visible') navigator.wakeLock.request('screen').then(function(w){ if(GPSid===null) w.release(); else VEILLE=w; }).catch(function(){}); }
+function arretGPS(){ if(GPSid!==null){ navigator.geolocation.clearWatch(GPSid); GPSid=null; } if(VEILLE){ VEILLE.release().catch(function(){}); VEILLE=null; } GPS=null; }
 
 /* ---------- Envoi ---------- */
 $('send').onclick=function(){
@@ -893,7 +973,7 @@ window.addEventListener('online',function(){ if(TOKEN) demarrer(); });
 // Appli restée ouverte en arrière-plan : au retour, on relit les commandes (au plus une fois par minute).
 var DERNIERE_MAJ=Date.now();
 function actualiser(force){ if(!TOKEN) return; if(!force && Date.now()-DERNIERE_MAJ<60000) return; DERNIERE_MAJ=Date.now(); demarrer(); }
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') actualiser(false); });
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ actualiser(false); veille(); } });
 $('actu').onclick=function(){ toast('Mise à jour des commandes…'); actualiser(true); };
 /* ---------- Jour / nuit ---------- */
 var AFF='auto'; try{ AFF=localStorage.getItem('bs_aff')||'auto'; }catch(e){}
