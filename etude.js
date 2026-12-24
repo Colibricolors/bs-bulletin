@@ -39,6 +39,8 @@ var ETUDE = (function () {
     var t = f && f.t || [], n = (base.cats || []).indexOf(cat), R = [], V = [], croit = base.croit;
     if (!t.length || n < 0) return null;
     fusion(base, modifs || {}).forEach(function (e, i) {
+      if (e.par && !t.some(function (p) { return p[4] === String(e.par); })) return;      // seulement si le trajet passe par cette ligne
+      if (e.sauf && t.some(function (p) { return p[4] === String(e.sauf); })) return;      // jamais si le trajet y passe
       places(t, e.l, e.k, croit).forEach(function (p) {
         if (e.s && e.s !== p.sens) return;
         var o = Object.assign({}, e, { km: p.km, sens: p.sens, i: i });
@@ -71,9 +73,12 @@ var ETUDE = (function () {
   // La vitesse de ligne dépasse-t-elle celle du TIV juste après lui ? Sinon il ne change rien pour cette catégorie.
   function plusHaut(o, e) { return o.V.some(function (v) { return v[2] > e.v && v[1] > e.debut + 0.05 && v[0] < e.fin; }); }
   function finTiv(o, e) {
+    var bas;
     if (e.kr !== undefined) return e.kr;
     if (e.r) return Math.max(e.debut, o.km);      // reprise au-delà de l'arrivée
-    if (e.nr) for (var i = 0; i < o.V.length; i++) if (o.V[i][2] <= e.v && o.V[i][1] > e.debut) return Math.max(e.debut, o.V[i][0]);
+    if (e.nr) o.R.forEach(function (x) { if (x.t === 'tiv' && x !== e && x.v < e.v && x.debut > e.debut + 0.05 && (bas === undefined || x.debut < bas)) bas = x.debut; });      // un TIV plus bas prend la suite
+    if (e.nr) for (var i = 0; i < o.V.length; i++) if (o.V[i][2] <= e.v && o.V[i][1] > e.debut) return Math.min(Math.max(e.debut, o.V[i][0]), bas === undefined ? 1e9 : bas);
+    if (bas !== undefined) return bas;
     return e.debut + SANS_R;
   }
   // Situation à un kilomètre du trajet ; long : longueur du train en km (0 si inconnue). Une remontée de vitesse attend le dégagement de la queue.
