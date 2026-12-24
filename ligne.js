@@ -42,7 +42,7 @@ var LIGNE = (function () {
     if (D[z] === undefined) return null;
     var l = [z]; while (l[0] !== a) l.unshift(P[l[0]]); return l;
   }
-  var ALIAS = { CWF: 'CE' };
+  var ALIAS = { CWF: 'PBO' };
   function parCode(c) { c = ALIAS[c] || c; return GA.filter(function (g) { return g[1] === c; })[0] || null; }
   function parNom(n) { n = simple(n); return GA.filter(function (g) { return simple(g[0]) === n; }); }
   // etapes : [[lat, lon], …] -> { t: [[km, lat, lon, pk, ligne], …], km }
@@ -85,7 +85,7 @@ var LIGNE = (function () {
     var r = etapes.length > 1 ? trace(etapes) : null;
     if (!G) {
       if (!r) return null; var vu = {};
-      G = GA.filter(function (g) { return g[1] !== 'MCN'; }).map(function (g) { var p = placer(r.t, g[2], g[3]); return { nom: g[0], c: [g], p: p }; }).filter(function (g) { if (g.p.ecart > 0.35 || vu[g.nom]) return false; vu[g.nom] = 1; return true; })
+      G = GA.filter(function (g) { return g[1] !== 'MCN' && (g[1].indexOf('/') < 0 || g === A || g === Z); }).map(function (g) { var p = placer(r.t, g[2], g[3]); return { nom: g[0], c: [g], p: p }; }).filter(function (g) { if (g.p.ecart > 0.35 || vu[g.nom]) return false; vu[g.nom] = 1; return true; })
         .sort(function (x, y) { return x.p.km - y.p.km; });
     }
     var min = 0; G.forEach(function (g) {
@@ -114,7 +114,7 @@ var LIGNE = (function () {
     return p;
   }
   // Sigle SNCF d'une gare d'après son nom ; s'il y a des homonymes, la plus proche de la position
-  function sigle(nom, lat, lon) { var b = '', m = 60; parNom(nom).forEach(function (g) { var d = dist(lat, lon, g[2], g[3]); if (g[1] && d < m) { m = d; b = g[1]; } }); return b; }
+  function sigle(nom, lat, lon) { var b = '', m = 60; parNom(nom).forEach(function (g) { var d = dist(lat, lon, g[2], g[3]); if (g[1] && d < m) { m = d; b = g[1]; } }); return b.split('/')[0]; }
   return { sigle: sigle, charger: charger, fiche: fiche, position: position, surLigne: function (a, o) { return proche(a, o, 0.4) >= 0; }, pret: function () { return pret; } };
 })();
 if (typeof module !== 'undefined') module.exports = LIGNE;
