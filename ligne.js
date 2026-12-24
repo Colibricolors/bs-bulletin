@@ -48,7 +48,18 @@ var LIGNE = (function () {
     var km = 0, t = S.map(function (n, i) { if (i) km += dist(N[n][0], N[n][1], N[S[i - 1]][0], N[S[i - 1]][1]); return [km, N[n][0], N[n][1], N[n][2], N[n][3]]; });
     return { t: t, km: km };
   }
-  function placer(t, lat, lon, de, a) { var b = null; t.forEach(function (x) { if (x[0] < (de || 0) || a !== undefined && x[0] > a) return; var d = dist(lat, lon, x[1], x[2]); if (!b || d < b.ecart) b = { km: x[0], pk: x[3], ligne: x[4], ecart: d }; }); return b; }
+  // Point du trajet le plus proche : la position est projetée sur la voie, entre deux points, et le PK calculé au même endroit
+  function placer(t, lat, lon, de, a) {
+    var b = null, m = 1e9, c = Math.cos(lat * Math.PI / 180) * 111.32; de = de || 0;
+    for (var i = 1; i < t.length; i++) {
+      var u = t[i - 1], v = t[i], l = v[0] - u[0]; if (v[0] < de || a !== undefined && u[0] > a) continue;
+      var ux = (u[2] - lon) * c, uy = (u[1] - lat) * 110.95, dx = (v[2] - lon) * c - ux, dy = (v[1] - lat) * 110.95 - uy, n = dx * dx + dy * dy, x = n ? -(ux * dx + uy * dy) / n : 0;
+      x = Math.max(0, Math.min(1, x)); if (l > 0) { x = Math.max(x, (de - u[0]) / l); if (a !== undefined) x = Math.min(x, (a - u[0]) / l); }
+      var px = ux + dx * x, py = uy + dy * x, d = px * px + py * py;
+      if (d < m) { m = d; var p = x < 0.5 ? u : v; b = { km: u[0] + l * x, pk: u[4] === v[4] ? u[3] + (v[3] - u[3]) * x : p[3], ligne: p[4] }; }
+    }
+    if (b) b.ecart = Math.sqrt(m); return b;
+  }
   function mn(h) { var x = /^(\d\d?):(\d\d)/.exec(h || ''); return x ? +x[1] * 60 + +x[2] : null; }
   function ecartH(a, z) { return a === null || z === null ? null : ((z - a) % 1440 + 1440) % 1440; }
   // marche : [[gare, heure, arrivée, départ, voie], …] ou null ; de / a / via : sigles de la commande ; ici : [lat, lon] pour recaler l'itinéraire
