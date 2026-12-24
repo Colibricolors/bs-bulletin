@@ -159,6 +159,23 @@
   dialog{border:0;border-radius:12px;padding:18px 16px;width:min(420px,calc(100vw - 32px));background:var(--papier);color:var(--encre)}
   dialog::backdrop{background:#0009}
   dialog h2{color:var(--rouge)}
+  .loupe{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+  .chf{position:relative}.chf input{padding-right:48px}.chf input::-webkit-search-cancel-button{display:none}
+  .chf button{position:absolute;right:0;top:0;width:48px;height:48px;border:0;background:none;color:var(--gris);font-size:18px}
+  #fiEtat{margin:6px 0 8px}#fiEtat:empty{display:none}#fiEtat .mini{display:block}
+  .fi{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--trait);background:none;padding:11px 0;min-height:48px}
+  .fi b{display:block;font-size:16px;line-height:1.3}.fi b i{font-style:normal;color:var(--rail);font-variant-numeric:tabular-nums;margin-right:6px}
+  .fi small{display:block;font-size:14px;line-height:1.35;color:var(--gris);margin-top:3px;overflow-wrap:anywhere}
+  .fi mark,.bulle mark{background:#ffe27a;color:#111;border-radius:2px}
+  #fiRep .bulle{max-width:100%}#fiRep .mini{margin-right:6px}
+  #dlgFi{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border-radius:0;background:#fff;color:#111}
+  #dlgFi[open]{display:flex;flex-direction:column}
+  .fih{display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 4px 4px 12px;background:var(--papier);color:var(--encre);border-bottom:1px solid var(--trait)}
+  .fih b{flex:1;min-width:0;font-size:15px;line-height:1.25;max-height:2.5em;overflow:hidden}
+  .fih button{flex:none;width:46px;height:46px;border:0;border-radius:8px;background:none;font-size:22px;color:inherit}
+  #fiP{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+  .fip{position:relative;width:100%;border-bottom:6px solid #d5dbe0}#fiP.gros .fip{width:200%}
+  .fip canvas{display:block;width:100%;height:100%}.fip a{position:absolute;display:block}
   .bulle{padding:10px 12px;border-radius:12px;margin:8px 0;line-height:1.45;max-width:92%}
   .bulle.moi{background:var(--rail);color:var(--surrail);margin-left:auto}.bulle.ia{background:var(--teinte)}
   #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--encre);color:var(--papier);padding:10px 14px;border-radius:8px;font-size:14px;z-index:30;width:max-content;max-width:90%}
@@ -166,7 +183,7 @@
 </head>
 <body>
 <header><div class="haut"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#EC0016"/><rect x="15" y="10" width="34" height="36" rx="9" fill="#fff"/><rect x="20" y="15" width="24" height="13" rx="3.5" fill="#EC0016"/><circle cx="23.5" cy="37" r="3.2" fill="#EC0016"/><circle cx="40.5" cy="37" r="3.2" fill="#EC0016"/><rect x="28" y="33" width="8" height="8" rx="2" fill="#EC0016"/><path d="M20 46l-5 8M44 46l5 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12 54h40" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg><strong>Bulletin</strong>
-  <button id="btnFs" aria-label="Plein écran">⛶</button><button id="btnChat" aria-label="Discuter avec l'IA">IA</button><button id="btnSet" aria-label="Réglages">⚙</button><button id="btnInc">Incident</button></div><div class="haut date"><select id="jour" aria-label="Journée"><option>Chargement…</option></select></div></header>
+  <button id="btnFs" aria-label="Plein écran">⛶</button><button id="btnChat" aria-label="Chercher une fiche"><svg viewBox="0 0 24 24" class="loupe"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button id="btnSet" aria-label="Réglages">⚙</button><button id="btnInc">Incident</button></div><div class="haut date"><select id="jour" aria-label="Journée"><option>Chargement…</option></select></div></header>
 <main>
 <div id="vueB">
   <div id="ligne"></div>
@@ -288,8 +305,13 @@
   </div>
 
   <div data-page="regles">
-    <section><h2>Temps de travail et repos</h2><div id="regles"></div></section>
-    <section><h2>À savoir</h2><p class="note" style="margin-top:0">Calculé avec tes heures réelles et les commandes reçues ces 12 derniers jours. Une journée sans commande (dispo, congé) n'est pas comptée. Tableau des règles applicables au 09/12/2018 : en cas de doute, l'accord d'entreprise fait foi.</p></section>
+    <section id="secFi"><h2>Instruction d'application</h2>
+      <div class="chf"><input id="fiQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" placeholder="SAR, absence tension, 1322" aria-label="Chercher dans l'Instruction d'application"><button id="fiX" class="hide" aria-label="Effacer">✕</button></div>
+      <p class="note" id="fiEtat" role="status"></p>
+      <div id="fiIA" class="hide"><button class="mini sec" id="fiAsk">Demander à l'IA</button><div id="fiRep"></div></div>
+      <div id="fiRes"></div></section>
+    <div id="secTps"><section><h2>Temps de travail et repos</h2><div id="regles"></div></section>
+    <section><h2>À savoir</h2><p class="note" style="margin-top:0">Calculé avec tes heures réelles et les commandes reçues ces 12 derniers jours. Une journée sans commande (dispo, congé) n'est pas comptée. Tableau des règles applicables au 09/12/2018 : en cas de doute, l'accord d'entreprise fait foi.</p></section></div>
   </div>
 
   <div data-page="envoi">
@@ -346,15 +368,6 @@
   </div>
 </div>
 
-<div id="vueC" class="hide"><section>
-  <h2>Demander à l'IA</h2>
-  <p class="note" style="margin-top:0">Elle s'appuie sur ton Instruction d'application. La première question peut prendre une minute. Elle peut se tromper : vérifie toujours dans la fiche citée.</p>
-  <div class="yn" id="modeDoc"><button data-m="court" class="on">Urgences (rapide)</button><button data-m="tout">Tout le document</button></div>
-  <div id="chatLog"></div>
-  <textarea id="chatIn" placeholder="Pose ta question" style="margin-top:10px"></textarea>
-  <button class="mini" id="chatSend">Demander</button> <button class="mini sec" id="chatNew">Nouvelle discussion</button>
-</section></div>
-
 <div id="vueS" class="hide">
   <section><h2>Affichage</h2><div class="yn f" id="modeAff"><button data-m="auto">Auto</button><button data-m="jour">Jour</button><button data-m="nuit">Nuit</button></div></section>
   <section><h2>Code d'accès</h2><div class="lab" id="stTok"></div>
@@ -369,10 +382,12 @@
 <dialog id="dlg"><h2></h2><div id="dlgCorps"></div><button class="mini" id="dlgOk">J'ai compris</button> <button class="mini sec" id="dlgVoir">Voir les règles</button></dialog>
 <dialog id="dlgEt"><h2 id="etTitre"></h2><div id="etCorps"></div><p class="err" id="etMsg" role="alert"></p><button class="mini" id="etOk">Enregistrer</button> <button class="mini sec" id="etNon">Annuler</button> <button class="mini sec" id="etSup">Enlever</button> <button class="mini sec" id="etOrig">Remettre d'origine</button></dialog>
 <dialog id="dlgNum"><h2>Numéros du trajet</h2><div id="numCorps"></div><button class="mini" id="numOk">Fermer</button></dialog>
+<dialog id="dlgFi" aria-labelledby="fiT"><div class="fih"><button id="fiR" aria-label="Fiche précédente" class="hide">‹</button><b id="fiT"></b><button id="fiZ" aria-label="Agrandir">＋</button><button id="fiF" aria-label="Fermer">✕</button></div><div id="fiP"></div></dialog>
 <div id="toast" class="hide"></div>
 <script src="regles.js"></script>
 <script src="ligne.js"></script>
 <script src="etude.js"></script>
+<script src="fiches.js"></script>
 <script>
 var $ = function(i){return document.getElementById(i)};
 /* ---------- Liaison avec le serveur Google (API protégée par un code d'accès) ---------- */
@@ -606,10 +621,10 @@ function majReste(){
 /* ---------- Onglets ---------- */
 var TAB='train';
 function onglet(t){ TAB=t;
-  ['vueS','vueC','vueI'].forEach(function(x){ $(x).classList.add('hide'); }); $('vueB').classList.remove('hide'); VUE='B'; boutonInc();
+  ['vueS','vueI'].forEach(function(x){ $(x).classList.add('hide'); }); $('vueB').classList.remove('hide'); VUE='B'; boutonInc();
   document.querySelectorAll('[data-page]').forEach(function(p){ p.classList.toggle('hide',p.dataset.page!==t); });
   document.querySelectorAll('nav [data-tab]').forEach(function(b){ b.classList.toggle('on',b.dataset.tab===t); b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'); });
-  window.scrollTo(0,0); if(t==='ligne') majLigne(true); else if(!enRoute()) arretGPS(); }
+  window.scrollTo(0,0); if(t==='regles') ouvrirInstr(); if(t==='ligne') majLigne(true); else if(!enRoute()) arretGPS(); }
 // Un incident ouvert par erreur et laissé vide ne doit pas déclarer « Sécurité : OUI ».
 function purgeInc(){ if(!J) return; var n=B.incidents.length;
   B.incidents=B.incidents.filter(function(i){ return i.gare||i.gare2||i.voieNum||i.pk||i.typeEv||(i.actions||[]).length||(i.notes||'').trim()||(i.description||'').trim()||i.em||i.dds||i.cale||i.engagement||+i.wagons||i.reprise||(i.photos||[]).length; });
@@ -756,7 +771,7 @@ taFS.addEventListener('focus',function(){
 
 /* ---------- Vues ---------- */
 $('btnInc').onclick=function(){
-  $('vueS').classList.add('hide'); $('vueC').classList.add('hide');
+  $('vueS').classList.add('hide');
   if(VUE==='B'){ VUE='I'; $('vueB').classList.add('hide'); $('vueI').classList.remove('hide'); boutonInc();
     if(!B.incidents.length) nouvelInc(); else { if(cI<0) cI=B.incidents.length-1; maj(); } }
   else { VUE='B'; $('vueI').classList.add('hide'); $('vueB').classList.remove('hide'); boutonInc(); maj(); }
@@ -1057,7 +1072,7 @@ $('send').onclick=function(){
 function overlay(id){
   setTimeout(boutonInc,0);
   var ouvert=!$(id).classList.contains('hide');
-  ['vueS','vueC'].forEach(function(x){ $(x).classList.add('hide'); });
+  ['vueS'].forEach(function(x){ $(x).classList.add('hide'); });
   if(ouvert){ $(VUE==='B'?'vueB':'vueI').classList.remove('hide'); return false; }
   $('vueB').classList.add('hide'); $('vueI').classList.add('hide'); $(id).classList.remove('hide'); return true;
 }
@@ -1079,28 +1094,146 @@ $('saveCle').onclick=function(){
     .withFailureHandler(function(e){ $('msgCle').textContent='Erreur : '+msgErr(e); }).enregistrerCleIA(v);
 };
 
-/* ---------- Discussion avec l'IA ---------- */
-var CH=[], MODE='court';
+/* ---------- Recherche dans l'Instruction d'application (document gardé dans le téléphone, page d'origine affichée) ---------- */
 function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function rendu(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'); }
-function bulle(role,txt){
-  var d=document.createElement('div'); d.className='bulle '+role; d.innerHTML=rendu(txt);
-  $('chatLog').appendChild(d); d.scrollIntoView({block:'end'}); return d;
+var INS={l:null,pdf:null,occ:false,v:'',R:[]}, FMT=1;
+function baseDoc(mode,f){ return new Promise(function(ok,ko){
+  var o=indexedDB.open('bs_doc',1); o.onupgradeneeded=function(){ o.result.createObjectStore('d'); }; o.onerror=function(){ ko(o.error); };
+  o.onsuccess=function(){ var t=o.result.transaction('d',mode), r=f(t.objectStore('d')); t.oncomplete=function(){ o.result.close(); ok(r&&r.result); }; t.onabort=t.onerror=function(){ o.result.close(); ko(t.error); }; }; }); }
+function litDoc(k){ return baseDoc('readonly',function(s){ return s.get(k); }); }
+function ecritDoc(k,v){ return baseDoc('readwrite',function(s){ return s.put(v,k); }); }
+function etatFi(t,bouton){ var e=$('fiEtat'); e.textContent=t||''; if(bouton){ var b=document.createElement('button'); b.className='mini'; b.textContent=bouton; b.onclick=function(){ ouvrirInstr(); }; e.appendChild(b); } }
+var PDFJS=null;
+function moteurPdf(){ return PDFJS||(PDFJS=import('./pdfjs/pdf.min.mjs').then(function(m){ m.GlobalWorkerOptions.workerSrc=new URL('pdfjs/pdf.worker.min.mjs',location.href).href; return m; },function(e){ PDFJS=null; throw e; })); }
+function ouvrePdf(octets){ return moteurPdf().then(function(m){ return m.getDocument({data:octets,standardFontDataUrl:new URL('pdfjs/',location.href).href,useSystemFonts:false,isEvalSupported:false,verbosity:0}).promise; }); }
+function lePdf(){ return INS.pdf||(INS.pdf=litDoc('pdf').then(function(b){ if(!b) throw new Error('Document absent du téléphone.'); return b.arrayBuffer(); }).then(function(a){ return ouvrePdf(new Uint8Array(a)); }).catch(function(e){ INS.pdf=null; throw e; })); }
+
+function ouvrirInstr(){
+  if(INS.occ) return;
+  if(INS.l){ verifVersion(); return; }
+  INS.occ=true;
+  litDoc('texte').catch(function(){ return null; }).then(function(t){
+    if(t && t.fmt===FMT){ INS.v=t.v; INS.l=FICHES.index(t.pages); return; }
+    return t ? lePdf().then(function(p){ return indexer(p,t.v); }) : telecharger();
+  }).then(function(){ INS.occ=false; etatFi(''); chercherFi(); verifVersion(); },
+    function(e){ INS.occ=false; INS.pdf=null; etatFi('Instruction non chargée : '+(TOKEN?msgErr(e):'enregistre d\'abord ton code d\'accès dans ⚙.'),'Réessayer'); });
 }
-$('btnChat').onclick=function(){
-  if(!overlay('vueC')) return;
-  google.script.run.withFailureHandler(function(){}).preparerDoc(MODE);
+function telecharger(){
+  etatFi('Premier chargement de l\'Instruction, une seule fois…');
+  return appelAPI('infoInstruction',[]).then(function(i){
+    var fait=0, tot=Math.round(i.taille/1e6), dit=function(){ etatFi('Chargement de l\'Instruction : '+Math.round(fait*tot/i.morceaux)+' Mo sur '+tot+'. Une seule fois, garde l\'appli ouverte.'); };
+    dit(); var l=[]; for(var n=0;n<i.morceaux;n++) l.push(n);
+    return Promise.all(l.map(function(n){ var une=function(){ return appelAPI('morceauInstruction',[n,i.v]); };
+      return une().catch(une).then(function(s){ fait++; dit(); var b=atob(s), u=new Uint8Array(b.length); for(var k=0;k<b.length;k++) u[k]=b.charCodeAt(k); return u; }); })).then(function(m){
+      var b=new Blob(m,{type:'application/pdf'}); if(b.size!==i.taille) throw new Error('fichier incomplet.');
+      try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+      return b.arrayBuffer().then(function(a){ return ouvrePdf(new Uint8Array(a)); }).then(function(p){ INS.pdf=Promise.resolve(p); return ecritDoc('pdf',b).then(function(){ return indexer(p,i.v); }); });
+    });
+  });
+}
+function indexer(p,v){
+  var brut=[], n=0;
+  return (function suite(){
+    if(++n>p.numPages){ var pages=FICHES.pages(brut); INS.v=v; INS.l=FICHES.index(pages); return ecritDoc('texte',{v:v,fmt:FMT,pages:pages}); }
+    if(n%20===1) etatFi('Préparation de la recherche : page '+n+' sur '+p.numPages+'.');
+    return p.getPage(n).then(function(g){ return g.getTextContent().then(function(c){
+      brut.push({n:n,i:c.items.filter(function(x){ return x.str!==undefined; }).map(function(x){ var t=x.transform; return [x.str,Math.round(t[4]),Math.round(t[5]),Math.round(Math.abs(t[3])||Math.abs(t[1])),0,Math.round(x.width*10)/10]; })}); g.cleanup(); return suite(); }); });
+  })();
+}
+// Une fois par jour, avec du réseau : si une nouvelle version est arrivée par mail, elle remplace l'ancienne.
+function verifVersion(){
+  if(INS.occ || Date.now()-(+lireCache('bs_doc_vu')||0)<864e5) return;
+  appelAPI('infoInstruction',[]).then(function(i){ ecrireCache('bs_doc_vu',Date.now()); if(i.v===INS.v||INS.occ) return; INS.occ=true;
+    return telecharger().then(function(){ INS.occ=false; etatFi('Nouvelle version de l\'Instruction chargée.'); chercherFi(); }); }).catch(function(){ INS.occ=false; if(INS.l) etatFi(''); });
+}
+
+/* ---------- Résultats ---------- */
+function propre(t){ return t.replace(/[\ue000-\uf8ff]/g,'•').replace(/\s+/g,' '); }
+function surligne(t,q){ var o='', d=0; FICHES.marques(t,q).forEach(function(m){ o+=esc(t.slice(d,m[0]))+'<mark>'+esc(t.slice(m[0],m[1]))+'</mark>'; d=m[1]; }); return o+esc(t.slice(d)); }
+function extrait(t,q){ t=propre(t).trim(); var m=FICHES.marques(t,q)[0]||[0]; var a=Math.max(0,m[0]-50); if(a) a=t.indexOf(' ',a)+1; return (a?'… ':'')+surligne(t.slice(a,a+150).replace(/ \S*$/,''),q)+' …'; }
+function nomFi(e){ return /^p/.test(e.f)?'Page '+e.f.slice(3):e.f; }
+function chercherFi(){
+  var q=$('fiQ').value.trim(), z=$('fiRes'); $('fiX').classList.toggle('hide',!q); $('secTps').classList.toggle('hide',!!q);
+  if(INS.q!==q){ INS.q=q; $('fiRep').innerHTML=''; }
+  $('fiIA').classList.toggle('hide',!(INS.l&&q.length>2&&/[a-z]{3}/i.test(q)));
+  if(!INS.l||q.length<2){ z.innerHTML=''; INS.R=[]; return; }
+  var r=INS.R=FICHES.chercher(INS.l,q);
+  z.innerHTML=(r.length?'':'<p class="note">Aucune fiche avec ces mots. Essaie un mot plus simple, ou demande à l\'IA.</p>')+
+    r.slice(0,30).map(function(x){ return '<button class="fi" data-f="'+esc(x.e.f)+'"><b><i>'+esc(nomFi(x.e))+'</i>'+surligne(x.e.t,q)+'</b><small>'+extrait(x.e.x,q)+'</small></button>'; }).join('')+
+    (r.length>30?'<p class="note">'+(r.length-30)+' autres fiches : ajoute un mot pour préciser.</p>':'');
+}
+$('fiQ').oninput=chercherFi;
+$('fiQ').onkeydown=function(e){ if(e.key==='Enter') this.blur(); };
+$('fiX').onclick=function(){ $('fiQ').value=''; chercherFi(); $('fiQ').focus(); };
+$('btnChat').onclick=function(){ onglet('regles'); $('fiQ').focus(); };
+$('fiRes').onclick=$('fiRep').onclick=function(ev){ var b=ev.target.closest('[data-f]'); if(b) ouvrirFi(b.dataset.f); };
+
+/* ---------- La fiche : les vraies pages du document, avec leurs flèches et leurs cases ---------- */
+var PILE=[], OEIL=null, CADRE={x:46,h:34,b:44};   // marges retirées : onglets de couleur, bandeau, pied de page
+function ficheDe(f){ return INS.l.filter(function(e){ return e.f===f; })[0]; }
+function ouvrirFi(f){ if(!ficheDe(f)) return; if(!$('dlgFi').open){ PILE=[]; $('dlgFi').showModal(); history.pushState({fi:1},''); } PILE.push(f); montrerFi(); }
+function montrerFi(){
+  var e=ficheDe(PILE[PILE.length-1]), z=$('fiP'); CADRE.h=/^p/.test(e.f)?34:57; $('fiT').textContent=nomFi(e)+' '+e.t; $('fiR').classList.toggle('hide',PILE.length<2);
+  z.classList.remove('gros'); $('fiZ').textContent='＋'; z.scrollTo(0,0); if(OEIL) OEIL.disconnect();
+  z.innerHTML=e.P.map(function(n){ return '<div class="fip" data-n="'+n+'" style="aspect-ratio:'+(595-CADRE.x)+'/'+(842-CADRE.h-CADRE.b)+'"></div>'; }).join('');
+  // seules les pages proches de l'écran sont dessinées
+  OEIL=new IntersectionObserver(function(l){ l.forEach(function(x){ if(x.isIntersecting) dessinePage(x.target); else { x.target.innerHTML=''; x.target.fait=0; } }); },{root:z,rootMargin:'500px 0px'});
+  z.querySelectorAll('.fip').forEach(function(p){ OEIL.observe(p); });
+}
+function peindre(g,largeur,q){
+  var w=g.view[2]-CADRE.x, h=g.view[3]-CADRE.h-CADRE.b, s=largeur/w, c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s);
+  var vp=g.getViewport({scale:s,offsetX:-CADRE.x*s,offsetY:-CADRE.h*s}), x=c.getContext('2d');
+  return g.render({canvas:c,canvasContext:x,viewport:vp}).promise.then(function(){ return q?g.getTextContent():null; }).then(function(t){
+    if(t){ x.globalCompositeOperation='multiply'; x.fillStyle='#ffe27a'; t.items.forEach(function(i){ if(!i.str||!i.str.trim()) return; var a=i.transform, H=Math.abs(a[3])||10; x.font='bold 20px Arial,"Liberation Sans",sans-serif'; var L=function(k){ return i.width*x.measureText(i.str.slice(0,k)).width/(x.measureText(i.str).width||1); };
+      FICHES.marques(i.str,q).forEach(function(m){ var p=vp.convertToViewportPoint(a[4]+L(m[0]),a[5]+H*.85); x.fillRect(p[0],p[1],(L(m[1])-L(m[0]))*s,H*1.1*s); }); }); }
+    return {c:c,vp:vp};
+  });
+}
+function dessinePage(z){
+  if(z.fait) return; z.fait=1; var n=+z.dataset.n, q=$('fiQ').value.trim();
+  lePdf().then(function(p){ return p.getPage(n).then(function(g){ return peindre(g,Math.min(1600,Math.round(z.clientWidth*(devicePixelRatio||1)*2)),q).then(function(r){
+    if(!z.fait||!z.isConnected) return; z.innerHTML=''; z.appendChild(r.c);
+    return g.getAnnotations().then(function(l){ l.forEach(function(k){      // « Fiche 1013 » en bleu : ouvre la fiche
+      if(k.subtype!=='Link'||!k.dest||k.rect[2]<CADRE.x+4) return; var a=r.vp.convertToViewportPoint(k.rect[0],k.rect[3]), b=r.vp.convertToViewportPoint(k.rect[2],k.rect[1]), e=document.createElement('a');
+      e.href='#'; e.setAttribute('aria-label','Ouvrir la fiche citée'); e.style.cssText='left:'+100*a[0]/r.c.width+'%;top:calc('+100*a[1]/r.c.height+'% - 6px);width:'+100*(b[0]-a[0])/r.c.width+'%;height:calc('+100*(b[1]-a[1])/r.c.height+'% + 12px)';
+      e.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); suivreLien(p,k.dest); }; z.appendChild(e); }); });
+  }); }); }).catch(function(e){ if(!z.fait) return; z.fait=0; z.textContent='Page non affichée : '+(e&&e.message||e); });
+}
+function suivreLien(p,d){ (typeof d==='string'?p.getDestination(d):Promise.resolve(d)).then(function(x){ return typeof x[0]==='number'?x[0]:p.getPageIndex(x[0]); }).then(function(i){
+  var e=INS.l.filter(function(x){ return x.P.indexOf(i+1)>=0; })[0]; if(!e) return; if(e.f!==PILE[PILE.length-1]) ouvrirFi(e.f); var z=$('fiP').querySelector('[data-n="'+(i+1)+'"]'); if(z) z.scrollIntoView(); }).catch(function(){}); }
+function zoomFi(ev){
+  var z=$('fiP'), r=z.getBoundingClientRect(), px=ev?ev.clientX-r.left:0, py=ev?ev.clientY-r.top:0, z0=z.scrollTop, g=z.classList.contains('gros'), k=g?.5:2, x=(z.scrollLeft+px)*k-r.width/2, y=(z.scrollTop+py)*k-(ev?r.height/2:py);
+  z.classList.toggle('gros',!g); $('fiZ').textContent=g?'＋':'－'; $('fiZ').setAttribute('aria-label',g?'Agrandir':'Réduire'); z.scrollTo(ev?x:0,ev?y:z0*k);
+}
+$('fiZ').onclick=function(){ zoomFi(null); };
+$('fiP').onclick=function(ev){ if(ev.target.tagName==='CANVAS') zoomFi(ev); };
+$('fiR').onclick=function(){ PILE.pop(); montrerFi(); };
+function fermeFi(){ if($('dlgFi').open) $('dlgFi').close(); if(OEIL) OEIL.disconnect(); $('fiP').innerHTML=''; }
+$('fiF').onclick=function(){ if(history.state&&history.state.fi) history.back(); else fermeFi(); };
+$('dlgFi').addEventListener('cancel',function(e){ e.preventDefault(); $('fiF').onclick(); });
+window.addEventListener('popstate',fermeFi);   // bouton Retour du téléphone
+
+/* ---------- L'IA regarde seulement les pages des fiches trouvées ---------- */
+function pagesIA(l){   // [{f, images}] : 3 pages par fiche, 6 au total
+  var reste=6, taches=[]; l.forEach(function(e){ var P=e.P.slice(0,Math.min(3,reste)); reste-=P.length; if(P.length) taches.push({f:e.f,P:P}); });
+  return lePdf().then(function(p){ return taches.reduce(function(s,t){ return s.then(function(out){ return Promise.all(t.P.map(function(n){ return p.getPage(n).then(function(g){ return peindre(g,1000,''); }).then(function(r){ return r.c.toDataURL('image/jpeg',.8).split(',')[1]; }); })).then(function(im){ out.push({f:t.f,images:im}); return out; }); }); },Promise.resolve([])); });
+}
+$('fiAsk').onclick=function(){
+  var q=$('fiQ').value.trim(), z=$('fiRep'), b=this; if(!q) return; b.disabled=true;
+  var dit=function(t,h){ if(INS.q!==q) return; z.innerHTML='<div class="bulle ia">'+(h?rendu(t):esc(t))+'</div>'; };
+  dit('Je cherche la bonne fiche…');
+  var mots=FICHES.groupes(q), sur=INS.R.filter(function(r){ return r.tous && mots.length && mots.every(function(g){ return g.some(function(m){ return r.e.st.indexOf(' '+m)>=0; }); }); }).slice(0,3).map(function(r){ return r.e; });
+  var choix=sur.length ? Promise.resolve(sur) : appelAPI('choisirFiches',[q,INS.l.filter(function(e){ return !/^p/.test(e.f); }).map(function(e){ return e.f+' '+e.t; }).join('\n')]).then(function(l){ return l.map(ficheDe).filter(Boolean); });
+  choix.then(function(l){
+    if(!l.length){ dit('Je ne trouve pas de fiche pour cette situation. Décris-la autrement.'); return; }
+    dit('Je lis '+(l.length>1?'les fiches ':'la fiche ')+l.map(function(e){ return e.f; }).join(', ')+'…');
+    return pagesIA(l).then(function(p){ return appelAPI('demanderFiches',[[],q,p]); }).then(function(t){
+      if(INS.q!==q) return; dit(t,true);
+      var cite=l.filter(function(e){ return t.indexOf(e.f)>=0; }); (cite.length?cite:l).forEach(function(e){ var k=document.createElement('button'); k.className='mini'; k.dataset.f=e.f; k.textContent='Vérifier dans la fiche '+e.f; z.appendChild(k); });
+    });
+  }).catch(function(e){ dit('L\'IA ne répond pas : '+msgErr(e)+(INS.R.length?' Les fiches trouvées sont juste en dessous.':'')); }).then(function(){ b.disabled=false; });
 };
-function envoyerChat(){
-  var q=$('chatIn').value.trim(); if(!q) return; $('chatIn').value='';
-  bulle('moi',q); var att=bulle('ia','Je cherche dans l\'instruction…'); $('chatSend').disabled=true;
-  google.script.run.withSuccessHandler(function(t){
-    att.innerHTML=rendu(t); CH.push({r:'user',t:q},{r:'model',t:t}); CH=CH.slice(-12); $('chatSend').disabled=false;
-  }).withFailureHandler(function(e){ att.textContent='Erreur : '+msgErr(e); $('chatSend').disabled=false; }).discuterIA(CH,q,MODE);
-}
-document.querySelectorAll('#modeDoc button').forEach(function(b){ b.onclick=function(){ MODE=b.dataset.m; document.querySelectorAll('#modeDoc button').forEach(function(x){ x.classList.toggle('on', x===b); }); google.script.run.withFailureHandler(function(){}).preparerDoc(MODE); }; });
-$('chatSend').onclick=envoyerChat;
-$('chatNew').onclick=function(){ CH=[]; $('chatLog').innerHTML=''; };
 
 /* ---------- Plein écran (le navigateur l'autorise au premier appui) ---------- */
 var FS_AUTO=true;
