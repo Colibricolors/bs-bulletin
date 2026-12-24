@@ -96,6 +96,7 @@ var ETUDE = (function () {
       if (x > 0.02 && (!r.suivant || x < r.suivant.dans)) r.suivant = { v: e.v, dans: x, e: e, f: e.f || 'l', zone: z };
     });
     var base = l; o.V.forEach(function (v) { if (v[0] <= km) return; if (base !== null && v[2] < base && (!r.suivant || v[0] - km < r.suivant.dans)) r.suivant = { v: v[2], dans: v[0] - km, f: 'v' }; base = v[2]; });
+    if (r.suivant && r.suivant.dans > 50) r.suivant = null;     // trop loin pour être utile
     o.R.forEach(function (e) { var d = e.km - km; if ((e.t === 'danger' && d < 3 || e.t === 'note' && d < 1.5) && d > -0.3) r.rappels.push({ e: e, dans: d }); });
     return r;
   }
