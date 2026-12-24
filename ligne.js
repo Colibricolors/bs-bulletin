@@ -113,6 +113,8 @@ var LIGNE = (function () {
     if (avant && apres && h1 !== null && h2 !== null) p.prevu = h1 + ecartH(h1, h2) * Math.max(0, Math.min(1, (p.km - avant.km) / (apres.km - avant.km || 1)));
     return p;
   }
-  return { charger: charger, fiche: fiche, position: position, surLigne: function (a, o) { return proche(a, o, 0.4) >= 0; }, pret: function () { return pret; } };
+  // Sigle SNCF d'une gare d'après son nom ; s'il y a des homonymes, la plus proche de la position
+  function sigle(nom, lat, lon) { var b = '', m = 60; parNom(nom).forEach(function (g) { var d = dist(lat, lon, g[2], g[3]); if (g[1] && d < m) { m = d; b = g[1]; } }); return b; }
+  return { sigle: sigle, charger: charger, fiche: fiche, position: position, surLigne: function (a, o) { return proche(a, o, 0.4) >= 0; }, pret: function () { return pret; } };
 })();
 if (typeof module !== 'undefined') module.exports = LIGNE;
