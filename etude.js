@@ -21,6 +21,19 @@ var ETUDE = (function () {
     return r.length ? r : bout ? [{ km: bout.km, sens: bout.sens }] : [];
   }
   function un(t, p, croit) { var x = p ? places(t, p[0], p[1], croit) : []; return x.length ? x[0].km : undefined; }
+  var voieDe = function (v) { return String(v || '').toUpperCase().replace(/^V(?=.)/, ''); };
+  // Partie du trajet comprise entre deux PK d'une ligne : [début, fin] en km, ou null
+  function morceau(t, l, p1, p2, s, croit) {
+    var deb = null, fin = null;
+    for (var i = 1; i < t.length; i++) {
+      var a = t[i - 1], b = t[i]; if (a[4] !== String(l) || b[4] !== a[4] || a[3] === b[3]) continue;
+      if (s && s !== ((b[3] > a[3]) === (croit[l] !== 'I') ? 'P' : 'I')) continue;
+      var g = Math.max(p1, Math.min(a[3], b[3])), d = Math.min(p2, Math.max(a[3], b[3])); if (g >= d) continue;
+      var k = function (p) { return a[0] + (b[0] - a[0]) * (p - a[3]) / (b[3] - a[3]); }, x = Math.min(k(g), k(d)), y = Math.max(k(g), k(d));
+      deb = deb === null ? x : Math.min(deb, x); fin = fin === null ? y : Math.max(fin, y);
+    }
+    return deb === null ? null : [deb, fin];
+  }
   // Prépare tout pour un itinéraire ; f : fiche de LIGNE, cat : MA100, ME100, ME120…
   function preparer(f, base, modifs, cat) {
     var t = f && f.t || [], n = (base.cats || []).indexOf(cat), R = [], V = [], croit = base.croit;
@@ -29,24 +42,18 @@ var ETUDE = (function () {
       places(t, e.l, e.k, croit).forEach(function (p) {
         if (e.s && e.s !== p.sens) return;
         var o = Object.assign({}, e, { km: p.km, sens: p.sens, i: i });
+        if (e.si) { var vs = f.G.filter(function (g) { return simple(g.nom).indexOf(simple(e.si[0])) === 0 && g.voie; }).map(function (g) { return voieDe(g.voie); }); if (vs.length ? !vs.some(function (v) { return e.si[1].indexOf(v) >= 0; }) : !e.si[2]) return; }
         if (e.t === 'tiv') {
+          if (e.vc) o.v = e.vc[n];
           o.kz = un(t, e.z, croit); o.kr = un(t, e.r, croit); if (o.kz !== undefined && o.kz < o.km - 0.05) o.kz = undefined; if (o.kr !== undefined && o.kr < o.km) o.kr = undefined;
-          if (e.vo) f.G.forEach(function (g) { var v = simple(g.nom).indexOf(simple(e.vo[0])) === 0 && e.vo[1][String(g.voie || '').toUpperCase().replace(/^V(?=[A-Z])/, '')]; if (v) { o.v = v; o.voieG = g.voie; } });
+          if (e.vo) f.G.forEach(function (g) { var v = simple(g.nom).indexOf(simple(e.vo[0])) === 0 && e.vo[1][voieDe(g.voie)]; if (v) { o.v = v; o.voieG = g.voie; } });
           o.debut = o.kz === undefined ? o.km : o.kz;
         }
         R.push(o);
       });
     });
     base.V.forEach(function (v) {     // tronçons de vitesse, coupés au trajet
-      var deb = null, fin = null;
-      for (var i = 1; i < t.length; i++) {
-        var a = t[i - 1], b = t[i]; if (a[4] !== String(v[0]) || b[4] !== a[4] || a[3] === b[3]) continue;
-        var s = (b[3] > a[3]) === (croit[v[0]] !== 'I') ? 'P' : 'I'; if (v[1] && v[1] !== s) continue;
-        var g = Math.max(v[2], Math.min(a[3], b[3])), d = Math.min(v[3], Math.max(a[3], b[3])); if (g >= d) continue;
-        var k = function (p) { return a[0] + (b[0] - a[0]) * (p - a[3]) / (b[3] - a[3]); }, x = Math.min(k(g), k(d)), y = Math.max(k(g), k(d));
-        deb = deb === null ? x : Math.min(deb, x); fin = fin === null ? y : Math.max(fin, y);
-      }
-      if (deb !== null) V.push([deb, fin, v[4][n]]);
+      var m = morceau(t, v[0], v[2], v[3], v[1], croit); if (m) V.push([m[0], m[1], v[4][n]]);
     });
     V.sort(function (a, b) { return a[0] - b[0]; });
     // Petits trous au raccord de deux lignes : le tronçon précédent est prolongé ; deux tronçons de même vitesse n'en font qu'un
@@ -54,8 +61,10 @@ var ETUDE = (function () {
     if (V.length && V[0][0] < 1.5) V[0][0] = 0;
     if (V.length && f.km - V[V.length - 1][1] < 1.5) V[V.length - 1][1] = f.km;
     R.sort(function (a, b) { return a.km - b.km || a.i - b.i; });
-    var o = { R: R, V: V, km: f.km };
-    R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.manqueR = !e.r && !e.nr && e.utile; } });
+    var Z = []; (base.zones || []).forEach(function (z) { var m = morceau(t, z.l, z.a, z.z, '', croit); if (m) Z.push(Object.assign({}, z, { deb: m[0], fin: m[1] })); });
+    Z.sort(function (a, b) { return a.deb - b.deb; });
+    var o = { R: R, V: V, Z: Z, km: f.km };
+    R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.manqueR = !e.r && !e.nr && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && e.v > lv && !e.change && !e.perso; } });
     return o;
   }
   function ligneA(o, km) { for (var i = 0; i < o.V.length; i++) if (km >= o.V[i][0] - 1e-6 && km < o.V[i][1] + 1e-6) return o.V[i][2]; return null; }
@@ -83,13 +92,29 @@ var ETUDE = (function () {
     }
     // Prochain changement : un TIV devant moi, ou une baisse de la vitesse de ligne
     o.R.forEach(function (e) {
-      if (e.t !== 'tiv') return; var z = e.km <= km + 0.02 && e.kz !== undefined, x = (z ? e.kz : e.km) - km;      // losange déjà passé : c'est la zone qui vient
+      if (e.t !== 'tiv' || e.inutile) return; var z = e.km <= km + 0.02 && e.kz !== undefined, x = (z ? e.kz : e.km) - km;      // losange déjà passé : c'est la zone qui vient
       if (x > 0.02 && (!r.suivant || x < r.suivant.dans)) r.suivant = { v: e.v, dans: x, e: e, f: e.f || 'l', zone: z };
     });
     var base = l; o.V.forEach(function (v) { if (v[0] <= km) return; if (base !== null && v[2] < base && (!r.suivant || v[0] - km < r.suivant.dans)) r.suivant = { v: v[2], dans: v[0] - km, f: 'v' }; base = v[2]; });
     o.R.forEach(function (e) { var d = e.km - km; if ((e.t === 'danger' && d < 3 || e.t === 'note' && d < 1.5) && d > -0.3) r.rappels.push({ e: e, dans: d }); });
     return r;
   }
-  return { fusion: fusion, places: places, preparer: preparer, etat: etat, ligneA: ligneA, simple: simple };
+  function zoneA(o, km) { var r = null; o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
+  // Heures réelles d'après les positions. S : mémoire du trajet ; renvoie {dep} ou {arr} (instant) quand l'heure est sûre.
+  // Départ : dernier instant à l'arrêt près de l'origine avant d'avoir roulé 1 km. Arrivée : début du dernier arrêt près de la fin.
+  function horaire(S, p, lat, lon, t, fin) {
+    var d = function (a) { var x = (a.lon - lon) * Math.cos(lat * Math.PI / 180) * 111.32, y = (a.lat - lat) * 110.95; return Math.sqrt(x * x + y * y); }, r = null, trou = S.f && t - S.f > 120000; S.f = t;
+    if (trou && !(S.a && d(S.a) < 0.06)) { S.a = null; S.o = null; }     // appli fermée pendant que le train roulait : on ne devine pas
+    if (S.a && d(S.a) < 0.06) S.a.t1 = t; else S.a = { lat: lat, lon: lon, t0: t, t1: t, sur: !trou && !!S.a };
+    var arret = S.a.t1 - S.a.t0 >= 60000;
+    if (p.ecart < 0.6 && p.km > 5 && fin - p.km > 5) S.roule = 1;
+    if (!S.dep) {
+      if (arret && p.km < 2.5 && p.ecart < 0.6) S.o = { t: S.a.t1, km: p.km };
+      else if (S.o && p.km - S.o.km > 1 && p.ecart < 0.6) { S.dep = S.o.t; S.roule = 1; r = { dep: S.dep }; }
+    }
+    if (S.roule && arret && S.a.sur && fin - p.km < 2.5 && p.ecart < 1.2 && S.a.t0 !== S.arr && (!S.arr || S.a.t0 - S.arr < 1800000)) { S.arr = S.a.t0; r = { arr: S.arr }; }
+    return r;
+  }
+  return { zoneA: zoneA, horaire: horaire, fusion: fusion, places: places, preparer: preparer, etat: etat, ligneA: ligneA, simple: simple };
 })();
 if (typeof module !== 'undefined') module.exports = ETUDE;
