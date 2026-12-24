@@ -117,6 +117,7 @@
   #ftPos .b{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:15px;font-variant-numeric:tabular-nums}
   #ftPos .tard{color:#f2b25c;font-weight:700}#ftPos .mini{width:100%;margin:10px 0 0;background:#f2f2ee;color:#1d2023}
   #ftPos .pkv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 6px;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}#ftPos.vieux .vit,#ftPos.vieux .pkv{opacity:.45}
+  #ftPos .rep{margin:0 0 10px;padding:10px;border-radius:8px;background:#0f5a35;color:#fff;font-size:16px}#ftPos .rep div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#ftPos .rep button{min-height:48px;border:0;border-radius:6px;background:#f2f2ee;color:#1d2023;font:600 16px/1.2 inherit;font-family:inherit}
   #ftPos:empty{display:none}
   #ftListe{padding-top:4px}
   .gr{display:grid;grid-template-columns:52px 20px minmax(0,1fr) auto;gap:0 8px;align-items:center;min-height:46px;position:relative;font-variant-numeric:tabular-nums}
@@ -371,6 +372,8 @@
 
 <div id="vueS" class="hide">
   <section><h2>Affichage</h2><div class="yn f" id="modeAff"><button data-m="auto">Auto</button><button data-m="jour">Jour</button><button data-m="nuit">Nuit</button></div></section>
+  <section id="secApk" class="hide"><h2>Appli Android</h2><div class="lab">Elle continue de suivre ta position quand tu ouvres une autre appli, avec un petit bandeau en haut de l'écran.</div>
+    <a class="mini" id="apkDl" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none;margin:4px 0 8px" href="BS.apk" download="BS.apk">1. Télécharger l'appli</a> <button class="mini" id="apkGo">2. Y passer avec mes données</button><div class="lab">Le bouton 2 emporte ton code d'accès et ta saisie. Les photos d'incident restent ici.</div></section>
   <section><h2>Code d'accès</h2><div class="lab" id="stTok"></div>
     <div class="f"><label>Code d'accès à l'appli</label><input id="tokIA" type="password" autocomplete="off" placeholder="Colle le code ici"></div>
     <button class="mini" id="saveTok">Enregistrer le code</button><div class="lab" id="msgTok"></div></section>
@@ -382,6 +385,7 @@
 <nav id="nav"><div><button data-tab="train"><svg viewBox="0 0 24 24"><path d="M7 3h10a3 3 0 0 1 3 3v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6a3 3 0 0 1 3-3zM4 11h16M8 18l-2 3M16 18l2 3M8.5 14.5h.01M15.5 14.5h.01"/></svg><span>Train</span></button><button data-tab="service"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Service</span></button><button data-tab="trajets"><svg viewBox="0 0 24 24"><path d="M5 16V9l2-4h10l2 4v7M4 16h16v3H4zM5 10h14M8 13h.01M16 13h.01"/></svg><span>Trajets</span></button><button data-tab="ligne"><svg viewBox="0 0 24 24"><path d="M7 3v18M7 7h.01M12 6h8M12 12h8M12 18h8"/><circle cx="7" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Ligne</span></button><button data-tab="regles"><svg viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8l7-2 7 2M5 8l-2.5 6h5zM19 8l-2.5 6h5z"/></svg><span>Règles</span></button><button data-tab="envoi"><svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 3 3 7z M10 14l4-4"/></svg><span>Envoi</span></button></div></nav>
 <dialog id="dlg"><h2></h2><div id="dlgCorps"></div><button class="mini" id="dlgOk">J'ai compris</button> <button class="mini sec" id="dlgVoir">Voir les règles</button></dialog>
 <dialog id="dlgEt"><h2 id="etTitre"></h2><div id="etCorps"></div><p class="err" id="etMsg" role="alert"></p><button class="mini" id="etOk">Enregistrer</button> <button class="mini sec" id="etNon">Annuler</button> <button class="mini sec" id="etSup">Enlever</button> <button class="mini sec" id="etOrig">Remettre d'origine</button></dialog>
+<dialog id="dlgRe" aria-labelledby="reT"><h2 id="reT"></h2><p id="reG" class="note"></p><div class="f"><label for="reK">PK lu sous le signal</label><input id="reK" type="text" inputmode="decimal" autocomplete="off" placeholder="683,42"></div><p class="err" id="reMsg" role="alert"></p><button class="mini" id="reVal">Enregistrer ce PK</button> <button class="mini sec" id="reGps">Garder le GPS</button> <button class="mini sec" id="reNon">Annuler la reprise</button></dialog>
 <dialog id="dlgNum"><h2>Numéros du trajet</h2><div id="numCorps"></div><button class="mini" id="numOk">Fermer</button></dialog>
 <dialog id="dlgFi" aria-labelledby="fiT"><div class="fih"><button id="fiR" aria-label="Fiche précédente" class="hide">‹</button><b id="fiT"></b><button id="fiZ" aria-label="Agrandir">＋</button><button id="fiF" aria-label="Fermer">✕</button></div><div id="fiP"></div></dialog>
 <div id="toast" class="hide"></div>
@@ -863,7 +867,7 @@ function posLigne(centre){
   if(p){ FTkm=p.km; suivreHoraire(p); var v=vieux<=15&&GPS.v>=0&&GPS.v!==null?Math.round(GPS.v*3.6)+' km/h':'', e='';
     if(p.prevu!==null && J.jour){ var d=new Date(), k=d.getHours()*60+d.getMinutes()+d.getSeconds()/60-p.prevu; k=((k+720)%1440+1440)%1440-720;
       if(Math.abs(k)<=180) e=Math.abs(k)<2?'À l\'heure':(k>0?'<span class="tard">Retard '+Math.round(k)+' min</span>':'Avance '+Math.round(-k)+' min'); }
-    h=(vieux>15?'<div class="rap">Position d\'il y a '+(vieux<90?vieux+' s':Math.round(vieux/60)+' min')+', recherche en cours</div>':'')+bandeauET(p)+'<div class="pkv"><b>PK '+pkTxt(p.pk)+'</b><b>'+v+'</b></div>'+(p.apres?'<div class="b"><small>Prochaine gare'+(p.apres.arr||p.apres.h?', prévue à '+esc(p.apres.arr||p.apres.h):'')+'</small><span>'+e+'</span></div><div class="a"><b>'+esc(p.apres.nom)+'</b><b>'+(p.apres.approx?'≈ ':'')+kmTxt(p.reste)+' km</b></div>':'<div class="a"><b>Arrivé</b></div>');
+    h=(vieux>15?'<div class="rap">Position d\'il y a '+(vieux<90?vieux+' s':Math.round(vieux/60)+' min')+', recherche en cours</div>':'')+bandeauET(p)+carteR()+'<div class="pkv"><b>PK '+pkTxt(p.pk)+'</b><b>'+v+'</b></div>'+(p.apres?'<div class="b"><small>Prochaine gare'+(p.apres.arr||p.apres.h?', prévue à '+esc(p.apres.arr||p.apres.h):'')+'</small><span>'+e+'</span></div><div class="a"><b>'+esc(p.apres.nom)+'</b><b>'+(p.apres.approx?'≈ ':'')+kmTxt(p.reste)+' km</b></div>':'<div class="a"><b>Arrivé</b></div>');
     h+='<div class="b bas"><small>Reste '+Math.round(Math.max(0,FT.km-p.km))+' km</small>'+(zoneICI()?'<small>DCO '+zoneICI().dco+' m, canal '+zoneICI().gsmr+'</small><a class="mini" href="'+lienTel(zoneICI().tel)+'">Régulateur</a>':'')+'</div>';
     var np=-1;
     for(var i=0;i<L.length;i++){ var x=RANGS[i], fait=x.g?(p.apres?x.i<FT.G.indexOf(p.apres):true):x.km<=p.km+0.02; L[i].classList.toggle('passe',fait); L[i].classList.toggle('proch',!!x.g&&x.g===p.apres); if(!fait&&np<0) np=i; }
@@ -871,7 +875,9 @@ function posLigne(centre){
   } else { for(var q=0;q<L.length;q++) L[q].classList.remove('passe','proch'); FTproch=-1;
     if(!h) h='<small>'+(GPSerr||(GPSid!==null?'Recherche de ta position…':'Ta position reste dans le téléphone, elle n\'est envoyée nulle part.'))+'</small>'; }
   if(GPSid===null) h+='<button class="mini" id="ftGo">Suivre ma position</button>';
-  z.innerHTML=h; if($('ftGo')) $('ftGo').onclick=lanceGPS; if($('etR')) $('etR').onclick=noterR;
+  if(DOIGT && Date.now()-DOIGT<3000){ versNatif(p,GPSerr||(p?'':'Recherche de ta position'),vieux); return; }
+  if(h===posLigne.h && z.firstChild){ versNatif(p,GPSerr||(p?'':GPS?'Hors de la ligne prévue':'Recherche de ta position'),vieux); return; } posLigne.h=h;
+  z.innerHTML=h; if($('reOk')) $('reOk').onclick=function(){ REP=null; posLigne(); }; if($('reSai')) $('reSai').onclick=saisirR; if($('ftGo')) $('ftGo').onclick=lanceGPS; if($('etR')) $('etR').onclick=noterR;
   versNatif(p,GPSerr||(p?'':GPS?'Hors de la ligne prévue':'Recherche de ta position'),vieux);
 }
 // Appli Android : ce que montrent le petit bandeau et la notification quand une autre appli est à l'écran
@@ -881,10 +887,11 @@ function versNatif(p,msg,vieux){
   if(s&&s.v!==null){ o.v=s.v; o.bas=s.v<s.ligne||!!s.tiv||s.queue>0; if(s.suivant){ o.sv=s.suivant.v; o.sd=s.suivant.dans<1?Math.max(0,Math.round(s.suivant.dans*100)*10)+' m':kmTxt(s.suivant.dans)+' km'; } }
   NATIF.etat(JSON.stringify(o));
 }
+var DOIGT=0; $('ftPos').addEventListener('pointerdown',function(){ DOIGT=Date.now(); }); ['pointerup','pointercancel'].forEach(function(n){ window.addEventListener(n,function(){ setTimeout(function(){ DOIGT=0; },60); }); });
 function recuGPS(lat,lon,v,q){ var n=Date.now(); if(q>1000 || (GPS && q>100 && q>3*GPS.q && n-GPS.t<15000)) return; GPSerr=''; GPS={lat:lat,lon:lon,v:v,q:q,t:n};
   if(!NATIF && n-SUIVI>60000){ SUIVI=n; ecrireCache('bs_gps',n); } posLigne(); }
 window.gpsNatif=function(lat,lon,v,q){ if(GPSid===null){ if(J) majLigne(); return; } recuGPS(lat,lon,v<0?null:v,q); };
-window.gpsNatifErr=function(t){ if(t==='arret'){ arretGPS(true); GPSerr=''; } else GPSerr=t; posLigne(); };
+window.gpsNatifErr=function(t){ if(t==='arret'||(t&&!NATIF.suit())) arretGPS(true); GPSerr=t==='arret'?'':t; posLigne(); };
 setInterval(function(){ if(GPSid!==null && GPS && Date.now()-GPS.t>15000) posLigne(); },5000);
 function lanceGPS(){
   STOP=false; if(NATIF){ if(GPSid!==null) return; GPSerr=''; GPSid='natif'; NATIF.suivre(); outilsET(); posLigne(); return; }
@@ -901,9 +908,12 @@ function arretGPS(deja){ if(GPSid!==null){ if(NATIF){ if(!deja) NATIF.arreter();
 /* ---------- Étude de ligne ---------- */
 var ET=lireCache('bs_etude')||{base:null,modifs:{},attente:{}}, ETO=null, ETCAT='', ETJ='', ETDET=!!lireCache('bs_et_det'), RANGS=[], TOUCHE=0, ETED=null;
 function pkTxt(k){ return (Math.round(k*10)/10).toFixed(1).replace('.',','); }
+function pkEl(k){ var x=String(Math.round(k*1000)/1000).replace('.',','); return x.indexOf(',')<0?x+',0':x; }
 function catBulletin(){ var c=String(B.indice||'').replace(/\/.*/,''); return ET.base && ET.base.cats.indexOf(c)>=0 ? c : ''; }
 function catEtude(){ if(J && ETJ!==J.jour){ ETJ=J.jour; ETCAT=''; } return ETCAT||catBulletin()||'MA100'; }
-function longTrain(){ var l=+B.longueur; return l>0&&l<1500?l/1000:0; }
+// Longueur comptée pour dégager la queue : celle affichée au KVB, arrondie aux 100 m supérieurs (701 m = 8 = 800 m). Pas encore saisie : 800 m.
+function longSaisie(){ var l=parseFloat(String(B.longueur||'').replace(',','.')); return l>0&&l<1500?l:0; }
+function longTrain(){ var l=longSaisie(); return l?Math.ceil(l/100)/10:0.8; }
 // Envoie mes changements au serveur et récupère l'étude ; hors réseau, tout reste dans le téléphone et part plus tard.
 function synchroET(){
   var l=Object.keys(ET.attente).map(function(id){ return ET.modifs[id]; }).filter(Boolean);
@@ -942,12 +952,12 @@ function rangHTML(x,k){
   if(x.g){ var g=x.g, i=x.i, stop=g.arr||g.dep, h=g.dep||g.h||'', pt=[];
     if(g.pk!==undefined) pt.push('PK '+pkTxt(g.pk)); if(g.voie) pt.push((pt.length?'voie ':'Voie ')+esc(g.voie)); if(x.e&&x.e.d) pt.push(esc(x.e.d));
     return '<div class="gr'+(stop||i===0||i===FT.G.length-1?' stop':'')+'"><time>'+(g.arr&&g.dep&&g.arr!==g.dep?'<s>'+esc(g.arr)+'</s>':'')+esc(h)+'</time><i></i><div><strong>'+esc(g.nom)+'</strong>'+(pt.length?'<small>'+pt.join(', ')+'</small>':'')+'</div><span>'+(g.km===undefined?'':(g.approx?'≈ ':'')+Math.round(g.km)+' km')+'</span></div>'; }
-  var e=x.e, cl=e.t==='note'?'rappel':e.t, pk='PK '+pkTxt(x.z?e.z[1]:x.r?e.r[1]:e.k), ic='', t='', d='';
+  var e=x.e, cl=e.t==='note'?'rappel':e.t, pk='PK '+pkEl(x.z?e.z[1]:x.r?e.r[1]:e.k), ic='', t='', d='';
   if(x.z){ ic='<span class="pan z">Z</span>'; t='Zone '+e.v; d=pk; }
   else if(x.r){ ic='<span class="pan r">R</span>'; t='Reprise après le '+e.v; d=pk; }
   else if(e.t==='tiv'){ ic=panneau(e.v,e.f||'l'); t=nomET(e); d=[pk].concat(e.x?[esc(e.x)]:[]).join('. ');
     if(e.manqueR) d+='<em>Reprise à noter'+(e.rt?' : '+esc(e.rt):'')+'</em>'; }
-  else { ic='<span class="pan '+cl+(e.ok||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkTxt(e.k)+' à '+pkTxt(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
+  else { ic='<span class="pan '+cl+(e.ok||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkEl(e.k)+' à '+pkEl(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
   return '<button type="button" class="et '+cl+(e.change||e.perso?' mien':'')+'" data-et="'+k+'"><i></i>'+ic+'<span>'+(t?'<b>'+t+'</b>':dirET(e))+'<small>'+d+'</small></span></button>';
 }
 function outilsET(){
@@ -955,7 +965,8 @@ function outilsET(){
   var c=catEtude(), cs=['MA100','ME100','ME120']; if(cs.indexOf(c)<0) cs.push(c);
   z.innerHTML='<div class="ch">'+cs.map(function(x){ return '<button type="button" data-c1="'+x+'"'+(x===c?' class="on"':'')+'>'+x+'</button>'; }).join('')+'</div>'+
     (ETCAT||catBulletin()?'':'<p class="note" style="margin:6px 0 0">Indice pas encore connu : MA100 par défaut. Il suivra ton bulletin de freinage.</p>')+
-    '<div class="etb"><button type="button" class="mini sec" id="etPlus">Ajouter</button><button type="button" class="mini sec" id="etDet" aria-pressed="'+ETDET+'">'+(ETDET?'Moins':'Plus')+' de détails</button><button type="button" class="mini sec" id="etNum">Numéros</button>'+(GPSid!==null?'<button type="button" class="mini sec" id="etStop">Arrêter le suivi</button>':'')+(NATIF&&!NATIF.bandeauOk()?'<button type="button" class="mini" id="etBand">Activer le petit bandeau</button>':'')+'</div>';
+    '<div class="etb"><button type="button" class="mini sec" id="etPlus">Ajouter</button><button type="button" class="mini sec" id="etDet" aria-pressed="'+ETDET+'">'+(ETDET?'Moins':'Plus')+' de détails</button><button type="button" class="mini sec" id="etNum">Numéros</button>'+(GPSid!==null?'<button type="button" class="mini sec" id="etStop">Arrêter le suivi</button>':'')+(NATIF&&!NATIF.bandeauOk()?'<button type="button" class="mini" id="etBand">Activer le petit bandeau</button>':'')+(NATIF&&NATIF.bandeauOk()&&!NATIF.batterieOk()?'<button type="button" class="mini" id="etBat">Ne pas couper en arrière-plan</button>':'')+'</div>';
+  if($('etBat')) $('etBat').onclick=function(){ NATIF.demanderBatterie(); };
   if($('etStop')) $('etStop').onclick=function(){ arretGPS(); posLigne(); toast('Suivi arrêté'); }; if($('etBand')) $('etBand').onclick=function(){ NATIF.demanderBandeau(); };
   z.querySelectorAll('[data-c1]').forEach(function(b){ b.onclick=function(){ ETCAT=b.dataset.c1; majLigne(true); }; });
   $('etNum').onclick=numerosET; $('etPlus').onclick=function(){ editerET(null); }; $('etDet').onclick=function(){ ETDET=!ETDET; ecrireCache('bs_et_det',ETDET); majLigne(true); };
@@ -968,14 +979,26 @@ function bandeauET(p){
   // Vitesse réduite (TIV, ou queue du train encore dans la zone) : elle prime, tout le haut du bandeau change de couleur
   var bas=s.v<s.ligne||!!s.tiv||s.queue>0, c='Vitesse de ligne '+esc(catEtude()), t='';
   if(bas){ var ap=Math.max(s.v,s.ligne); t=s.tiv&&s.tiv.f!=='z'?'TIV '+s.v:'Limité à '+s.v;
-    c=s.queue?'Queue dégagée dans '+m(s.queue)+', puis '+ap:s.reprise!==null&&s.reprise!==undefined?'Reprise dans '+m(s.reprise):s.noterR?'Reprise à noter'+(s.tiv.rt?' : '+esc(s.tiv.rt):''):s.tiv&&s.tiv.x?esc(s.tiv.x):''; }
+    c=s.queue?'Queue dégagée dans '+m(s.queue)+', puis '+ap+'<small>'+(longSaisie()?'Comptée comme au KVB : ':'Longueur pas saisie : ')+Math.round(longTrain()*1000)+' m</small>':s.reprise!==null&&s.reprise!==undefined?'Reprise dans '+m(s.reprise):s.noterR?'Reprise à noter'+(s.tiv.rt?' : '+esc(s.tiv.rt):''):s.tiv&&s.tiv.x?esc(s.tiv.x):''; }
   h='<div class="vit'+(bas?' bas':'')+'">'+(bas&&s.tiv&&s.tiv.f!=='z'?'<span class="gp '+(s.tiv.f==='c'?'c':'l')+'"><b>'+s.v+'</b></span>':'<span class="rond">'+s.v+'</span>')+'<span class="pq">'+(bas?'<b>'+t+'</b>':'')+c+(bas&&s.ligne>s.v?'<small>Vitesse de ligne '+s.ligne+'</small>':'')+'</span>'+(s.suivant?'<span class="sui">'+panneau(s.suivant.v,s.suivant.f)+'<b>'+(s.suivant.zone?'Z ':'')+m(s.suivant.dans)+'</b></span>':'')+'</div>';
   s.rappels.slice(0,3).forEach(function(r){ if(r.e.ok||r.e.mv){ h+=dirET(r.e,(r.e.d?', '+esc(r.e.d):'')+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')); return; } h+='<div class="rap '+r.e.t+'">'+esc(r.e.x)+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')+'</div>'; });
   if(s.noterR) h+='<button class="mini" id="etR" style="margin:0 0 10px">Je passe la reprise du '+s.noterR.v+'</button>';
   bandeauET.r=s.noterR; return h;
 }
+var REP=null;
 function noterR(){ var e=bandeauET.r; if(!e||!GPS||!FT) return; var p=LIGNE.position(FT,GPS.lat,GPS.lon,FTkm); if(!p||p.ecart>1.5) return;
-  var o=champsET(e); o.r=[+p.ligne,Math.round(p.pk*10)/10]; changerET(o); toast('Reprise notée au PK '+pkTxt(p.pk)+'. Tu peux la corriger dans la liste.'); }
+  var o=champsET(e), av=ET.modifs[e.id]; o.r=[+p.ligne,Math.round(p.pk*100)/100];
+  REP={id:e.id,v:e.v,tiv:e.km,km:p.km,gps:o.r,r:o.r,avant:av?Object.assign({},av):null,jour:J.jour,t:Date.now()}; changerET(o); posLigne(); }
+function carteR(){ if(!REP||REP.jour!==(J&&J.jour)||Date.now()-REP.t>180000) return '';
+  return '<div class="rep"><span>Reprise du '+REP.v+' notée au <b>PK '+pkEl(REP.r[1])+'</b></span><div><button type="button" id="reOk">Garder '+pkEl(REP.r[1])+'</button><button type="button" id="reSai">Saisir le PK</button></div></div>'; }
+function saisirR(){ if(!REP) return; REP.t=Date.now(); $('reT').textContent='Reprise du '+REP.v; $('reG').textContent='Relevé par le GPS : PK '+pkEl(REP.gps[1]); $('reK').value=''; $('reMsg').textContent=''; $('dlgRe').showModal(); $('reK').focus(); }
+function majR(rp){ var m=ET.modifs[REP.id]; if(!m||m.sup||m.orig) return; var o=Object.assign({},m); o.r=rp; REP.r=rp; REP.t=Date.now(); changerET(o); }
+$('reVal').onclick=function(){ var ko=function(x){ $('reMsg').textContent=x; }, k=lirePK('reK'); if(k===null||!(k>=0)) return ko('Écris le PK lu sous le signal, par exemple 683,42.');
+  var q=lieuxPK(k).sort(function(a,b){ return Math.abs(a.km-REP.km)-Math.abs(b.km-REP.km); })[0]; if(!q) return ko('Ce PK n\'est pas sur le trajet du jour.');
+  if(Math.abs(q.km-REP.km)>5) return ko('Ce PK est à '+kmTxt(Math.abs(q.km-REP.km))+' km de l\'endroit où tu as appuyé. Vérifie le chiffre.'); if(q.km<REP.tiv) return ko('La reprise doit venir après le TIV.');
+  majR([q.l,k]); REP=null; $('dlgRe').close(); posLigne(); toast('Reprise notée au PK '+pkEl(k)); };
+$('reGps').onclick=function(){ majR(REP.gps); REP=null; $('dlgRe').close(); posLigne(); };
+$('reNon').onclick=function(){ var a=REP.avant; changerET(a||{id:REP.id,orig:1}); REP=null; $('dlgRe').close(); posLigne(); toast('Reprise annulée'); };
 
 /* Éditeur : ajouter, corriger ou enlever un élément */
 function editerET(e){
@@ -1327,11 +1350,15 @@ $('actu').onclick=function(){ toast('Mise à jour des commandes…'); actualiser
 /* ---------- Jour / nuit ---------- */
 var AFF='auto'; try{ AFF=localStorage.getItem('bs_aff')||'auto'; }catch(e){}
 var MQ=matchMedia('(prefers-color-scheme: dark)');
-function appliquerAff(){ var n=AFF==='nuit'||(AFF==='auto'&&MQ.matches); document.documentElement.classList.toggle('nuit',n); document.querySelector('meta[name=theme-color]').content=n?'#18222a':'#ffffff';
+function appliquerAff(){ var n=AFF==='nuit'||(AFF==='auto'&&MQ.matches); document.documentElement.classList.toggle('nuit',n); document.querySelector('meta[name=theme-color]').content=n?'#18222a':'#ffffff'; if(NATIF&&NATIF.couleur) NATIF.couleur(n?'#18222a':'#ffffff');
   document.querySelectorAll('#modeAff button').forEach(function(b){ b.classList.toggle('on',b.dataset.m===AFF); }); }
 document.querySelectorAll('#modeAff button').forEach(function(b){ b.onclick=function(){ AFF=b.dataset.m; try{ localStorage.setItem('bs_aff',AFF); }catch(e){} appliquerAff(); }; });
 if(MQ.addEventListener) MQ.addEventListener('change',appliquerAff);
 appliquerAff(); onglet('train');
+if(!NATIF && /Android/.test(navigator.userAgent)) $('secApk').classList.remove('hide');
+$('apkGo').onclick=function(){ if(!TOKEN) return; var o={}; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k==='bs_token'||k==='bs_aff'||k==='bs_suivi'||/^bs:/.test(k)||/^bsal:/.test(k)) o[k]=localStorage.getItem(k); }
+  arretGPS(); location.href='intent://reprise#Intent;scheme=bsapp;package=fr.colibri.bs;S.d='+encodeURIComponent(JSON.stringify(o))+';end'; };
+window.recuNatif=function(d){ if(!NATIF||TOKEN) return; try{ var o=JSON.parse(d); if(!/^[A-Za-z0-9_-]{20,}$/.test(o.bs_token||'')) return; Object.keys(o).forEach(function(k){ if(/^(bs_token|bs_aff|bs_suivi|bs:.*|bsal:.*)$/.test(k)) localStorage.setItem(k,String(o[k])); }); location.reload(); }catch(e){} };
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
   // Nouvelle version de l'appli détectée : la page se recharge une fois toute seule (ce que tu as saisi est déjà sauvegardé).
   var AVAIT_SW=!!navigator.serviceWorker.controller, RECHARGE=false;
