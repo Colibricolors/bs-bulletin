@@ -128,6 +128,8 @@
   #ftPos .rond{width:76px;height:76px;border-radius:50%;border:7px solid #ec0016;background:#fff;color:#111;display:grid;place-items:center;font-size:30px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
   #ftPos .pq{font-size:15px;line-height:1.25}#ftPos .sui{display:grid;justify-items:center;gap:4px;font-size:15px;font-variant-numeric:tabular-nums}
   #ftPos .rap{margin:0 0 6px;padding:7px 10px;border-radius:6px;background:#5a3b06;color:#ffe3b0;font-size:15px;line-height:1.3}#ftPos .rap.danger{background:#8f0d1f;color:#fff;font-weight:600}
+  .dir{display:block;margin:0 0 4px;padding:6px 10px;border-radius:6px;font-size:15px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}.dir u{display:block;text-decoration:none;font-size:13px;font-weight:700}.dir.bon{background:var(--fv);color:var(--vert)}.dir.mau{background:var(--fr);color:var(--rouge)}.passe .dir{background:none;color:var(--gris);padding-left:0}.pan.danger.neutre{background:var(--encre)}
+  #ftPos .dir{margin:0 0 6px}#ftPos .dir.bon{background:#0f5a35;color:#fff}#ftPos .dir.mau{background:#8f0d1f;color:#fff}#ftPos .dir u b{float:right;font-size:15px}
   .pan{flex:none;min-width:30px;height:26px;padding:0 4px;border-radius:4px;display:inline-grid;place-items:center;font-size:13px;font-weight:800;line-height:1;background:var(--teinte);color:var(--encre);font-variant-numeric:tabular-nums}
   .pan.l,.pan.c{background:#fff;color:#111;border:2px solid #111;border-radius:0;padding:0;width:30px;height:30px}.pan.l{transform:rotate(45deg);margin:0 5px}.pan.l b{transform:rotate(-45deg)}
   #ftPos .pan.l,#ftPos .pan.c{width:36px;height:36px;font-size:15px}#ftPos .pan.l{margin:8px}
@@ -876,9 +878,11 @@ function synchroET(){
   }).withFailureHandler(function(){}).synchroEtude(l);
 }
 function changerET(m){ m.maj=Math.max(Date.now(),((ET.modifs[m.id]||{}).maj||0)+1); ET.modifs[m.id]=m; ET.attente[m.id]=1; ecrireCache('bs_etude',ET); majLigne(true); synchroET(); }
-function champsET(e){ var o={}; ['id','l','k','s','t','x','d','v','f','z','r','rt','nr','np','vo','vc','si'].forEach(function(c){ if(e[c]!==undefined && e[c]!=='') o[c]=e[c]; }); return o; }
+function champsET(e){ var o={}; ['id','l','k','s','t','x','d','v','f','z','r','rt','nr','np','vo','vc','si','ok','mv'].forEach(function(c){ if(e[c]!==undefined && e[c]!=='') o[c]=e[c]; }); return o; }
 function panneau(v,f){ return f==='v'||f==='z' ? '<span class="pan z">'+v+'</span>' : '<span class="pan '+(f==='c'?'c':'l')+'"><b>'+v+'</b></span>'; }
-function nomET(e){ return e.t!=='tiv' ? e.x : (e.f==='z'?'Vitesse limitée à ':'TIV ')+e.v; }
+// Direction : ce qu'il faut en vert, la mauvaise direction en rouge, chacun dans son cadre
+function dirET(e,fin){ return [['ok','bon','Bonne direction'],['mv','mau','Mauvaise direction']].filter(function(c){ return e[c[0]]; }).map(function(c,i){ return '<span class="dir '+c[1]+'"><u>'+c[2]+(i===0&&fin?fin:'')+'</u>'+esc(e[c[0]]).replace(/\n/g,'<br>')+'</span>'; }).join(''); }
+function nomET(e){ return e.ok||e.mv ? 'direction au PK '+pkTxt(e.k) : e.t!=='tiv' ? e.x : (e.f==='z'?'Vitesse limitée à ':'TIV ')+e.v; }
 
 // Les gares de la marche prennent le PK du livret
 function garesET(){ var prem=function(t){ return ETUDE.simple(t).split(' ')[0]; };
@@ -908,8 +912,8 @@ function rangHTML(x,k){
   else if(x.r){ ic='<span class="pan r">R</span>'; t='Reprise après le '+e.v; d=pk; }
   else if(e.t==='tiv'){ ic=panneau(e.v,e.f||'l'); t=nomET(e); d=[pk].concat(e.x?[esc(e.x)]:[]).join('. ');
     if(e.manqueR) d+='<em>Reprise à noter'+(e.rt?' : '+esc(e.rt):'')+'</em>'; }
-  else { ic='<span class="pan '+cl+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkTxt(e.k)+' à '+pkTxt(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
-  return '<button type="button" class="et '+cl+(e.change||e.perso?' mien':'')+'" data-et="'+k+'"><i></i>'+ic+'<span><b>'+t+'</b><small>'+d+'</small></span></button>';
+  else { ic='<span class="pan '+cl+(e.ok||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkTxt(e.k)+' à '+pkTxt(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
+  return '<button type="button" class="et '+cl+(e.change||e.perso?' mien':'')+'" data-et="'+k+'"><i></i>'+ic+'<span>'+(t?'<b>'+t+'</b>':dirET(e))+'<small>'+d+'</small></span></button>';
 }
 function outilsET(){
   var z=$('etOutils'); if(!ET.base || !FT || !FT.t.length){ z.innerHTML=''; return; }
@@ -930,7 +934,7 @@ function bandeauET(p){
   if(bas){ var ap=Math.max(s.v,s.ligne); t=s.tiv&&s.tiv.f!=='z'?'TIV '+s.v:'Limité à '+s.v;
     c=s.queue?'Queue dégagée dans '+m(s.queue)+', puis '+ap:s.reprise!==null&&s.reprise!==undefined?'Reprise dans '+m(s.reprise):s.noterR?'Reprise à noter'+(s.tiv.rt?' : '+esc(s.tiv.rt):''):s.tiv&&s.tiv.x?esc(s.tiv.x):''; }
   h='<div class="vit'+(bas?' bas':'')+'">'+(bas&&s.tiv&&s.tiv.f!=='z'?'<span class="gp '+(s.tiv.f==='c'?'c':'l')+'"><b>'+s.v+'</b></span>':'<span class="rond">'+s.v+'</span>')+'<span class="pq">'+(bas?'<b>'+t+'</b>':'')+c+(bas&&s.ligne>s.v?'<small>Vitesse de ligne '+s.ligne+'</small>':'')+'</span>'+(s.suivant?'<span class="sui">'+panneau(s.suivant.v,s.suivant.f)+'<b>'+(s.suivant.zone?'Z ':'')+m(s.suivant.dans)+'</b></span>':'')+'</div>';
-  s.rappels.slice(0,3).forEach(function(r){ h+='<div class="rap '+r.e.t+'">'+esc(r.e.x)+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')+'</div>'; });
+  s.rappels.slice(0,3).forEach(function(r){ if(r.e.ok||r.e.mv){ h+=dirET(r.e,(r.e.d?', '+esc(r.e.d):'')+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')); return; } h+='<div class="rap '+r.e.t+'">'+esc(r.e.x)+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')+'</div>'; });
   if(s.noterR) h+='<button class="mini" id="etR" style="margin:0 0 10px">Je passe la reprise du '+s.noterR.v+'</button>';
   bandeauET.r=s.noterR; return h;
 }
@@ -950,7 +954,8 @@ function editerET(e){
     '<div class="ch f" id="etF"><button type="button" data-v="l">Losange</button><button type="button" data-v="c">Carré</button><button type="button" data-v="z">Sans panneau</button></div></div>'+
     chPK('etK','PK',e&&e.k,'450,0')+'<div class="ch f hide" id="etL"></div>'+
     '<div id="etZR">'+chPK('etZ','PK de la zone Z (si tu le connais)',e&&Array.isArray(e.z)?e.z[1]:'','')+chPK('etRp','PK de la reprise R (si tu le connais)',e&&e.r?e.r[1]:'','')+'</div>'+
-    '<div class="f"><label for="etX">Texte</label><textarea id="etX" placeholder="Couper la traction">'+esc(e&&e.x||'')+'</textarea></div>'+
+    '<div id="etDir"><div class="f"><label for="etBon">Bonne direction</label><textarea id="etBon" placeholder="Ce que le signal doit montrer">'+esc(e&&e.ok||'')+'</textarea></div><div class="f"><label for="etMau">Mauvaise direction</label><textarea id="etMau" placeholder="Ce qui doit alerter">'+esc(e&&e.mv||'')+'</textarea></div></div>'+
+    '<div class="f"><label for="etX" id="etXl">Texte</label><textarea id="etX" placeholder="Couper la traction">'+esc(e&&(e.ok||e.mv?e.d:e.x)||'')+'</textarea></div>'+
     '<div class="ch f" id="etS"><button type="button" data-v="0">Dans ce sens</button><button type="button" data-v="1">Les deux sens</button></div>';
   $('etMsg').textContent=''; $('etSup').classList.toggle('hide',!e); $('etSup').textContent='Enlever'; $('etOrig').classList.toggle('hide',!(e&&e.change));
   $('etCorps').querySelectorAll('[data-ici]').forEach(function(b){ b.onclick=function(){ $(b.dataset.ici).value=pkTxt(ici.pk); if(b.dataset.ici==='etK'){ ETED.l=+ici.ligne; majEd(); } }; });
@@ -966,7 +971,7 @@ function lieuxPK(pk){ var L=[],vu={}; FT.t.forEach(function(x){ if(!vu[x[4]]){ v
 function majEd(){
   var d=ETED, on=function(id,v){ if($(id)) $(id).querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',b.dataset.v===String(v)); }); };
   on('etT',d.t); on('etF',d.f); on('etS',d.deux?1:0);
-  $('etTiv').classList.toggle('hide',d.t!=='tiv'); $('etZR').classList.toggle('hide',d.t!=='tiv'); $('etS').classList.toggle('hide',d.t==='tiv');
+  $('etTiv').classList.toggle('hide',d.t!=='tiv'); $('etZR').classList.toggle('hide',d.t!=='tiv'); $('etS').classList.toggle('hide',d.t==='tiv'); $('etDir').classList.toggle('hide',d.t!=='danger'); $('etXl').textContent=d.t==='danger'?'Autre texte':'Texte';
   var k=lirePK('etK'), z=$('etL'), L=k!==null&&k>=0?lieuxPK(k):[]; z.classList.toggle('hide',L.length<2);
   if(L.length>=2){ z.innerHTML=L.map(function(q,i){ return '<button type="button" data-n="'+i+'"'+(q.l===d.l?' class="on"':'')+'>'+esc(q.nom)+'</button>'; }).join('');
     z.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ d.l=L[+b.dataset.n].l; majEd(); }; }); }
@@ -985,7 +990,11 @@ function enregET(){
       var y=lieuxPK(x).filter(function(w){ return w.km>=q.km-0.05; }).sort(function(a,b){ return a.km-b.km; })[0]; if(!y){ err='Dans ton sens, la '+c[2]+' doit venir après le TIV.'; return; }
       o[c[1]]=[y.l,x]; if(c[1]==='r') delete o.nr; });
     if(err) return ko(err); if(o.z&&o.r){ var kz=lieuxPK(o.z[1]).filter(function(w){ return w.l===o.z[0]; })[0], kr=lieuxPK(o.r[1]).filter(function(w){ return w.l===o.r[0]; })[0]; if(kz&&kr&&kr.km<=kz.km) return ko('Dans ton sens, la reprise doit venir après la zone.'); }
-  } else if(!txt) return ko('Écris le texte du rappel.');
+  } else {
+    var bon=d.t==='danger'?$('etBon').value.trim():'', mau=d.t==='danger'?$('etMau').value.trim():''; if(!txt&&!bon&&!mau) return ko('Écris le texte du rappel.');
+    if(e&&(e.ok||e.mv)) delete o.d; delete o.ok; delete o.mv;
+    if(bon||mau){ if(bon) o.ok=bon; if(mau) o.mv=mau; if(txt) o.d=txt; o.x=[txt,bon&&'Bonne direction : '+bon,mau&&'Mauvaise direction : '+mau].filter(Boolean).join('. ').slice(0,300); }
+  }
   changerET(o); $('dlgEt').close(); toast('Enregistré.');
 }
 $('etOk').onclick=enregET; $('etNon').onclick=function(){ $('dlgEt').close(); };
