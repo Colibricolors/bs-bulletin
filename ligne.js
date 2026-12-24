@@ -3,13 +3,20 @@ var LIGNE = (function () {
   var N = [], V = [], GA = [], pret = false;       // N : [lat, lon, pk, ligne]  V : voisins [i, km]
   var dist = function (a, b, c, d) { var x = (b - d) * Math.cos(a * Math.PI / 180) * 111.32, y = (a - c) * 110.95; return Math.sqrt(x * x + y * y); };
   var simple = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9()]+/g, ' ').trim(); };
+  // Le tracé public est décalé par rapport aux PK du terrain sur deux lignes : [PK du tracé, correction], valeurs intermédiaires calculées
+  var RECALE = { 640000: [[400, 0], [404, -0.4]], 834000: [[0, 0], [27, 0.19], [67.7, 0.79], [80.7, 0.97], [85.2, 1.19]] }, FIN = { 834000: 85.2 };
+  function recale(k, pk) {
+    var c = RECALE[k]; if (!c) return pk; if (pk <= c[0][0]) return pk + c[0][1];
+    for (var i = 1; i < c.length; i++) if (pk <= c[i][0]) return pk + c[i - 1][1] + (c[i][1] - c[i - 1][1]) * (pk - c[i - 1][0]) / (c[i][0] - c[i - 1][0]);
+    return pk + c[c.length - 1][1];
+  }
   function charger(j) {
     N = []; V = []; GA = j.G; var bouts = [];
     var lie = function (a, b, d) { V[a].push([b, d]); V[b].push([a, d]); };
     Object.keys(j.L).forEach(function (k) {
       var t = j.L[k], p = [0, 0, 0], prec = -1;
       for (var i = 0; i < t.length; i += 3) {
-        p = [p[0] + t[i], p[1] + t[i + 1], p[2] + t[i + 2]]; var n = N.length; N.push([p[1] / 1e5, p[2] / 1e5, p[0] / 10, k]); V.push([]);
+        p = [p[0] + t[i], p[1] + t[i + 1], p[2] + t[i + 2]]; if (FIN[k] && p[0] / 10 > FIN[k] + 0.01) break; var n = N.length; N.push([p[1] / 1e5, p[2] / 1e5, recale(k, p[0] / 10), k]); V.push([]);
         var d = prec < 0 ? 9 : dist(N[n][0], N[n][1], N[prec][0], N[prec][1]);
         if (d < 0.7) lie(prec, n, d); else { if (prec >= 0) bouts.push(prec); bouts.push(n); }
         prec = n;
