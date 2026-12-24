@@ -247,7 +247,7 @@
     </section>
     <section>
       <h2>Régularité</h2>
-      <div class="f"><label>Retard ou avance à signaler</label><div class="yn" data-t="regul"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
+      <div class="f"><label>Retard de 15 min ou plus à signaler</label><div class="yn" data-t="regul"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
       <div class="hide" id="zRegul">
         <div class="ch f" data-c="signe" data-o="+,-" data-lab="Retard|Avance"></div>
         <div class="g2"><div class="f"><label>Minutes</label><input data-k="retardMin" type="number" inputmode="numeric"></div><div class="f"><label>Lieu</label><input data-k="retardLieu" ></div></div>
@@ -440,7 +440,7 @@ function autoB(b,t){
 /* ---------- Accès aux champs (b.xxx ou i.xxx = incident courant) ---------- */
 function inc(){ return B.incidents[cI]||null; }
 function get(k){ if(k.indexOf('i.')===0){var i=inc(); return i?i[k.slice(2)]:'';} return B[k]; }
-function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') shiftArr(); autoB(B,T); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
+function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') arrProvisoire(); autoB(B,T); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
 function sansPhotos(l){ return l.map(function(i){ var c={}; Object.keys(i).forEach(function(k){ if(k!=='photos') c[k]=i[k]; }); return c; }); }
 function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=(k==='incidents')?sansPhotos(B.incidents):B[k]}); if(J.prefill&&J.prefill.lx) o._lx=1;
   try{localStorage.setItem('bs:'+J.jour, JSON.stringify(o));}catch(e){} }
@@ -464,7 +464,7 @@ function maj(){
   document.querySelectorAll('[data-m^="i."]').forEach(function(g){ var l=get(g.dataset.m)||[];
     g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', l.indexOf(b.dataset.v)>=0); }); });
   var ps=decPS(), fs=decFS();
-  [['psReelle',ps],['fsReelle',fs],['depReelle',B.depPrevue!==B.depReelle],['arrReelle',B.arrPrevue!==B.arrReelle]].forEach(function(x){
+  [['psReelle',ps],['fsReelle',fs],['depReelle',enRetard(B.depPrevue,B.depReelle)],['arrReelle',enRetard(B.arrPrevue,B.arrReelle)]].forEach(function(x){
     document.querySelector('[data-k="'+x[0]+'"]').classList.toggle('ecart',!!(x[1] && B[x[0]])); });
   $('zSansPause').classList.toggle('hide',!!B.pause); $('zDet').classList.toggle('hide',B.motifCat!=='Circulation');
   $('zPS').classList.toggle('hide',!ps); $('zFS').classList.toggle('hide',!fs);
@@ -499,8 +499,8 @@ function majNum(){
 
 /* ---------- La ligne du jour ---------- */
 function majBande(){
-  var p=function(cl,h,prevu,lieu,nom,via){ var e=h&&prevu&&h!==prevu;
-    return '<div class="'+cl+(e?' ecart':'')+'" title="'+nom+'"><s>'+(e?esc(prevu):'')+'</s><b>'+esc(h||'--:--')+'</b><i></i>'+(via?'<em>'+esc(via)+'</em>':'')+'<small>'+nom+' '+esc(lieu||'')+'</small></div>'; };
+  var p=function(cl,h,prevu,lieu,nom,via){ var e=h&&prevu&&h!==prevu, j=e&&(!cl||enRetard(prevu,h));
+    return '<div class="'+cl+(j?' ecart':'')+'" title="'+nom+'"><s>'+(e?esc(prevu):'')+'</s><b>'+esc(h||'--:--')+'</b><i></i>'+(via?'<em>'+esc(via)+'</em>':'')+'<small>'+nom+' '+esc(lieu||'')+'</small></div>'; };
   $('ligne').innerHTML=p('',B.psReelle,B.psPrevue,B.lieuPS,'Prise')+p('dep',B.depReelle,B.depPrevue,B.lieuDep,'Départ',B.via)+p('arr',B.arrReelle,B.arrPrevue,B.lieuArr,'Arrivée')+p('',B.fsReelle,B.fsPrevue,B.lieuFS,'Fin');
 }
 
@@ -607,6 +607,7 @@ function manques(){
   if(decPS() && !(B.justifPS||'').trim()) a('justifPS','Justification de la prise de service','service',true);
   if(decFS() && !(B.justifFS||'').trim()) a('justifFS','Justification de la fin de service','service',true);
   if(!B.pause && !(B.justifPause||'').trim()) a('justifPause','Justification de l\'absence de pause','service',false);
+  if(B.depReelle && !B.arrReelle) a('arrReelle','Heure d\'arrivée réelle','train',false);
   if(B.regul && !(B.retardMotif||'').trim()) a('retardMotif',B.signe==='-'?'Explication de l\'avance':'Explication du retard','train',false);
   BF.forEach(function(r){ if(r.niv==='ko') l.push({k:'',t:r.titre+(r.valeur?' : '+r.valeur:''),p:'train',b:false,n:r.detail,bf:true}); });
   B.trajets.forEach(function(t,n){ [['de','Lieu de départ'],['a','Lieu d\'arrivée'],['hd','Heure de départ'],['ha','Heure d\'arrivée']].concat(t.mode==='Véhicule de service'?[['num','Numéro du véhicule de service']]:[]).forEach(function(x){ if(!String(t[x[0]]||'').trim()) a('trajet'+n+'.'+x[0],x[1]+', trajet '+(n+1),'trajets',false); }); });
@@ -786,21 +787,22 @@ $('btnInc').onclick=function(){
 function sdiff(a,b){ if(!a||!b) return 0; var x=a.split(':'),y=b.split(':');
   var d=(+y[0]*60+ +y[1])-(+x[0]*60+ +x[1]); if(d<-720) d+=1440; if(d>720) d-=1440; return d; }
 function addMin(h,m){ var x=h.split(':'); var t=((+x[0]*60+ +x[1]+m)%1440+1440)%1440; return ('0'+Math.floor(t/60)).slice(-2)+':'+('0'+t%60).slice(-2); }
-// Si je change le départ réel, l'arrivée réelle suit (même durée de parcours que prévu), sauf si je l'ai saisie moi-même.
-// L'arrivée de départ est celle de la commande ; je la décale seulement de l'écart que j'ai moi-même mis sur le départ réel.
-function shiftArr(){
-  if(T.arrReelle || !B.depReelle) return;
-  var pf=(J&&J.prefill)||{}, bd=pf.depReelle||pf.depPrevue, ba=pf.arrReelle||pf.arrPrevue;
-  if(!bd || !ba) return;
-  B.arrReelle=addMin(ba, sdiff(bd,B.depReelle));
+// Fret : le départ réel ne dit rien de l'arrivée. L'arrivée réelle reste celle de la commande tant qu'elle n'est pas notée (GPS) ou saisie ;
+// elle est vidée seulement si elle est devenue impossible (départ après l'arrivée annoncée).
+function arrProvisoire(){
+  if(T.arrReelle) return;
+  var pf=(J&&J.prefill)||{}, bd=pf.depReelle||pf.depPrevue, ba=pf.arrReelle||pf.arrPrevue; if(!ba) return;
+  B.arrReelle = B.depReelle && bd && sdiff(bd,ba)>0 && sdiff(B.depReelle,ba)<=0 ? '' : ba;
 }
-// Régularité : minutes = retard à l'arrivée, sinon retard au départ. Oui automatique à partir de 15 min à l'arrivée.
-// Lieu = départ si le départ est en retard.
+// Un retard compte à partir de 15 min, au départ ou à l'arrivée. En avance, à l'heure ou moins de 15 min : rien à justifier.
+var RETARD=15;
+function enRetard(prevu,reel){ return !!prevu && !!reel && sdiff(prevu,reel)>=RETARD; }
+// Minutes = retard à l'arrivée s'il compte, sinon retard au départ s'il compte. Lieu = départ si le départ est en retard.
 function recalcRegul(){
   var rd=sdiff(B.depPrevue,B.depReelle), ra=sdiff(B.arrPrevue,B.arrReelle);
-  var r=ra>0?ra:(rd>0?rd:0);
+  var r=ra>=RETARD?ra:rd>=RETARD?rd:ra>0?ra:rd>0?rd:0;
   if(!T.retardMin || B.retardMin==='') B.retardMin=r||'';
-  if(!T.regul) B.regul=(ra>=15);
+  if(!T.regul) B.regul=ra>=RETARD||rd>=RETARD;
   if(!T.retardLieu || !B.retardLieu) B.retardLieu=(rd>=5) ? B.lieuDep : '';
 }
 // Passage automatique à la case suivante quand je tape à la main (2, 3, 4, 4 chiffres).
@@ -820,7 +822,7 @@ function chargerJour(j){
   if(!B.manDep) B.manDep='0'; if(!B.manArr) B.manArr='0';
   try{ var ph=JSON.parse(localStorage.getItem('bsph:'+j.jour)||'[]'); B.incidents.forEach(function(x,n){ x.photos=ph[n]||[]; }); }catch(e){}
   PH_SIG='';
-  shiftArr(); recalcRegul();
+  arrProvisoire(); recalcRegul();
   cI=B.incidents.length-1;
   $('infoJour').textContent = j.nb+(j.nb>1?' commandes reçues':' commande reçue');
   renderTrj(); chips(); maj(); FTici=null; majLigne();
@@ -1085,7 +1087,7 @@ function suivreHoraire(p){
   var r=ETUDE.horaire(SU,p,GPS.lat,GPS.lon,t,FT.km); if(t-(suivreHoraire.t||0)>20000){ suivreHoraire.t=t; ecrireCache('bs_suivi',SU); } if(!r) return;
   var d=r.dep?'dep':'arr', k=d+'Reelle', prevu=B[d+'Prevue'], x=new Date(r[d]), h=('0'+x.getHours()).slice(-2)+':'+('0'+x.getMinutes()).slice(-2), e=prevu?sdiff(prevu,h):0;
   ecrireCache('bs_suivi',SU);
-  if(e<-60 || e>300 || (d==='dep' && e<-15)) return;            // trop loin de l'heure prévue : ce n'est pas ce train
+  if(e>300 || e<(d==='arr'&&SU.dep?-300:-60)) return;            // trop loin de l'heure prévue : ce n'est pas ce train (en fret, une grosse avance est normale)
   if(T[k] && B[k]!==SU[d+'H']) return; SU[d+'H']=h; ecrireCache('bs_suivi',SU); if(B[k]===h && T[k]) return;
   set(k,h); toast((d==='dep'?'Départ réel noté : ':'Arrivée réelle notée : ')+h);
 }
