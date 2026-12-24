@@ -5,7 +5,7 @@ var ETUDE = (function () {
   var SANS_R = 6;      // km : au-delà, un TIV dont la reprise n'est pas notée n'est plus compté
   // Éléments d'origine + mes changements
   function fusion(base, modifs) {
-    var vus = {}, l = (base.E || []).map(function (e) { vus[e.id] = 1; var m = modifs[e.id]; if (!m || m.orig) return e; return m.sup ? null : Object.assign({ change: 1 }, m); });
+    var vus = {}, l = (base.E || []).map(function (e) { vus[e.id] = 1; var m = modifs[e.id]; if (!m || m.orig) return e; if (m.sup) return null; var o = Object.assign({ change: 1 }, m); ['par', 'sauf', 'bout', 'avant'].forEach(function (c) { if (e[c]) o[c] = e[c]; }); return o; });
     Object.keys(modifs).forEach(function (id) { var m = modifs[id]; if (!vus[id] && !m.sup && !m.orig) l.push(Object.assign({ perso: 1 }, m)); });
     return l.filter(Boolean);
   }
@@ -40,9 +40,11 @@ var ETUDE = (function () {
     if (!t.length || n < 0) return null;
     fusion(base, modifs || {}).forEach(function (e, i) {
       if (e.par && !t.some(function (p) { return p[4] === String(e.par); })) return;      // seulement si le trajet passe par cette ligne
+      if (e.bout && ![f.G[0], f.G[f.G.length - 1]].some(function (g) { return g && simple(g.nom) === simple(e.bout); })) return;      // seulement si le trajet part de cette gare ou y arrive
       if (e.sauf && t.some(function (p) { return p[4] === String(e.sauf); })) return;      // jamais si le trajet y passe
       places(t, e.l, e.k, croit).forEach(function (p) {
         if (e.s && e.s !== p.sens) return;
+        if (e.avant && !t.some(function (q) { return q[4] === String(e.avant) && q[0] > p.km; })) return;      // seulement si le trajet rejoint cette ligne plus loin
         var o = Object.assign({}, e, { km: p.km, sens: p.sens, i: i });
         if (e.si) { var vs = f.G.filter(function (g) { return simple(g.nom).indexOf(simple(e.si[0])) === 0 && g.voie; }).map(function (g) { return voieDe(g.voie); }); if (vs.length ? !vs.some(function (v) { return e.si[1].indexOf(v) >= 0; }) : !e.si[2]) return; }
         if (e.t === 'tiv') {
