@@ -51,11 +51,9 @@ var REGLES = (function () {
     s.amp = fs - ps;
     s.tte = s.amp - s.pause - s.taxi;
     s.conduite = s.conduites.reduce(function (n, c) { return n + c[1] - c[0]; }, 0);
-    // Conduite la plus longue sans pause : le compteur ne repart à zéro qu'après une coupure d'au moins 20 min
-    var fil = 0, avantC = null; s.conduiteSuite = 0;
-    s.conduites.slice().sort(function (x, y) { return x[0] - y[0]; }).forEach(function (c) {
-      fil = (avantC !== null && c[0] - avantC < L.pause ? fil : 0) + c[1] - c[0]; avantC = c[1]; s.conduiteSuite = Math.max(s.conduiteSuite, fil);
-    });
+    var av = 0, ap = 0; s.conduites.forEach(function (c) { if (s.pauseDeb !== null && s.pause >= L.pause && c[0] >= s.pauseDeb) ap += c[1] - c[0]; else av += c[1] - c[0]; });
+    s.conduiteSuite = Math.max(av, ap);                                       // la plus longue sans pause
+    s.pauseCmd = pf.pause === undefined ? !!b.pause : !!pf.pause;             // c'est la pause de la commande qui donne droit à la conduite la plus longue
     var nuitP = s.pauseDeb === null ? 0 : dansPlage(s.pauseDeb, s.pauseDeb + s.pause, 1320, 1740);
     s.nuit = dansPlage(ps, fs, 1320, 1740) - nuitP >= L.nuit;                 // 2 h 30 entre 22 h et 5 h
     s.conduiteNuit = s.conduites.reduce(function (n, c) { return n + dansPlage(c[0], c[1], 30, 270); }, 0);   // entre 0 h 30 et 4 h 30
@@ -71,7 +69,7 @@ var REGLES = (function () {
     });
   }
 
-  function controler(liste, jour, L) {
+  function controler(liste, jour, L, hist) {
     var S = liste.filter(Boolean).sort(function (a, b) { return a.ps - b.ps; }), R = [];
     periodes(S, L);
     var k = -1; S.forEach(function (s, i) { if (s.jour === jour) k = i; }); if (k < 0) return R;
@@ -94,12 +92,13 @@ var REGLES = (function () {
     var maxT = L.tte, pq = '';
     if (s.nuit) { maxT = L.tteNuit; pq = 'Service de nuit. '; }
     if (s.conduiteNuit >= 120) { maxT = L.tteNuitConduite; pq = 'Au moins 2 h de conduite entre 0 h 30 et 4 h 30. '; }
-    add('tte', s.tte > maxT ? 'ko' : 'ok', 'Temps de travail', dur(s.tte), dur(maxT), pq + (s.tte > maxT ? dep(s.tte, maxT) : ''));
+    add('tte', s.tte > maxT ? 'ko' : 'ok', 'Temps de travail', dur(s.tte), dur(maxT), pq + (s.tte > maxT ? dep(s.tte, maxT) + ' ' : '') +
+      (s.tte > L.rcTte ? 'RC gagné : ' + dur(s.tte - L.rcTte) + '.' : s.tte < L.ttePaye ? 'Payé ' + dur(L.ttePaye) + ' au minimum.' : ''));
 
     // Conduite
     if (s.conduite) {
-      add('cond', s.conduite > L.conduite ? 'ko' : 'ok', 'Temps de conduite', dur(s.conduite), dur(L.conduite), s.conduite > L.conduite ? dep(s.conduite, L.conduite) : '');
-      add('suite', s.conduiteSuite > L.conduiteSuite ? 'warn' : 'ok', 'Conduite sans pause', dur(s.conduiteSuite), dur(L.conduiteSuite), s.conduiteSuite > L.conduiteSuite ? dep(s.conduiteSuite, L.conduiteSuite) + ' Si tu as eu une pause, note-la dans le bulletin.' : '');
+      var maxC = s.pauseCmd ? L.conduite : L.conduiteSuite, quoi = s.pauseCmd ? 'Avec une pause dans la commande.' : 'Pas de pause dans la commande.';
+      add('cond', s.conduite > maxC ? 'ko' : 'ok', 'Temps de conduite', dur(s.conduite), dur(maxC), quoi + (s.conduite > maxC ? ' ' + dep(s.conduite, maxC) : s.conduiteSuite > L.conduiteSuite ? ' Dont ' + dur(s.conduiteSuite) + ' sans pause : le tableau dit ' + dur(L.conduiteSuite) + ' consécutives.' : ''));
       if (s.nuit && s.conduite >= L.conduiteNuitVS && s.vsApres > L.vsApresNuit) add('vs', 'ko', 'Véhicule de service après conduite de nuit', dur(s.vsApres), dur(L.vsApresNuit), dep(s.vsApres, L.vsApresNuit));
     }
 
@@ -114,8 +113,8 @@ var REGLES = (function () {
     var repos = function (p, n, id, titre) {
       var g = n.ps - p.fs; if (g < 0 || n.gpt !== p.gpt) return;
       var maison = p.lieuFS === L.residence, nuit = p.nuit || n.nuit;
-      var min = maison ? L.rjr : L.rhr, plancher = maison ? (nuit ? L.rjrMinNuit : L.rjrMin) : L.rhrMin, nom = titre + (maison ? ' (RJR)' : ' (RHR)');
-      if (g >= min) { add(id, 'ok', nom, dur(g), dur(min)); return; }
+      var min = maison ? L.rjr : L.rhr, plancher = maison ? (nuit ? L.rjrMinNuit : L.rjrMin) : L.rhrMin, nom = titre + (maison ? ' (RJR)' : ' (RHR)'), rc = !maison && g < L.rcRhr ? 'RC gagné : ' + dur(L.rcRhr - g) + '.' : '';
+      if (g >= min) { add(id, 'ok', nom, dur(g), dur(min), rc); return; }
       if (g < plancher) { add(id, 'ko', nom, dur(g), dur(min), 'Il manque ' + dur(min - g) + '. Même en réduction, le minimum est ' + dur(plancher) + '.'); return; }
       var deja = null;
       for (var i = 1; i < S.length; i++) {
@@ -125,7 +124,7 @@ var REGLES = (function () {
         if (b.ps - a.fs < min) deja = b;
       }
       add(id, deja ? 'ko' : 'warn', nom, dur(g), dur(min), 'Réduction permise jusqu\'à ' + dur(plancher) + ', une seule fois ' + (maison ? 'par période de travail' : 'toutes les 3 périodes') +
-        (deja ? ' : déjà utilisée avant le ' + deja.jour.slice(0, 5) + '.' : '.'));
+        (deja ? ' : déjà utilisée avant le ' + deja.jour.slice(0, 5) + '.' : '.') + (rc ? ' ' + rc : ''));
     };
     if (k > 0) repos(S[k - 1], s, 'avant', 'Repos avant');
     if (k < S.length - 1) repos(s, S[k + 1], 'apres', 'Repos après');
@@ -135,6 +134,13 @@ var REGLES = (function () {
       var p = S[k - 1], libres = joursEntre(p.fs, s.ps) - 1, d1 = libres > 1 ? 1380 : 1320, d2 = libres > 1 ? 180 : 300;
       if (libres <= 3) add('rp', heureDe(p.fs) > d1 || heureDe(s.ps) < d2 ? 'warn' : 'ok', 'Repos périodique avant', dur(s.ps - p.fs), '', heureDe(p.fs) > d1 || heureDe(s.ps) < d2
         ? 'À vérifier : fin de service avant ' + d1 / 60 + ' h et reprise après ' + d2 / 60 + ' h.' : '');
+    }
+
+    var jours = function (g) { var l = S.filter(function (x) { return x.gpt === g; }); return joursEntre(l[0].ps, l[l.length - 1].ps) + 1; };
+    if (k > 0 && S[k - 1].gpt !== s.gpt) {
+      if (libres === 1 && jours(S[k - 1].gpt) >= L.gptJours) add('rpd', 'ko', 'Repos périodique double', '1 jour', '2 jours', 'Après une période de ' + L.gptJours + ' jours, le repos périodique double est obligatoire.');
+      for (var q = k, rs = 0; q > 0; q--) if (S[q - 1].gpt !== S[q].gpt) { if (joursEntre(S[q - 1].fs, S[q].ps) !== 2) break; rs++; }
+      if (rs > L.rpSimples) add('rps', 'ko', 'Repos périodiques simples de suite', String(rs), String(L.rpSimples), 'Le repos périodique devait être double.');
     }
 
     // Absence de la résidence : de la PS à Perpignan jusqu'à la FS à Perpignan
@@ -158,7 +164,13 @@ var REGLES = (function () {
     if (gpt > L.tteSemaine) add('gptT', 'ko', 'Travail sur la période', dur(gpt), dur(L.tteSemaine), dep(gpt, L.tteSemaine));
     var nj = joursEntre(G[0].ps, G[G.length - 1].ps) + 1;
     add('gpt', nj > L.gptJours || G.length > L.gptJS ? 'warn' : 'ok', 'Période de travail', nj + ' jour' + (nj > 1 ? 's' : '') + ', ' + G.length + ' service' + (G.length > 1 ? 's' : ''), L.gptJours + ' jours',
-      nj > L.gptJours || G.length > L.gptJS ? 'À vérifier : 6 jours et 6 services au plus entre deux repos périodiques.' : '');
+      nj > L.gptJours || G.length > L.gptJS ? 'À vérifier : 6 jours et 6 services au plus entre deux repos périodiques.' : nj === L.gptJours ? 'Repos périodique double obligatoire ensuite.' : '');
+    // Moyenne sur 4 semaines glissantes, avec les journées gardées par l'appli
+    if (hist && L.tteMoyenne) {
+      var tot = 0, vieux = null, fin = minuit(s.ps);
+      Object.keys(hist).forEach(function (x) { var t = hist[x].ps, n = joursEntre(t, fin); if (n < 0) return; if (n < 28) tot += hist[x].tte; if (vieux === null || n > vieux) vieux = n; });
+      if (vieux >= 27 || tot > 4 * L.tteMoyenne) add('moy', tot > 4 * L.tteMoyenne ? 'ko' : 'ok', 'Moyenne sur 4 semaines', dur(tot / 4), dur(L.tteMoyenne), tot > 4 * L.tteMoyenne ? dep(tot / 4, L.tteMoyenne) : '');
+    }
     return R;
   }
   return { service: service, controler: controler, duree: dur };
