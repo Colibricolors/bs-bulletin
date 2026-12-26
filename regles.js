@@ -48,6 +48,8 @@ var REGLES = (function () {
       if (/Taxi|Train voyageur|Train DB/.test(t.mode)) s.taxi += d * (100 - (+t.pct || L.taxiPct)) / 100;
       if (t.mode === 'Véhicule de service' && finC !== null && x >= finC) s.vsApres += d;
     });
+    var ecart = function (x, y) { x = hm(x); y = hm(y); if (x === null || y === null) return 0; var d = mod(y - x); return Math.min(d, 1440 - d); };
+    s.decPS = ecart(pf.psPrevue, pf.psReelle); s.decFS = ecart(pf.fsPrevue, pf.fsReelle);   // décalages annoncés par la commande, pas les retards du jour
     s.amp = fs - ps;
     s.tte = s.amp - s.pause - s.taxi;
     s.conduite = s.conduites.reduce(function (n, c) { return n + c[1] - c[0]; }, 0);
@@ -55,7 +57,8 @@ var REGLES = (function () {
     s.conduiteSuite = Math.max(av, ap);                                       // la plus longue sans pause
     s.pauseCmd = pf.pause === undefined ? !!b.pause : !!pf.pause;             // c'est la pause de la commande qui donne droit à la conduite la plus longue
     var nuitP = s.pauseDeb === null ? 0 : dansPlage(s.pauseDeb, s.pauseDeb + s.pause, 1320, 1740);
-    s.nuit = dansPlage(ps, fs, 1320, 1740) - nuitP >= L.nuit;                 // 2 h 30 entre 22 h et 5 h
+    s.minNuit = dansPlage(ps, fs, 1320, 1740) - nuitP;
+    s.nuit = s.minNuit >= L.nuit;                 // 2 h 30 entre 22 h et 5 h
     s.conduiteNuit = s.conduites.reduce(function (n, c) { return n + dansPlage(c[0], c[1], 30, 270); }, 0);   // entre 0 h 30 et 4 h 30
     return s;
   }
@@ -173,7 +176,23 @@ var REGLES = (function () {
     }
     return R;
   }
-  return { service: service, controler: controler, duree: dur };
+  // Primes de la journée : { titre, detail, eur } ; eur vide = majoration en pourcentage
+  function primes(liste, jour, L) {
+    var S = liste.filter(Boolean).sort(function (a, b) { return a.ps - b.ps; }), P = L.primes, R = [], k = -1;
+    S.forEach(function (s, i) { if (s.jour === jour) k = i; }); if (k < 0 || !P) return R;
+    var s = S[k], p = S[k - 1], d = Math.max(s.decPS, s.decFS), v;
+    if (d) {
+      v = P.decalage.filter(function (x) { return d <= x[0]; })[0];
+      if (v) R.push({ titre: 'Décalage', detail: [s.decPS ? 'PS de ' + dur(s.decPS) : '', s.decFS ? 'FS de ' + dur(s.decFS) : ''].filter(Boolean).join(', '), eur: v[1] });
+    }
+    if (p && p.lieuFS !== L.residence && s.lieuPS !== L.residence && s.ps - p.fs < 2880) {
+      v = P.rhr.filter(function (x) { return s.ps - p.fs >= x[0]; }).pop();
+      if (v) R.push({ titre: 'RHR', detail: dur(s.ps - p.fs), eur: v[1] });
+    } else if (p && p.lieuFS === L.residence && s.lieuPS && s.lieuPS !== L.residence) R.push({ titre: 'PS délocalisée', detail: s.lieuPS, eur: P.deloc });
+    if (s.minNuit > 0) R.push({ titre: 'Heures de nuit', detail: dur(s.minNuit), pct: P.nuitPct });
+    return R;
+  }
+  return { service: service, controler: controler, primes: primes, duree: dur };
 })();
 
 // Cohérence entre la commande (pf), le bulletin de freinage et le relevé (f), et ce qui est saisi (b).
