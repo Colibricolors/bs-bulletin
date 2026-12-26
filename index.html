@@ -83,7 +83,8 @@
   .trj:first-child{border-top:0;padding-top:0}
   .trj .row{margin-top:10px}
 
-  .regle{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0 11px 14px;border-top:1px solid var(--trait);position:relative}
+  .prime{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;font-size:15px}.prime small{color:var(--gris);font-size:14px;margin-left:4px}.prime b{white-space:nowrap;font-variant-numeric:tabular-nums}.prime.tot{border-top:1px solid var(--trait);font-weight:700}
+.regle{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0 11px 14px;border-top:1px solid var(--trait);position:relative}
   .regle:first-of-type{border-top:0}
   .regle:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:4px;border-radius:2px;background:var(--vert)}
   .regle.ko:before{background:var(--rouge)}.regle.warn:before{background:var(--ambre)}.regle.info:before{background:var(--trait)}
@@ -324,6 +325,7 @@
       <div id="fiIA" class="hide"><button class="mini sec" id="fiAsk">Demander à l'IA</button><div id="fiRep"></div></div>
       <div id="fiRes"></div></section>
     <div id="secTps"><section><h2>Temps de travail et repos</h2><div id="regles"></div></section>
+<section id="secPrimes" class="hide"><h2>Primes</h2><div id="primes"></div></section>
     <section><h2>À savoir</h2><p class="note" style="margin-top:0">Calculé avec tes heures réelles et les commandes reçues ces 12 derniers jours. Une journée sans commande (dispo, congé) n'est pas comptée. Tableau des règles applicables au 09/12/2018 : en cas de doute, l'accord d'entreprise fait foi.</p></section></div>
   </div>
 
@@ -525,6 +527,11 @@ function preciserLieux(s,p){ var f=function(o,k,x){ if(o && x && o[k] && genreLi
 function lireB(j){ var b=defauts(), t={}; Object.keys(j.prefill).forEach(function(k){ b[k]=JSON.parse(JSON.stringify(j.prefill[k])); });
   try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s && j.prefill.lx && !s._lx) preciserLieux(s,j.prefill);
     if(s) Object.keys(s).forEach(function(k){ if(k==='_lx' || s[k]==='' && BFK.indexOf(k)>=0) return; b[k]=s[k]; t[k]=1; }); }catch(e){} return {b:b,t:t}; }
+function rendrePrimes(l){
+  var n=l.filter(function(p){ return p.eur; }), t=n.reduce(function(s,p){ return s+p.eur; },0);
+  $('secPrimes').classList.toggle('hide',!l.length);
+  $('primes').innerHTML=l.map(function(p){ return '<div class="prime"><span>'+esc(p.titre)+' <small>'+esc(p.detail)+'</small></span><b>'+(p.eur?p.eur+' €':'+ '+p.pct+' %')+'</b></div>'; }).join('')+(n.length>1?'<div class="prime tot"><span>Total</span><b>'+t+' €</b></div>':'');
+}
 function ligneRegle(r){ return '<div class="regle '+r.niv+'"><b>'+esc(r.titre)+'</b><span><b>'+esc(r.valeur)+'</b>'+(r.max?(r.valeur?' / ':'max ')+esc(r.max):'')+'</span>'+(r.detail?'<p>'+esc(r.detail)+'</p>':'')+(r.fix?'<button class="mini sec" data-fix="'+esc(r.id)+'">'+(typeof r.fix.v==='boolean'?'Mettre '+(r.fix.v?'Oui':'Non'):'Mettre '+esc(r.fix.v))+'</button>':'')+'</div>'; }
 // Correction proposée : appliquée seulement quand j'appuie.
 document.addEventListener('click',function(e){ var id=e.target.dataset&&e.target.dataset.fix; if(!id) return; var r=BF.filter(function(x){ return x.id===id; })[0]; if($('dlg').open) $('dlg').close(); if(r && r.fix){ set(r.fix.k,r.fix.v); toast('Corrigé'); } });
@@ -591,8 +598,9 @@ function garderTTE(sv){
 }
 function majRegles(){
   majBF(); majKVB(); majDoc();
-  var L=SUG.limites; REG=[];
-  if(J && L){ try{ var sv=JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }); REG=REGLES.controler(sv, J.jour, L, garderTTE(sv)); }catch(e){ console.error(e); } }
+  var L=SUG.limites, PR=[]; REG=[];
+  if(J && L){ try{ var sv=JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }); REG=REGLES.controler(sv, J.jour, L, garderTTE(sv)); PR=REGLES.primes(sv, J.jour, L); }catch(e){ console.error(e); } }
+  rendrePrimes(PR);
   var rang={ko:0,warn:1,info:2,ok:3}, l=REG.slice().sort(function(a,b){ return rang[a.niv]-rang[b.niv]; });
   $('regles').innerHTML = l.length ? l.map(ligneRegle).join('') : '<p class="note" style="margin-top:0">Il manque les heures de prise et de fin de service'+(L?'':', ou la mise à jour du serveur')+'.</p>';
   var nr=l.filter(function(r){return r.niv==='ko'||r.niv==='warn'}), tous=BF.concat(l), ko=tous.filter(function(r){return r.niv==='ko'}), wa=tous.filter(function(r){return r.niv==='warn'}), al=ko.concat(wa), a=$('alerte');
