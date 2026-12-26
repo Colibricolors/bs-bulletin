@@ -36,6 +36,11 @@ var REGLES = (function () {
       y = x + mod(y - hm(l.hd)); if (y > x) s.conduites.push([x, y]);
     });
     if (b.pause && hm(b.pauseDeb) !== null && hm(b.pauseFin) !== null) { s.pauseDeb = at(b.pauseDeb); s.pause = mod(hm(b.pauseFin) - hm(b.pauseDeb)); }
+    // Une pause prise pendant le trajet coupe la conduite en deux
+    if (s.pauseDeb !== null && s.pause) s.conduites = s.conduites.reduce(function (l, c) {
+      var p1 = s.pauseDeb, p2 = p1 + s.pause; if (p2 <= c[0] || p1 >= c[1]) return l.concat([c]);
+      return l.concat([[c[0], p1], [p2, c[1]]].filter(function (x) { return x[1] > x[0]; }));
+    }, []);
     var finC = s.conduites.length ? s.conduites[s.conduites.length - 1][1] : null;
     (b.trajets || []).forEach(function (t) {
       var x = at(t.hd), y = hm(t.ha); if (x === null || y === null) return;
@@ -46,7 +51,11 @@ var REGLES = (function () {
     s.amp = fs - ps;
     s.tte = s.amp - s.pause - s.taxi;
     s.conduite = s.conduites.reduce(function (n, c) { return n + c[1] - c[0]; }, 0);
-    s.conduiteSuite = s.conduites.reduce(function (n, c) { return Math.max(n, c[1] - c[0]); }, 0);
+    // Conduite la plus longue sans pause : le compteur ne repart à zéro qu'après une coupure d'au moins 20 min
+    var fil = 0, avantC = null; s.conduiteSuite = 0;
+    s.conduites.slice().sort(function (x, y) { return x[0] - y[0]; }).forEach(function (c) {
+      fil = (avantC !== null && c[0] - avantC < L.pause ? fil : 0) + c[1] - c[0]; avantC = c[1]; s.conduiteSuite = Math.max(s.conduiteSuite, fil);
+    });
     var nuitP = s.pauseDeb === null ? 0 : dansPlage(s.pauseDeb, s.pauseDeb + s.pause, 1320, 1740);
     s.nuit = dansPlage(ps, fs, 1320, 1740) - nuitP >= L.nuit;                 // 2 h 30 entre 22 h et 5 h
     s.conduiteNuit = s.conduites.reduce(function (n, c) { return n + dansPlage(c[0], c[1], 30, 270); }, 0);   // entre 0 h 30 et 4 h 30
@@ -90,7 +99,7 @@ var REGLES = (function () {
     // Conduite
     if (s.conduite) {
       add('cond', s.conduite > L.conduite ? 'ko' : 'ok', 'Temps de conduite', dur(s.conduite), dur(L.conduite), s.conduite > L.conduite ? dep(s.conduite, L.conduite) : '');
-      if (s.conduiteSuite > L.conduiteSuite) add('suite', 'warn', 'Conduite sans arrêt', dur(s.conduiteSuite), dur(L.conduiteSuite), 'À vérifier : les arrêts en route ne sont pas connus de l\'appli.');
+      add('suite', s.conduiteSuite > L.conduiteSuite ? 'warn' : 'ok', 'Conduite sans pause', dur(s.conduiteSuite), dur(L.conduiteSuite), s.conduiteSuite > L.conduiteSuite ? dep(s.conduiteSuite, L.conduiteSuite) + ' Si tu as eu une pause, note-la dans le bulletin.' : '');
       if (s.nuit && s.conduite >= L.conduiteNuitVS && s.vsApres > L.vsApresNuit) add('vs', 'ko', 'Véhicule de service après conduite de nuit', dur(s.vsApres), dur(L.vsApresNuit), dep(s.vsApres, L.vsApresNuit));
     }
 
