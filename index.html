@@ -582,10 +582,17 @@ $('docPhoto').onclick=function(){ $('docCam').click(); }; $('docFich').onclick=f
 $('docCam').onchange=$('docIn').onchange=function(){ var f=[].slice.call(this.files||[]); this.value=''; ajouterFichiers(f); };
 $('docLire').onclick=function(){ lireDoc(PAGES.slice()); };
 $('docSup').onclick=function(){ if(!J||DOC_OCC) return; try{ localStorage.removeItem('bsbf:'+J.jour); }catch(e){} if(J.pf0){ J.prefill=J.pf0; J.bf=J.bf0; delete J.pf0; delete J.bf0; } chargerJour(J); toast('Document retiré'); };
+// Temps de travail de chaque journée, gardé 60 jours : la commande disparaît au bout de 12 jours, la moyenne se fait sur 4 semaines.
+function garderTTE(sv){
+  var h=lireCache('bs_tte')||{}, a=JSON.stringify(h), l=Date.now()/60000;
+  sv.forEach(function(s){ if(s) h[s.jour]={ps:s.ps,tte:Math.round(s.tte)}; });
+  Object.keys(h).forEach(function(k){ if(l-h[k].ps>86400) delete h[k]; });
+  if(JSON.stringify(h)!==a) ecrireCache('bs_tte',h); return h;
+}
 function majRegles(){
   majBF(); majKVB(); majDoc();
   var L=SUG.limites; REG=[];
-  if(J && L){ try{ REG=REGLES.controler(JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }), J.jour, L); }catch(e){ console.error(e); } }
+  if(J && L){ try{ var sv=JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }); REG=REGLES.controler(sv, J.jour, L, garderTTE(sv)); }catch(e){ console.error(e); } }
   var rang={ko:0,warn:1,info:2,ok:3}, l=REG.slice().sort(function(a,b){ return rang[a.niv]-rang[b.niv]; });
   $('regles').innerHTML = l.length ? l.map(ligneRegle).join('') : '<p class="note" style="margin-top:0">Il manque les heures de prise et de fin de service'+(L?'':', ou la mise à jour du serveur')+'.</p>';
   var nr=l.filter(function(r){return r.niv==='ko'||r.niv==='warn'}), tous=BF.concat(l), ko=tous.filter(function(r){return r.niv==='ko'}), wa=tous.filter(function(r){return r.niv==='warn'}), al=ko.concat(wa), a=$('alerte');
