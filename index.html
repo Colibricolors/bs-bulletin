@@ -162,7 +162,7 @@
   .et>i,.vl>i{align-self:stretch;position:relative}.et>i:before,.vl>i:before{content:"";position:absolute;left:8px;top:0;bottom:0;width:4px;background:var(--rail)}
   .et .pan{justify-self:center}.et b{font-size:15px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}.et .pan b{font-size:13px;font-weight:800}.et>span:last-child{padding:5px 0}
   .et.recap{padding-top:10px;padding-bottom:10px;align-items:start}.et.recap b{font-size:18px}.et.recap .etp{display:block;position:relative;padding:5px 0 5px 28px;font-size:16px;line-height:1.35}.et.recap .etp u{position:absolute;left:0;color:var(--gris);font-weight:700;text-decoration:none}
-  .et small{display:block;font-size:13px;line-height:1.3;color:var(--gris)}.et em{display:block;font-style:normal;font-weight:700;color:var(--ambre)}.et.danger b{color:var(--rouge)}.et.mien small:after{content:" (modifié par toi)"}
+  .et small{display:block;font-size:13px;line-height:1.3;color:var(--gris)}.et em{display:block;font-style:normal;font-weight:700;color:var(--ambre)}.et.danger b{color:var(--rouge)}
   .vl{grid-template-columns:20px minmax(0,1fr);min-height:34px}.vl span{font-size:14px;background:var(--fv);color:var(--vert);padding:4px 10px;border-radius:4px;justify-self:start}
   #ftListe>:first-child>i:before{top:50%}#ftListe>:last-child>i:before{bottom:50%}
   .et.passe,.et.passe small,.et.passe b,.et.passe em{color:var(--gris)}.passe>i:before{background:var(--trait)}.passe .pan,.vl.passe span{opacity:.5}
@@ -1143,14 +1143,14 @@ function rangHTML(x,k){
     var ar=arretPrevu(g,i); if(ar) return '<div class="gr stop arret"><time>'+(g.arr!==g.dep?'<s>'+esc(g.arr)+'</s>':'')+esc(g.dep)+'</time><i></i><div><strong>'+esc(g.nom)+'</strong><br><span class="arb">'+ar+'</span>'+(pt.length?'<small>'+pt.join(', ')+'</small>':'')+'</div><span>'+(g.km===undefined?'':(g.approx?'≈ ':'')+Math.round(g.km)+' km')+'</span></div>';
     return '<div class="gr'+(stop||i===0||i===FT.G.length-1?' stop':'')+'"><time>'+(g.arr&&g.dep&&g.arr!==g.dep?'<s>'+esc(g.arr)+'</s>':'')+esc(h)+'</time><i></i><div><strong>'+esc(g.nom)+'</strong>'+(pt.length?'<small>'+pt.join(', ')+'</small>':'')+'</div><span>'+(g.km===undefined?'':(g.approx?'≈ ':'')+Math.round(g.km)+' km')+'</span></div>'; }
   var e=x.e, cl=e.t==='note'?'rappel':e.t, pk=horsPK(x.r?e.r[0]:e.l)?'':e.np&&x.r?'':'PK '+pkEl(x.z?e.z[1]:x.r?e.r[1]:e.k), ic='', t='', d='';
-  if(e.t==='recap') return '<button type="button" class="et recap'+(e.change?' mien':'')+'" data-et="'+k+'"><i></i><span class="pan">✓</span><span><b>'+esc(e.x)+'</b>'+String(e.d||'').split('\n').filter(Boolean).map(function(t,n){ return '<span class="etp"><u>'+(n+1)+'</u>'+esc(t)+'</span>'; }).join('')+'</span></button>';
+  if(e.t==='recap') return '<button type="button" class="et recap" data-et="'+k+'"><i></i><span class="pan">✓</span><span><b>'+esc(e.x)+'</b>'+String(e.d||'').split('\n').filter(Boolean).map(function(t,n){ return '<span class="etp"><u>'+(n+1)+'</u>'+esc(t)+'</span>'; }).join('')+'</span></button>';
   if(x.z){ ic='<span class="pan z">Z</span>'; t='Zone '+e.v; d=pk; }
   else if(x.r){ ic='<span class="pan r">R</span>'; t='Reprise après le '+e.v; d=pk; }
   else if(e.ate&&e.t==='tiv'){ ic=panneau(e.v,'z'); t=nomET(e); d=(e.r[1]===e.k?pk:pk+' à '+pkEl(e.r[1]))+lieuAte(e); }
   else if(e.t==='tiv'){ ic=panneau(e.v,e.f||'l'); t=nomET(e); d=(e.np?[]:[pk]).concat(e.x?[esc(e.x)]:[]).join('. ');
     if(e.aRemplir) d+='<em>Reprise à noter'+(e.rt?' : '+esc(e.rt):'')+'</em>'; }
   else { ic='<span class="pan '+cl+(e.ok||e.eq||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.eq||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkEl(e.k)+' à '+pkEl(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
-  return '<button type="button" class="et '+cl+(e.change||e.perso?' mien':'')+'" data-et="'+k+'"><i></i>'+ic+'<span>'+(t?'<b>'+t+'</b>':dirET(e))+'<small>'+d+'</small></span></button>';
+  return '<button type="button" class="et '+cl+'" data-et="'+k+'"><i></i>'+ic+'<span>'+(t?'<b>'+t+'</b>':dirET(e))+'<small>'+d+'</small></span></button>';
 }
 // Mémos de départ et d'arrivée : dans une fenêtre, pas dans la liste
 function memosET(){ return ETO?ETO.R.filter(function(e){ return e.t==='recap'; }):[]; }
@@ -1525,7 +1525,7 @@ function afficherJours(l, garder){
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
-var DEMARRAGE_EN_COURS=false, VERSION='bs-v47', NOUVEAU='Mises à jour plus simples : un seul bouton';
+var DEMARRAGE_EN_COURS=false, VERSION='bs-v48', NOUVEAU='Mises à jour en un bouton, mention « modifié par toi » enlevée';
 function lectureMails(o){ $('info').classList.toggle('charge',o); $('actu').disabled=o; var i=$('infoJour'), t='Lecture de tes mails…'; if(o) i.textContent=t; else if(i.textContent===t) i.textContent=''; }
 function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
