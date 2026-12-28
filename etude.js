@@ -109,16 +109,18 @@ var ETUDE = (function () {
   }
   function zoneA(o, km) { var r = null; o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
   // Heures réelles d'après les positions. S : mémoire du trajet ; renvoie {dep} ou {arr} (instant) quand l'heure est sûre.
-  // Départ : dernier instant à l'arrêt près de l'origine avant d'avoir roulé 1 km. Arrivée : début du dernier arrêt près de la fin.
+  // Départ : noté dès 150 m parcourus sur l'itinéraire (deux positions de suite), à l'heure du dernier instant à l'arrêt. S'il s'arrête encore dans le
+  // premier kilomètre (manœuvre), ou s'il était parti bien avant l'heure (S.prevu, instant), le départ suivant le remplace. Arrivée : début du dernier arrêt près de la fin.
   function horaire(S, p, lat, lon, t, fin) {
     var d = function (a) { var x = (a.lon - lon) * Math.cos(lat * Math.PI / 180) * 111.32, y = (a.lat - lat) * 110.95; return Math.sqrt(x * x + y * y); }, r = null, trou = S.f && t - S.f > 120000; S.f = t;
     if (trou && !(S.a && d(S.a) < 0.06)) { S.a = null; S.o = null; }     // appli fermée pendant que le train roulait : on ne devine pas
     if (S.a && d(S.a) < 0.06) S.a.t1 = t; else S.a = { lat: lat, lon: lon, t0: t, t1: t, sur: !trou && !!S.a };
     var arret = S.a.t1 - S.a.t0 >= 60000;
-    if (p.ecart < 0.6 && p.km > 5 && fin - p.km > 5) S.roule = 1;
-    if (!S.dep) {
-      if (arret && p.km < 2.5 && p.ecart < 0.6) S.o = { t: S.a.t1, km: p.km };
-      else if (S.o && p.km - S.o.km > 1 && p.ecart < 0.6) { S.dep = S.o.t; S.roule = 1; r = { dep: S.dep }; }
+    if (p.ecart < 0.6 && p.km > 5 && fin - p.km > 5) S.roule = S.loin = 1;
+    if (!S.loin) {
+      if (arret && p.km < 2.5 && p.ecart < 0.6) { if (!S.dep || S.o && p.km - S.o.km < 1 || S.prevu && S.dep < S.prevu - 1200000) { S.o = { t: S.a.t1, km: p.km }; S.n = 0; S.neuf = 1; } }
+      else if (S.neuf && S.o && p.km - S.o.km > 0.15 && p.ecart < 0.6) { if (++S.n > 1 || p.km - S.o.km > 1) { S.neuf = 0; S.dep = S.o.t; S.roule = 1; r = { dep: S.dep }; } }
+      else S.n = 0;
     }
     if (S.roule && arret && S.a.sur && fin - p.km < 2.5 && p.ecart < 1.2 && S.a.t0 !== S.arr && (!S.arr || S.a.t0 - S.arr < 1800000)) { S.arr = S.a.t0; r = { arr: S.arr }; }
     return r;
