@@ -1118,7 +1118,7 @@ function garesET(){ var prem=function(t){ return ETUDE.simple(t).split(' ')[0]; 
   ETO.R.forEach(function(e){ if(e.t!=='gare') return; FT.G.forEach(function(g){ if(g.km!==undefined && Math.abs(g.km-e.km)<1.2 && prem(g.nom)===prem(e.x)){ g.km=e.km; g.pk=e.k; delete g.approx; } }); }); }
 // Liste : gares de la marche et éléments de l'étude, dans l'ordre du trajet
 function rangsET(){
-  var L=[], det=ETO?ETO.R.filter(function(e){ return e.t!=='recap' && !e.inutile && (ETDET || (e.t!=='pn' && e.t!=='ipcs' && e.t!=='pre')); }):[], km=0, prem=function(t){ return ETUDE.simple(t).split(' ')[0]; };
+  var L=[], det=ETO?ETO.R.filter(function(e){ return e.t!=='recap' && (!e.inutile || e.sonne) && (ETDET || (e.t!=='pn' && e.t!=='ipcs' && e.t!=='pre')); }):[], km=0, prem=function(t){ return ETUDE.simple(t).split(' ')[0]; };
   FT.G.forEach(function(g,i){ if(g.km!==undefined) km=g.km; L.push({km:km,o:0,g:g,i:i}); });
   det.forEach(function(e){
     if(e.t==='gare'){ var r=L.filter(function(x){ return x.g && x.g.km!==undefined && Math.abs(x.km-e.km)<1.2 && prem(x.g.nom)===prem(e.x); })[0]; if(r){ r.e=e; r.km=e.km; return; } }
@@ -1149,7 +1149,7 @@ function rangHTML(x,k){
   if(x.z){ ic='<span class="pan z">Z</span>'; t='Zone '+e.v; d=pk; }
   else if(x.r){ ic='<span class="pan r">R</span>'; t='Reprise après le '+e.v; d=pk; }
   else if(e.ate&&e.t==='tiv'){ ic=panneau(e.v,'z'); t=nomET(e); d=(e.r[1]===e.k?pk:pk+' à '+pkEl(e.r[1]))+lieuAte(e); }
-  else if(e.t==='tiv'){ ic=panneau(e.v,e.f||'l'); t=nomET(e); d=(e.np?[]:[pk]).concat(e.x?[esc(e.x)]:[]).join('. ');
+  else if(e.t==='tiv'){ ic=panneau(e.v,e.f||'l'); t=nomET(e); d=(e.np?[]:[pk]).concat(e.x?[esc(e.x)]:[],e.sonne?['Sonne en cabine']:[]).join('. ');
     if(e.aRemplir) d+='<em>Reprise à noter'+(e.rt?' : '+esc(e.rt):'')+'</em>'; }
   else { ic='<span class="pan '+cl+(e.ok||e.eq||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.eq||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkEl(e.k)+' à '+pkEl(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
   return '<button type="button" class="et '+cl+'" data-et="'+k+'"><i></i>'+ic+'<span>'+(t?'<b>'+t+'</b>':dirET(e))+'<small>'+d+'</small></span></button>';
@@ -1195,6 +1195,7 @@ function bandeauET(p){
     c=s.queue?'Queue dégagée dans '+m(s.queue)+', puis '+ap+'<small>'+(longSaisie()?'Comptée comme au KVB : ':'Longueur pas saisie : ')+Math.round(longTrain()*1000)+' m</small>':s.reprise!==null&&s.reprise!==undefined?'Reprise dans '+m(s.reprise):s.noterR?'Reprise à noter'+(s.tiv.rt?' : '+esc(s.tiv.rt):''):s.tiv&&s.tiv.x?esc(s.tiv.x):''; }
   h='<div class="vit'+(bas?' bas':'')+'">'+(bas&&s.tiv&&s.tiv.f!=='z'?'<span class="gp '+(s.tiv.f==='c'?'c':'l')+'"><b>'+s.v+'</b></span>':'<span class="rond">'+s.v+'</span>')+'<span class="pq">'+(bas?'<b>'+t+'</b>':'')+c+(bas&&s.ligne>s.v?'<small>Vitesse de ligne '+s.ligne+'</small>':'')+'</span>'+(s.suivant?'<span class="sui">'+panneau(s.suivant.v,s.suivant.f)+'<b>'+(s.suivant.zone?'Z ':'')+m(s.suivant.dans)+'</b></span>':'')+'</div>';
   var an=ETUDE.annonce(ETO,p.km,s.v); if(an) h+='<div class="rap danger">ATE : '+an.e.v+(an.e.r[1]===an.e.k?' au PK '+pkEl(an.e.k):' du PK '+pkEl(an.e.k)+' au '+pkEl(an.e.r[1]))+' <b>'+m(an.dans)+'</b></div>';
+  if(s.sonne) h+='<div class="rap note">TIV '+s.sonne.e.v+' sur pointe, sonne en cabine <b>'+m(s.sonne.dans)+'</b></div>';
   s.rappels.slice(0,3).forEach(function(r){ if(r.e.ok||r.e.eq||r.e.mv){ h+=dirET(r.e,(r.e.d?', '+esc(r.e.d):'')+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')); return; } h+='<div class="rap '+r.e.t+'">'+esc(r.e.x)+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')+'</div>'; });
   if(s.noterR) h+='<button class="mini" id="etR" style="margin:0 0 10px">Je passe la reprise du '+s.noterR.v+'</button>';
   // TIV passé dont je n'ai pas encore la reprise : le bouton reste 10 km
@@ -1535,7 +1536,7 @@ function afficherJours(l, garder){
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
-var DEMARRAGE_EN_COURS=false, VERSION='bs-v49', NOUVEAU='Bouton + sur la ligne pour ajouter un TIV, une reprise ou un rappel';
+var DEMARRAGE_EN_COURS=false, VERSION='bs-v50', NOUVEAU='Bouton + sur la ligne, et TIV sur pointe toujours annoncés';
 function lectureMails(o){ $('info').classList.toggle('charge',o); $('actu').disabled=o; var i=$('infoJour'), t='Lecture de tes mails…'; if(o) i.textContent=t; else if(i.textContent===t) i.textContent=''; }
 function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
