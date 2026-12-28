@@ -119,7 +119,8 @@ var ETUDE = (function () {
     if (an && /section/.test(x)) return ['Annonce sectionnement', 'Annonce section.'];
     if (/baisser le panto/i.test(x)) return ['Baisser panto', 'Baisser panto'];
     if (/^relever le panto/i.test(x)) return v ? ['Relever panto, ' + v[0], 'Panto ' + v[0]] : ['Relever panto', 'Relever panto'];
-    if (/^sectionnement/i.test(x)) return ['Sectionnement', 'Sectionnement'];
+    if (/refermer le disjoncteur/i.test(x)) return ['Refermer disjoncteur', 'Refermer DJ'];
+    if (/ouvrir le disjoncteur/i.test(x)) return ['Ouvrir disjoncteur', 'Ouvrir DJ'];
     if (/couper (la traction|le courant)|coupez-courant/i.test(x)) return ['Couper traction', 'Couper traction'];
     if (/^essai/i.test(x)) return ['Essai de frein', 'Essai de frein'];
     if (/siffler/.test(x)) return ['Siffler', 'Siffler'];
@@ -128,8 +129,8 @@ var ETUDE = (function () {
     if (/direction/i.test(x + (e.d || '')) || e.ok || e.mv && !/maintenance/.test(e.mv)) return ['Direction', 'Direction'];
     return /^si /i.test(x) ? null : ['Signal à vérifier', 'Signal'];
   }
-  // Le prochain repère important : { t, c, dans, e } ; il reste affiché 100 m après
-  function important(o, km) { var r = null; o.R.forEach(function (e) { var d = e.km - km, c; if (d < -0.1 || d > 50 || r && d >= r.dans || !(c = court(e))) return; r = { t: c[0], c: c[1], dans: d, e: e }; }); return r; }
+  // Le prochain repère important : { t, c, dans, e } ; il reste affiché 100 m après, sauf si un autre suit de près
+  function important(o, km) { var r = null, p = null; o.R.forEach(function (e) { var d = e.km - km, c; if (d < -0.1 || d > 50 || d >= 0 && r || !(c = court(e))) return; c = { t: c[0], c: c[1], dans: d, e: e }; if (d >= 0) r = c; else p = c; }); return p && !(r && r.dans < 0.15) ? p : r; }
   function zoneA(o, km) { var r = null; o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
   // Heures réelles d'après les positions. S : mémoire du trajet ; renvoie {dep} ou {arr} (instant) quand l'heure est sûre.
   // Départ : noté dès 150 m parcourus sur l'itinéraire (deux positions de suite), à l'heure du dernier instant à l'arrêt. S'il s'arrête encore à moins
