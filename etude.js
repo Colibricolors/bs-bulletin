@@ -91,7 +91,7 @@ var ETUDE = (function () {
     N.sort(function (a, b) { return a.deb - b.deb; });
     var o = { R: R, V: V, Z: Z, N: N, km: f.km };
     if (ates.length) { var la = R.filter(function (e) { return e.ate && e.t === 'tiv'; }); o.A = { ici: la, ailleurs: pa.n - la.length - pa.vague.length, vague: pa.vague, trajet: br ? PASSAGES.filter(function (p) { return !br(p[0]) && places(t, p[2], p[3], croit).length; }).map(function (p) { return p[1]; }) : [] }; }
-    R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.aRemplir = !e.r && !!(!e.nr || e.ar); e.manqueR = e.aRemplir && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && (e.ate ? e.v >= lv : e.v > lv) && !e.change && !e.perso; } });
+    R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.aRemplir = !e.r && !!(!e.nr || e.ar); e.manqueR = e.aRemplir && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && (e.ate ? e.v >= lv : e.v > lv) && ((e.f || 'l') === 'l' && !e.ate || !e.change && !e.perso); e.sonne = e.inutile && !e.ate && (e.f || 'l') === 'l'; } });      // sonne : TIV sur pointe qui ne change rien à ma vitesse, mais qui sonne en cabine
     return o;
   }
   function ligneA(o, km) { for (var i = 0; i < o.V.length; i++) if (km >= o.V[i][0] - 1e-6 && km < o.V[i][1] + 1e-6) return o.V[i][2]; return null; }
@@ -108,7 +108,7 @@ var ETUDE = (function () {
   }
   // Situation à un kilomètre du trajet ; long : longueur du train en km (0 si inconnue). Une remontée de vitesse attend le dégagement de la queue.
   function etat(o, km, long) {
-    long = long || 0; var q = Math.max(0, km - long), l = ligneA(o, km), r = { v: l, ligne: l, tiv: null, queue: 0, suivant: null, rappels: [], noterR: null, reprise: null };
+    long = long || 0; var q = Math.max(0, km - long), l = ligneA(o, km), r = { v: l, ligne: l, tiv: null, queue: 0, suivant: null, rappels: [], noterR: null, reprise: null, sonne: null };
     if (l === null) { r.reste = o.V.filter(function (v) { return v[0] > km; }).map(function (v) { return v[0] - km; })[0]; }
     else {
       o.V.forEach(function (v) { if (v[1] > q && v[1] <= km && v[2] < r.v) { r.v = v[2]; r.queue = Math.max(0, v[1] + long - km); } });
@@ -122,6 +122,7 @@ var ETUDE = (function () {
     }
     // Prochain changement : un TIV devant moi, ou une baisse de la vitesse de ligne
     o.R.forEach(function (e) {
+      if (e.sonne) { var dz = e.km - km; if (dz > 0.02 && dz < 3 && (!r.sonne || dz < r.sonne.dans)) r.sonne = { e: e, dans: dz }; }
       if (e.t !== 'tiv' || e.inutile) return; var z = e.km <= km + 0.02 && e.kz !== undefined, x = (z ? e.kz : e.km) - km;      // losange déjà passé : c'est la zone qui vient
       if (x > 0.02 && (!r.suivant || x < r.suivant.dans)) r.suivant = { v: e.v, dans: x, e: e, f: e.f || 'l', zone: z };
     });
@@ -135,6 +136,7 @@ var ETUDE = (function () {
   // Repère important en deux mots, pour le petit bandeau : [texte, texte court] ; null si ce n'en est pas un
   function court(e) {
     var x = String(e.x || ''), v = /(1|25) ?[05]00 V/.exec(x), an = /^annonce/i.test(x);
+    if (e.sonne) return ['TIV ' + e.v + ' sur pointe', 'TIV ' + e.v];
     if (e.t !== 'danger' && e.t !== 'note') return null;
     if (e.ate) return ['Voie ' + e.voie + ' interdite', 'V' + e.voie + ' interdite'];
     if (e.perso || e.change) return x.length <= 24 ? [x, x.slice(0, 15)] : e.t === 'danger' ? ['Attention', 'Attention'] : ['Rappel', 'Rappel'];
@@ -153,7 +155,7 @@ var ETUDE = (function () {
     return /^si /i.test(x) ? null : ['Signal à vérifier', 'Signal'];
   }
   // Le prochain repère important : { t, c, dans, e } ; il reste affiché 100 m après, sauf si un autre suit de près
-  function important(o, km) { var r = null, p = null; o.R.forEach(function (e) { var d = e.km - km, c; if (d < -0.1 || d > 50 || d >= 0 && r || !(c = court(e))) return; c = { t: c[0], c: c[1], dans: d, e: e }; if (d >= 0) r = c; else p = c; }); return p && !(r && r.dans < 0.15) ? p : r; }
+  function important(o, km) { var r = null, p = null; o.R.forEach(function (e) { var d = e.km - km, c; if (d < -0.1 || d > (e.sonne ? 3 : 50) || d >= 0 && r || !(c = court(e))) return; c = { t: c[0], c: c[1], dans: d, e: e }; if (d >= 0) r = c; else p = c; }); return p && !(r && r.dans < 0.15) ? p : r; }
   function zoneA(o, km) { var r = null; o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
   // Heures réelles d'après les positions. S : mémoire du trajet ; renvoie {dep} ou {arr} (instant) quand l'heure est sûre.
   // Départ : noté dès 150 m parcourus sur l'itinéraire (deux positions de suite), à l'heure du dernier instant à l'arrêt. S'il s'arrête encore à moins
