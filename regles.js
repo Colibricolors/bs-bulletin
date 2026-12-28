@@ -84,6 +84,79 @@ var REGLES = (function () {
     });
   }
 
+  // Repos réduit déjà utilisé ? (RJR : une fois par période ; RHR : une fois toutes les 3 périodes)
+  function dejaReduit(S, p, n, L) {
+    var maison = p.lieuFS === L.residence, min = maison ? L.rjr : L.rhr, deja = null;
+    for (var i = 1; i < S.length; i++) {
+      var a = S[i - 1], b = S[i];
+      if (b === n || (a.lieuFS === L.residence) !== maison) continue;
+      if (maison ? b.gpt !== n.gpt : Math.abs(b.gpt - n.gpt) > 2) continue;
+      if (b.ps - a.fs < min) deja = b;
+    }
+    return deja;
+  }
+  // Repos périodiques annoncés par le planning juste après ce service
+  function rpApres(S, s, plan) {
+    var RP = [], q0 = minuit(s.fs) + 1440;
+    if (plan) for (var y = 0; y < 5; y++) { var dj = new Date((q0 + y * 1440 + 180) * 60000), cj = ('0' + dj.getDate()).slice(-2) + '/' + ('0' + (dj.getMonth() + 1)).slice(-2) + '/' + dj.getFullYear(), tj = minuit(dj.getTime() / 60000);
+      if (plan[cj] === undefined || S.some(function (x) { return minuit(x.ps) === tj; })) break; var er = /^R\d+$/.test(plan[cj]); if (!er && (RP.length || plan[cj] !== '')) break; if (er) RP.push({ j: cj.slice(0, 5), v: plan[cj], t: tj }); }
+    return RP;
+  }
+  // Premier et dernier service de l'absence de la résidence qui contient le service k
+  function absence(S, k, L) {
+    var a = k; while (a > 0 && S[a].lieuPS !== L.residence && S[a - 1].lieuFS !== L.residence && S[a].ps - S[a - 1].fs < 2880) a--;
+    var z = k; while (z < S.length - 1 && S[z].lieuFS !== L.residence && S[z + 1].lieuPS !== L.residence && S[z + 1].ps - S[z].fs < 2880) z++;
+    return [a, z];
+  }
+
+  // Jusqu'où peut aller cette journée ? fin : fin de service la plus tardive, avec la prise de service actuelle ;
+  // decal : toute la journée déplacée en bloc. On avance minute par minute jusqu'à la première règle dépassée.
+  function marge(liste, jour, b, pf, L, plan) {
+    var S = liste.filter(Boolean).sort(function (x, y) { return x.ps - y.ps; }); periodes(S, L, plan);
+    var k = -1; S.forEach(function (s, i) { if (s.jour === jour) k = i; }); if (k < 0) return null;
+    var s = S[k], p = S[k - 1], n = S[k + 1], RP = rpApres(S, s, plan), E = p ? entre(p, s, plan) : null, RA = E ? suiteR(E) : [];
+    var finRP = RP.length ? tient(RP, s.fs, null).fin : null, debRP = RA.length ? tient(RA, null, s.ps).deb : null;
+    var amp14 = !S.some(function (x) { return x !== s && x.gpt === s.gpt && x.amp > L.amplitude; });
+    var lundi = minuit(s.ps) - ((new Date(s.ps * 60000).getDay() + 6) % 7) * 1440, tot = function (f) { return S.reduce(function (m, x) { return x !== s && f(x) ? m + x.tte : m; }, 0); };
+    var sem = tot(function (x) { return x.ps >= lundi - 60 && x.ps < lundi + 10080; }), gpt = tot(function (x) { return x.gpt === s.gpt; });
+    var repos = function (x, y, der) { var maison = x.lieuFS === L.residence, nuit = x.nuit || y.nuit; return der && !dejaReduit(S, x === s2_ ? s : x, y === s2_ ? s : y, L) ? (maison ? (nuit ? L.rjrMinNuit : L.rjrMin) : L.rhrMin) : maison ? L.rjr : L.rhr; }, s2_ = null;
+    var h = function (m) { return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + m % 60).slice(-2) : ''); };
+    // première règle dépassée par la journée x, ou '' ; der : avec les dérogations encore disponibles
+    var casse = function (x, der) {
+      s2_ = x; var mA = x.nuit ? L.amplitudeNuit : der && amp14 ? L.amplitudeMax : L.amplitude, mT = x.conduiteNuit >= 120 ? L.tteNuitConduite : x.nuit ? L.tteNuit : L.tte, r;
+      if (x.amp > mA) return 'amplitude' + (x.nuit ? ' de nuit' : '') + ', ' + h(mA);
+      if (x.tte > mT) return 'temps de travail' + (x.nuit ? ' de nuit' : '') + ', ' + h(mT);
+      if (sem + x.tte > L.tteSemaine) return 'travail sur la semaine, ' + h(L.tteSemaine);
+      if (gpt + x.tte > L.tteSemaine) return 'travail sur la période, ' + h(L.tteSemaine);
+      if (x.nuit && x.conduite >= L.conduiteNuitVS && x.vsApres > L.vsApresNuit) return 'véhicule de service après conduite de nuit, ' + h(L.vsApresNuit);
+      if (p && p.gpt === s.gpt && x.ps - p.fs < (r = repos(p, x, der))) return 'repos avant, ' + h(r);
+      if (n && n.gpt === s.gpt && n.ps - x.fs < (r = repos(x, n, der))) return 'repos avant le service suivant, ' + h(r);
+      if (debRP !== null && x.ps < debRP) return 'repos périodique avant, jusqu\'à ' + quand(debRP).split(' à ')[1];
+      if (finRP !== null && x.fs > finRP) return 'repos périodique qui commence à ' + quand(finRP).split(' à ')[1];
+      var S2 = S.map(function (y) { return y === s ? x : y; }), az = absence(S2, k, L);
+      if (S2[az[0]].lieuPS === L.residence && S2[az[1]].lieuFS === L.residence && S2[az[1]].fs - S2[az[0]].ps > L.absence) return 'absence de Perpignan, ' + h(L.absence);
+      return '';
+    };
+    var copie = function (o) { return JSON.parse(JSON.stringify(o || {})); }, heure = function (m) { m = mod(m); return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
+    var finA = function (t) { var c = copie(b); c.fsReelle = heure(hm(b.psReelle) + t - s.ps); return service(jour, c, pf, L); };
+    var blocA = function (d) {
+      var c = copie(b), q = copie(pf); q.psReelle = q.psReelle || b.psReelle; var m = function (o, k) { if (o && hm(o[k]) !== null) o[k] = heure(hm(o[k]) + d); };
+      ['psReelle', 'fsReelle', 'depReelle', 'arrReelle', 'pauseDeb', 'pauseFin'].forEach(function (k) { m(c, k); }); ['depReelle', 'arrReelle'].forEach(function (k) { m(q, k); });
+      (c.trajets || []).forEach(function (t) { m(t, 'hd'); m(t, 'ha'); }); (q.legs || []).forEach(function (l) { m(l, 'hd'); m(l, 'ha'); });
+      return service(jour, c, q, L);
+    };
+    var finMax = function (der) {
+      var t = s.fs, r = casse(s, der), x;
+      if (r) { while (t > s.ps + 60) { x = finA(--t); if (x && !casse(x, der)) return { t: t, r: r }; } return { t: null, r: r }; }
+      while (t < s.ps + 1439) { x = finA(t + 1); r = x ? casse(x, der) : ''; if (!x || r) break; t++; }
+      return { t: t, r: r };
+    };
+    var N = finMax(false), D = finMax(true), dec = null, pas = function (sens) { var d = 0, r = '', x; while (Math.abs(d) < 719) { x = blocA(d + sens); r = x ? casse(x, false) : ''; if (!x || r) break; d += sens; } return { t: s.ps + d, r: r }; };
+    if (!casse(s, false)) dec = { tot: pas(-1), tard: pas(1) };
+    return { ps: s.ps, fs: s.fs, fin: N, der: D.t !== null && (N.t === null || D.t > N.t) ? D : null, decal: dec,
+      suivant: n && n.gpt === s.gpt ? null : RP.length ? null : { repos: s.lieuFS === L.residence ? L.rjr : L.rhr } };
+  }
+
   function controler(liste, jour, L, hist, plan) {
     var S = liste.filter(Boolean).sort(function (a, b) { return a.ps - b.ps; }), R = [];
     periodes(S, L, plan);
@@ -131,13 +204,7 @@ var REGLES = (function () {
       var min = maison ? L.rjr : L.rhr, plancher = maison ? (nuit ? L.rjrMinNuit : L.rjrMin) : L.rhrMin, nom = titre + (maison ? ' (RJR)' : ' (RHR)'), rc = !maison && g < L.rcRhr ? 'RC gagné : ' + dur(L.rcRhr - g) + '.' : '';
       if (g >= min) { add(id, 'ok', nom, dur(g), dur(min), rc); return; }
       if (g < plancher) { add(id, 'ko', nom, dur(g), dur(min), 'Il manque ' + dur(min - g) + '. Même en réduction, le minimum est ' + dur(plancher) + '.'); return; }
-      var deja = null;
-      for (var i = 1; i < S.length; i++) {
-        var a = S[i - 1], b = S[i];
-        if (b === n || (a.lieuFS === L.residence) !== maison) continue;
-        if (maison ? b.gpt !== n.gpt : Math.abs(b.gpt - n.gpt) > 2) continue;
-        if (b.ps - a.fs < min) deja = b;
-      }
+      var deja = dejaReduit(S, p, n, L);
       add(id, deja ? 'ko' : 'warn', nom, dur(g), dur(min), 'Réduction permise jusqu\'à ' + dur(plancher) + ', une seule fois ' + (maison ? 'par période de travail' : 'toutes les 3 périodes') +
         (deja ? ' : déjà utilisée avant le ' + deja.jour.slice(0, 5) + '.' : '.') + (rc ? ' ' + rc : ''));
     };
@@ -157,9 +224,7 @@ var REGLES = (function () {
         ? 'Pas de planning reçu pour ces jours. À vérifier : fin de service avant ' + d1 / 60 + ' h et reprise après ' + d2 / 60 + ' h.' : '');
     }
     // Repos périodique après, dès que le planning l'annonce : la fin de service doit le laisser commencer à l'heure
-    var RP = [], lib = [], q0 = minuit(s.fs) + 1440;
-    if (plan) for (var y = 0; y < 5; y++) { var dj = new Date((q0 + y * 1440 + 180) * 60000), cj = ('0' + dj.getDate()).slice(-2) + '/' + ('0' + (dj.getMonth() + 1)).slice(-2) + '/' + dj.getFullYear(), tj = minuit(dj.getTime() / 60000);
-      if (plan[cj] === undefined || S.some(function (x) { return minuit(x.ps) === tj; })) break; var er = /^R\d+$/.test(plan[cj]); if (!er && (RP.length || plan[cj] !== '')) break; if (er) RP.push({ j: cj.slice(0, 5), v: plan[cj], t: tj }); }
+    var RP = rpApres(S, s, plan);
     if (RP.length) {
       var tp = tient(RP, s.fs, null), long6 = RP.length === 1 && joursEntre(G[0].ps, s.ps) + 1 >= L.gptJours;
       add('rpa', tp.ok && !long6 ? 'ok' : 'warn', 'Repos périodique après', '', '', noms(RP) + '.' + (tp.ok ? '' : ' À vérifier : fin de service prévue le ' + quand(s.fs) + ', après le ' + quand(tp.fin) + '.') + (long6 ? ' Après une période de ' + L.gptJours + ' jours, il doit être double.' : ''));
@@ -173,8 +238,7 @@ var REGLES = (function () {
     }
 
     // Absence de la résidence : de la PS à Perpignan jusqu'à la FS à Perpignan
-    var a = k; while (a > 0 && S[a].lieuPS !== L.residence && S[a - 1].lieuFS !== L.residence && S[a].ps - S[a - 1].fs < 2880) a--;
-    var z = k; while (z < S.length - 1 && S[z].lieuFS !== L.residence && S[z + 1].lieuPS !== L.residence && S[z + 1].ps - S[z].fs < 2880) z++;
+    var az = absence(S, k, L), a = az[0], z = az[1];
     if (S[a].lieuPS === L.residence && (a !== z || S[z].lieuFS !== L.residence)) {
       var limite = S[a].ps + L.absence;
       if (S[z].lieuFS === L.residence) {
@@ -218,7 +282,7 @@ var REGLES = (function () {
     if (s.minNuit > 0) R.push({ titre: 'Heures de nuit', detail: dur(s.minNuit), pct: P.nuitPct });
     return R;
   }
-  return { service: service, controler: controler, primes: primes, duree: dur };
+  return { service: service, controler: controler, marge: marge, primes: primes, duree: dur };
 })();
 
 // Cohérence entre la commande (pf), le bulletin de freinage et le relevé (f), et ce qui est saisi (b).
@@ -240,9 +304,11 @@ function COHERENCE(f, b, pf) {
 
   if (f.apercu) add('apercu', 'ko', 'Bulletin de freinage provisoire', '', 'C\'est une « Preview » : elle sert à préparer le train. Il faut le bulletin définitif avant le départ. Dès qu\'il arrive, il remplace celui-ci.');
 
+  if (f.local) { var aq = ['md', 'te', 'chargeD', 'avarie'].filter(function (k) { return f[k] === null; }).length + Object.keys(f.doute || {}).length; if (aq) add('cases', 'warn', 'À confirmer avec le papier', aq + (aq > 1 ? ' réponses' : ' réponse'), 'Réponds par Oui ou Non sous le bulletin de freinage.'); }
+
   // Départ interdit ou freinage insuffisant
   if (f.avarie === true) add('avarie', 'ko', 'Véhicule avarié en queue', 'Oui', 'Pas de départ avec un véhicule avarié en queue.');
-  else if (f.avarie === false && f.photo) add('avarie', 'warn', 'Véhicule avarié en queue', 'Non', 'Lu sur ta photo : confirme la case 13 sur le papier.');
+  else if (f.avarie === false && f.photo && !f.local) add('avarie', 'warn', 'Véhicule avarié en queue', 'Non', 'Lu sur ta photo : confirme la case 13 sur le papier.');
   else if (f.avarie === false) add('avarie', 'ok', 'Véhicule avarié en queue', 'Non');
   if (f.masseFreinee !== '' && f.necessaire !== '') add('frein', f.masseFreinee < f.necessaire ? 'ko' : 'ok', 'Masse freinée', f.masseFreinee + ' t', 'Nécessaire : ' + f.necessaire + ' t.');
   if (f.pct !== '' && f.masse && f.masseFreinee && Math.abs(f.pct - f.masseFreinee * 100 / f.masse) > 1) add('pct', 'ko', 'Pourcentage de freinage', f.pct + ' %', 'Le calcul donne ' + Math.round(f.masseFreinee * 100 / f.masse) + ' %.');
