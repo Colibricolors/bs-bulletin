@@ -1,5 +1,5 @@
 // Service worker : l'appli s'ouvre instantanément, même sans réseau (les appels à Google ne sont jamais interceptés).
-var V = 'bs-v44';
+var V = 'bs-v45';
 var OCR = 'bs-ocr-1';   // moteur de lecture des photos : gardé d'une version à l'autre
 var FICHIERS = ['./', 'index.html', 'regles.js', 'photobf.js', 'ligne.js', 'etude.js', 'fiches.js', 'ligne.json', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'pdfjs/LiberationSans-Regular.ttf', 'pdfjs/LiberationSans-Bold.ttf', 'pdfjs/LiberationSans-BoldItalic.ttf', 'pdfjs/LiberationSans-Italic.ttf', 'pdfjs/FoxitSerif.pfb', 'pdfjs/jbig2.wasm', 'pdfjs/openjpeg.wasm', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', function (e) {
