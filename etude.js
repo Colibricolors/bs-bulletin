@@ -67,7 +67,10 @@ var ETUDE = (function () {
     R.sort(function (a, b) { return a.km - b.km || a.i - b.i; });
     var Z = []; (base.zones || []).forEach(function (z) { var m = morceau(t, z.l, z.a, z.z, '', croit); if (m) Z.push(Object.assign({}, z, { deb: m[0], fin: m[1] })); });
     Z.sort(function (a, b) { return a.deb - b.deb; });
-    var o = { R: R, V: V, Z: Z, km: f.km };
+    // Livrets de ligne du trajet, dans l'ordre : [{ n, deb, fin }]
+    var N = []; (base.livrets || []).forEach(function (v) { var m = morceau(t, v[0], v[1], v[2], '', croit); if (!m || m[1] - m[0] < 0.2) return; var d = N.filter(function (x) { return x.n === v[3]; })[0]; if (d) { d.deb = Math.min(d.deb, m[0]); d.fin = Math.max(d.fin, m[1]); } else N.push({ n: v[3], deb: m[0], fin: m[1] }); });
+    N.sort(function (a, b) { return a.deb - b.deb; });
+    var o = { R: R, V: V, Z: Z, N: N, km: f.km };
     R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.manqueR = !e.r && !e.nr && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && e.v > lv && !e.change && !e.perso; } });
     return o;
   }
@@ -107,24 +110,45 @@ var ETUDE = (function () {
     o.R.forEach(function (e) { var d = e.km - km; if ((e.t === 'danger' && d < 3 || e.t === 'note' && d < 1.5) && d > -0.3) r.rappels.push({ e: e, dans: d }); });
     return r;
   }
+  // Repère important en deux mots, pour le petit bandeau : [texte, texte court] ; null si ce n'en est pas un
+  function court(e) {
+    var x = String(e.x || ''), v = /(1|25) ?[05]00 V/.exec(x), an = /^annonce/i.test(x);
+    if (e.t !== 'danger' && e.t !== 'note') return null;
+    if (e.perso || e.change) return x.length <= 24 ? [x, x.slice(0, 15)] : e.t === 'danger' ? ['Attention', 'Attention'] : ['Rappel', 'Rappel'];
+    if (an && /panto/.test(x)) return ['Annonce panto', 'Annonce panto'];
+    if (an && /section/.test(x)) return ['Annonce sectionnement', 'Annonce section.'];
+    if (/baisser le panto/i.test(x)) return ['Baisser panto', 'Baisser panto'];
+    if (/^relever le panto/i.test(x)) return v ? ['Relever panto, ' + v[0], 'Panto ' + v[0]] : ['Relever panto', 'Relever panto'];
+    if (/^sectionnement/i.test(x)) return ['Sectionnement', 'Sectionnement'];
+    if (/couper (la traction|le courant)|coupez-courant/i.test(x)) return ['Couper traction', 'Couper traction'];
+    if (/^essai/i.test(x)) return ['Essai de frein', 'Essai de frein'];
+    if (/siffler/.test(x)) return ['Siffler', 'Siffler'];
+    if (/appeler|le dire au/.test(x) && !/\bsi\b/i.test(x)) return ['Appel à faire', 'Appel'];
+    if (e.t !== 'danger') return null;
+    if (/direction/i.test(x + (e.d || '')) || e.ok || e.mv && !/maintenance/.test(e.mv)) return ['Direction', 'Direction'];
+    return /^si /i.test(x) ? null : ['Signal à vérifier', 'Signal'];
+  }
+  // Le prochain repère important : { t, c, dans, e } ; il reste affiché 100 m après
+  function important(o, km) { var r = null; o.R.forEach(function (e) { var d = e.km - km, c; if (d < -0.1 || d > 50 || r && d >= r.dans || !(c = court(e))) return; r = { t: c[0], c: c[1], dans: d, e: e }; }); return r; }
   function zoneA(o, km) { var r = null; o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
   // Heures réelles d'après les positions. S : mémoire du trajet ; renvoie {dep} ou {arr} (instant) quand l'heure est sûre.
-  // Départ : noté dès 150 m parcourus sur l'itinéraire (deux positions de suite), à l'heure du dernier instant à l'arrêt. S'il s'arrête encore dans le
-  // premier kilomètre (manœuvre), ou s'il était parti bien avant l'heure (S.prevu, instant), le départ suivant le remplace. Arrivée : début du dernier arrêt près de la fin.
-  function horaire(S, p, lat, lon, t, fin) {
+  // Départ : noté dès 150 m parcourus sur l'itinéraire (deux positions de suite), à l'heure du dernier instant à l'arrêt. S'il s'arrête encore à moins
+  // de 250 m de là (manœuvre, retour en arrière) ; un arrêt plus loin, à un signal, ne change rien. De même s'il était parti bien avant l'heure (S.prevu, instant) : le départ suivant le remplace. Arrivée : début du dernier arrêt près de la fin.
+  function horaire(S, p, lat, lon, t, fin, v) {
     var d = function (a) { var x = (a.lon - lon) * Math.cos(lat * Math.PI / 180) * 111.32, y = (a.lat - lat) * 110.95; return Math.sqrt(x * x + y * y); }, r = null, trou = S.f && t - S.f > 120000; S.f = t;
     if (trou && !(S.a && d(S.a) < 0.06)) { S.a = null; S.o = null; }     // appli fermée pendant que le train roulait : on ne devine pas
-    if (S.a && d(S.a) < 0.06) S.a.t1 = t; else S.a = { lat: lat, lon: lon, t0: t, t1: t, sur: !trou && !!S.a };
+    var fixe = !S.a || (v >= 0 && v !== null ? v < 0.6 : d(S.a) < 0.02);     // vraiment immobile : ts est le dernier instant avant la traction
+    if (S.a && d(S.a) < 0.06) { S.a.t1 = t; if (fixe) S.a.ts = t; } else S.a = { lat: lat, lon: lon, t0: t, t1: t, ts: t, sur: !trou && !!S.a };
     var arret = S.a.t1 - S.a.t0 >= 60000;
     if (p.ecart < 0.6 && p.km > 5 && fin - p.km > 5) S.roule = S.loin = 1;
     if (!S.loin) {
-      if (arret && p.km < 2.5 && p.ecart < 0.6) { if (!S.dep || S.o && p.km - S.o.km < 1 || S.prevu && S.dep < S.prevu - 1200000) { S.o = { t: S.a.t1, km: p.km }; S.n = 0; S.neuf = 1; } }
+      if (arret && p.km < 2.5 && p.ecart < 0.6) { if (!S.dep || S.o && p.km - S.o.km < 0.25 || S.prevu && S.dep < S.prevu - 1200000) { S.o = { t: S.a.ts || S.a.t1, km: p.km }; S.n = 0; S.neuf = 1; } }
       else if (S.neuf && S.o && p.km - S.o.km > 0.15 && p.ecart < 0.6) { if (++S.n > 1 || p.km - S.o.km > 1) { S.neuf = 0; S.dep = S.o.t; S.roule = 1; r = { dep: S.dep }; } }
       else S.n = 0;
     }
     if (S.roule && arret && S.a.sur && fin - p.km < 2.5 && p.ecart < 1.2 && S.a.t0 !== S.arr && (!S.arr || S.a.t0 - S.arr < 1800000)) { S.arr = S.a.t0; r = { arr: S.arr }; }
     return r;
   }
-  return { zoneA: zoneA, horaire: horaire, fusion: fusion, places: places, preparer: preparer, etat: etat, ligneA: ligneA, simple: simple };
+  return { zoneA: zoneA, important: important, court: court, horaire: horaire, fusion: fusion, places: places, preparer: preparer, etat: etat, ligneA: ligneA, simple: simple };
 })();
 if (typeof module !== 'undefined') module.exports = ETUDE;
