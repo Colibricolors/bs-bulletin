@@ -65,7 +65,7 @@ var PHOTOBF = (function () {
   function nombres(l) { var r = []; l.forEach(function (s) { if (s === undefined) return; var v = parseFloat(s.replace(',', '.')); if (isFinite(v) && r.indexOf(v) < 0) r.push(v); }); return r; }
 
   // passes : [{ mots }] ; w : largeur. Renvoie le document (même forme que la lecture du PDF), cases à cocher = null (à demander)
-  function valeurs(passes, w) {
+  function valeurs(passes, w, attendus) {   // attendus : numéros de train de la commande
     var R = passes.map(function (M) { return lignes(M, w); }), D = R.filter(Boolean), d = { manque: [], photo: true, local: true, obs: [], W: [], locos: [], extremes: [], total: null, depart: '', vmax: '', nonSatisfait: '', freinIsole: '', serie: '', indice: '', indiceDE: '', date: '', nums: [] };
     ['explosif', 'md', 'te', 'ordreFR', 'chargeD', 'avarie'].forEach(function (k) { d[k] = null; });
     if (!D.length) return null;
@@ -92,6 +92,7 @@ var PHOTOBF = (function () {
     var tous = function (re) { return H.map(function (M) { var o = []; M.forEach(function (x) { var q = x.s.match(re); if (q) q.forEach(function (z) { if (o.indexOf(z) < 0) o.push(z); }); }); return o; }); };
     var N = tous(/(?:^|[^\d])\d{5,6}(?![\d.,])/g).map(function (o) { return o.map(function (z) { return z.replace(/\D/g, ''); }); });
     d.nums = (N[0] || []).filter(function (n) { return !N[1] || N[1].indexOf(n) >= 0; });
+    if (!d.nums.length) d.nums = [].concat.apply([], N).filter(function (n, i, l) { return l.indexOf(n) === i && (attendus || []).some(function (a) { return Math.floor(a / 2) === Math.floor(n / 2); }); });
     var dt = H.map(function (M) { var q = /(\d\d)[.\/](\d\d)[.\/](20\d\d)/.exec(M.map(function (x) { return x.s; }).join(' ')); return q ? q[1] + '/' + q[2] + '/' + q[3] : ''; }); d.date = dt.length > 1 && dt[0] && dt[1] && dt[0] !== dt[1] ? '' : dt[0] || dt[1] || '';
     var I = []; H.forEach(function (M) { M.forEach(function (x) { var q = /^\W*(M[AE])(80|90|100|120|140)\b/.exec(x.s.toUpperCase().replace(/[O]/g, '0')); if (q && x.x0 > w * 0.6) I.push({ v: q[1] + q[2], x: x.x0 }); }); });
     I.sort(function (a, b) { return a.x - b.x; }); var fr = I.filter(function (x) { return x.x < I[0].x + w * 0.05; }); if (fr.length && fr.every(function (x) { return x.v === fr[0].v; })) d.indice = fr[0].v;
@@ -103,7 +104,7 @@ var PHOTOBF = (function () {
     var p = {}, m = []; ['nbVeh', 'longueur', 'masse', 'masseFreinee'].forEach(function (k) { if (d[k] !== '') p[k] = String(d[k]); else if (d.doute[k] === undefined) m.push(k); });
     if (d.indice) { var k = d.indiceDE ? d.indice + '/' + d.indiceDE : d.indice; d.indiceK = ['MA100/P100', 'ME100/P100', 'MA90/G90', 'MA100/G90', 'MA100/G100'].indexOf(k) >= 0 ? k : d.indice; p.p100 = /\/P100$/.test(d.indiceK); p.indice = d.indiceK.replace(/\/P100$/, ''); } else m.push('indice');
     if (d.md !== null) p.matDang = d.md; if (d.chargeD !== null) p.chargeD = d.chargeD;
-    if (!d.nums.length) m.push('numéro de train'); d.manque = m; d.champs = p; return d;
+    d.manque = m; d.champs = p; return d;
   }
   return { angle: angle, nettoyer: nettoyer, valeurs: valeurs, finir: finir };
 })();
