@@ -294,7 +294,6 @@ function COHERENCE(f, b, pf) {
   var ch = function (s) { return String(s || '').replace(/\D/g, ''); };
   if (f.erreur) { add('lu', 'warn', 'Bulletin de freinage illisible', '', f.erreur + '. Remplis les champs à la main.'); return R; }
 
-  if (f.local && f.mauvais) { add('num', 'ko', 'Bulletin d\'un autre train', '', 'Tu as répondu que ce n\'est pas le bon numéro : rien n\'a été repris.'); return R; }
   // Photo : ce que j'ai saisi moi-même n'est plus « non lu »
   var manque = f.local ? f.manque.filter(function (m) { return m !== 'numéro de train' && !b[m]; }) : f.manque;
 
@@ -308,7 +307,7 @@ function COHERENCE(f, b, pf) {
 
   if (f.apercu) add('apercu', 'ko', 'Bulletin de freinage provisoire', '', 'C\'est une « Preview » : elle sert à préparer le train. Il faut le bulletin définitif avant le départ. Dès qu\'il arrive, il remplace celui-ci.');
 
-  if (f.local) { var aq = ['md', 'te', 'chargeD', 'avarie'].filter(function (k) { return f[k] === null; }).length + Object.keys(f.doute || {}).length + (f.nums.length || !b.numTrain ? 0 : 1); if (aq) add('cases', 'warn', 'À confirmer avec le papier', aq + (aq > 1 ? ' réponses' : ' réponse'), 'Réponds par Oui ou Non sous le bulletin de freinage.'); }
+  if (f.local) { var aq = ['md', 'te', 'chargeD', 'avarie'].filter(function (k) { return f[k] === null; }).length + Object.keys(f.doute || {}).length; if (aq) add('cases', 'warn', 'À confirmer avec le papier', aq + (aq > 1 ? ' réponses' : ' réponse'), 'Réponds par Oui ou Non sous le bulletin de freinage.'); }
 
   // Départ interdit ou freinage insuffisant
   if (f.avarie === true) add('avarie', 'ko', 'Véhicule avarié en queue', 'Oui', 'Pas de départ avec un véhicule avarié en queue.');
