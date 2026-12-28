@@ -121,7 +121,7 @@ var ETUDE = (function () {
     if (/^relever le panto/i.test(x)) return v ? ['Relever panto, ' + v[0], 'Panto ' + v[0]] : ['Relever panto', 'Relever panto'];
     if (/refermer le disjoncteur/i.test(x)) return ['Refermer disjoncteur', 'Refermer DJ'];
     if (/ouvrir le disjoncteur/i.test(x)) return ['Ouvrir disjoncteur', 'Ouvrir DJ'];
-    if (/couper (la traction|le courant)|coupez-courant/i.test(x)) return ['Couper traction', 'Couper traction'];
+    if (/couper (la traction|le courant)|coupez-courant/i.test(x)) return ['Couper courant', 'Couper courant'];
     if (/^essai/i.test(x)) return ['Essai de frein', 'Essai de frein'];
     if (/siffler/.test(x)) return ['Siffler', 'Siffler'];
     if (/appeler|le dire au/.test(x) && !/\bsi\b/i.test(x)) return ['Appel à faire', 'Appel'];
