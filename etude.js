@@ -64,6 +64,7 @@ var ETUDE = (function () {
         if (e.s && e.s !== p.sens) return;
         if (e.avant && !t.some(function (q) { return q[4] === String(e.avant) && q[0] > p.km; })) return;      // seulement si le trajet rejoint cette ligne plus loin
         var o = Object.assign({}, e, { km: p.km, sens: p.sens, i: i }); if (e.eq && br && (base.br || {})[e.id] && !br(base.br[e.id])) o.horsAte = 1;      // itinéraire équivalent que l'ATE ne cite pas
+        if (e.eq && ates.some(function (a) { return a.carte && !a.br; })) o.sansCarte = 1;      // itinéraires sur des schémas qu'on n'a pas
         if (e.si) { var vs = f.G.filter(function (g) { return simple(g.nom).indexOf(simple(e.si[0])) === 0 && g.voie; }).map(function (g) { return voieDe(g.voie); }); if (vs.length ? !vs.some(function (v) { return e.si[1].indexOf(v) >= 0; }) : !e.si[2]) return; }
         if (e.t === 'tiv') {
           if (e.vc) o.v = e.vc[n];
