@@ -45,7 +45,9 @@ var ETUDE = (function () {
       var monte = v[4] !== pk ? v[4] > pk : ici.w ? ici.k > pk : pk > ici.k;     // les PK sont donnés dans le sens de marche
       E.push({ id: 'ate' + i + '-' + j, ate: i + 1, l: ici.l, k: pk, s: monte === ((base.croit || {})[ici.l] !== 'I') ? 'P' : 'I', t: 'tiv', f: 'z', v: v[0], x: v[2], voie: v[1], r: [ici.l, v[4]] });
     }); });
-    return { E: E, vague: vague, n: n };
+    // Voies interdites : seulement celles dont une gare citée est sur mes lignes
+    var I = []; ates.forEach(function (a, i) { (a.I || []).forEach(function (v) { var l = null; [v[3], v[4]].forEach(function (g) { var s = nom(g); if (s) G.forEach(function (q) { if (q.n === s && Math.min(Math.abs(q.k - v[1]), Math.abs(q.k - v[2])) < 12) l = l || q.l; }); }); if (l) I.push({ ate: i + 1, l: l, v: v }); }); });
+    return { E: E, I: I, vague: vague, n: n };
   }
   // Passages de l'ATE : [code, nom, ligne, PK] ; un passage de mon trajet que l'ATE ne cite pas est signalé
   var PASSAGES = [['rem', 'par Remoulins', 800000, 765], ['tar', 'par Tarascon', 810000, 5], ['rd', 'rive droite, par Bagnols et Le Teil', 800000, 700], ['rg', 'rive gauche, par Orange et Montélimar', 830000, 690]];
@@ -80,6 +82,7 @@ var ETUDE = (function () {
     V = V.reduce(function (l, v) { var p = l[l.length - 1]; if (p && v[0] - p[1] < 1.5) { p[1] = Math.max(p[1], v[0]); if (p[2] === v[2]) { p[1] = Math.max(p[1], v[1]); return l; } } l.push(v.slice()); return l; }, []);
     if (V.length && V[0][0] < 1.5) V[0][0] = 0;
     if (V.length && f.km - V[V.length - 1][1] < 1.5) V[V.length - 1][1] = f.km;
+    pa.I.forEach(function (x, j) { var v = x.v, m = morceau(t, x.l, Math.min(v[1], v[2]), Math.max(v[1], v[2]), '', croit), p = function (k) { return String(k).replace('.', ','); }; if (m && m[1] - m[0] > 0.05) R.push({ id: 'atv' + j, ate: x.ate, l: x.l, k: v[1], np: 1, t: 'danger', km: m[0], fin: m[1], i: 0, voie: v[0], x: 'ATE : voie ' + v[0] + ' interdite', d: 'PK ' + p(v[1]) + ' à ' + p(v[2]) + (v[3] ? ', ' + v[3] + (v[4] ? ' à ' + v[4] : '') : '') }); });
     R.sort(function (a, b) { return a.km - b.km || a.i - b.i; });
     var Z = []; (base.zones || []).forEach(function (z) { var m = morceau(t, z.l, z.a, z.z, '', croit); if (m) Z.push(Object.assign({}, z, { deb: m[0], fin: m[1] })); });
     Z.sort(function (a, b) { return a.deb - b.deb; });
@@ -87,7 +90,7 @@ var ETUDE = (function () {
     var N = []; (base.livrets || []).forEach(function (v) { var m = morceau(t, v[0], v[1], v[2], '', croit); if (!m || m[1] - m[0] < 0.2) return; var d = N.filter(function (x) { return x.n === v[3]; })[0]; if (d) { d.deb = Math.min(d.deb, m[0]); d.fin = Math.max(d.fin, m[1]); } else N.push({ n: v[3], deb: m[0], fin: m[1] }); });
     N.sort(function (a, b) { return a.deb - b.deb; });
     var o = { R: R, V: V, Z: Z, N: N, km: f.km };
-    if (ates.length) { var la = R.filter(function (e) { return e.ate; }); o.A = { ici: la, ailleurs: pa.n - la.length - pa.vague.length, vague: pa.vague, trajet: br ? PASSAGES.filter(function (p) { return !br(p[0]) && places(t, p[2], p[3], croit).length; }).map(function (p) { return p[1]; }) : [] }; }
+    if (ates.length) { var la = R.filter(function (e) { return e.ate && e.t === 'tiv'; }); o.A = { ici: la, ailleurs: pa.n - la.length - pa.vague.length, vague: pa.vague, trajet: br ? PASSAGES.filter(function (p) { return !br(p[0]) && places(t, p[2], p[3], croit).length; }).map(function (p) { return p[1]; }) : [] }; }
     R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.aRemplir = !e.r && !!(!e.nr || e.ar); e.manqueR = e.aRemplir && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && (e.ate ? e.v >= lv : e.v > lv) && !e.change && !e.perso; } });
     return o;
   }
@@ -127,10 +130,13 @@ var ETUDE = (function () {
     o.R.forEach(function (e) { var d = e.km - km; if ((e.t === 'danger' && d < 3 || e.t === 'note' && d < 1.5) && d > -0.3) r.rappels.push({ e: e, dans: d }); });
     return r;
   }
+  // Limitation de l'ATE à annoncer : 2 km avant une petite baisse (20 km/h au plus), 3 km jusqu'à 40, 5 km au-delà
+  function annonce(o, km, v) { var r = null; o.R.forEach(function (e) { if (!e.ate || e.t !== 'tiv' || e.inutile || !(e.v < v)) return; var d = e.km - km, b = v - e.v; if (d > 0.02 && d <= (b > 40 ? 5 : b > 20 ? 3 : 2) && (!r || d < r.dans)) r = { e: e, dans: d }; }); return r; }
   // Repère important en deux mots, pour le petit bandeau : [texte, texte court] ; null si ce n'en est pas un
   function court(e) {
     var x = String(e.x || ''), v = /(1|25) ?[05]00 V/.exec(x), an = /^annonce/i.test(x);
     if (e.t !== 'danger' && e.t !== 'note') return null;
+    if (e.ate) return ['Voie ' + e.voie + ' interdite', 'V' + e.voie + ' interdite'];
     if (e.perso || e.change) return x.length <= 24 ? [x, x.slice(0, 15)] : e.t === 'danger' ? ['Attention', 'Attention'] : ['Rappel', 'Rappel'];
     if (an && /panto/.test(x)) return ['Annonce panto', 'Annonce panto'];
     if (an && /section/.test(x)) return ['Annonce sectionnement', 'Annonce section.'];
@@ -167,6 +173,6 @@ var ETUDE = (function () {
     if (S.roule && arret && S.a.sur && fin - p.km < 2.5 && p.ecart < 1.2 && S.a.t0 !== S.arr && (!S.arr || S.a.t0 - S.arr < 1800000)) { S.arr = S.a.t0; r = { arr: S.arr }; }
     return r;
   }
-  return { zoneA: zoneA, important: important, court: court, horaire: horaire, fusion: fusion, places: places, preparer: preparer, etat: etat, ligneA: ligneA, simple: simple };
+  return { annonce: annonce, zoneA: zoneA, important: important, court: court, horaire: horaire, fusion: fusion, places: places, preparer: preparer, etat: etat, ligneA: ligneA, simple: simple };
 })();
 if (typeof module !== 'undefined') module.exports = ETUDE;
