@@ -47,7 +47,10 @@
   #info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px;background:var(--papier);font-size:13px;color:var(--gris)}
   #info button{border:0;background:none;color:var(--rail);font-weight:600;padding:8px 0}
   #port{display:flex;gap:8px;padding:0 12px 12px;background:var(--papier)}#port button{min-height:52px;border-radius:10px;font-size:15px;font-weight:600;padding:6px 12px;line-height:1.25}#port small{display:block;font-weight:400;font-size:13px}
-  #paAcc{flex:1;text-align:left;border:0;background:var(--rail);color:var(--surrail)}#paAcc.ko{background:var(--rouge);color:#fff}#paClo{border:1px solid var(--trait);background:none;color:var(--encre)}
+  #vfLigne{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:52px;margin-top:10px;padding:8px 12px;border:0;background:var(--papier);color:var(--encre);text-align:left;font-size:15px;line-height:1.3;font-variant-numeric:tabular-nums}#vfLigne.hide{display:none}#vfLigne i{font-style:normal;font-weight:800;color:var(--vert);font-size:18px}#vfLigne small{display:block;color:var(--gris);font-size:13px}#vfLigne em{font-style:normal;color:var(--rail);font-weight:600}
+  #port{flex-wrap:wrap}#port .doc{border:1px solid var(--trait);background:none;color:var(--encre)}#port .doc{min-height:44px}#port #paAcc{flex:1 1 100%}
+  #ftPos .memo{width:100%;min-height:44px;margin:8px 0 0;border:1px solid #6b7278;border-radius:8px;background:none;color:#f2f2ee;font:600 15px/1.2 inherit;font-family:inherit}#dlgMemo{max-height:calc(100dvh - 24px);overflow:auto}#memoCorps h2{color:var(--encre);font-variant-numeric:tabular-nums}#memoCorps h3{margin:16px 0 2px;font-size:16px}#memoCorps .mr{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;margin:0 0 8px;font-size:15px;line-height:1.4}#memoCorps .mr b{color:var(--gris);font-weight:600}#memoCorps ol{list-style:none;margin:0 0 6px;padding:0;counter-reset:n}#memoCorps li{counter-increment:n;position:relative;padding:9px 0 9px 28px;font-size:16px;line-height:1.35;border-top:1px solid var(--trait)}#memoCorps li:first-child{border-top:0}#memoCorps li:before{content:counter(n);position:absolute;left:0;color:var(--gris);font-weight:700}
+  #paAcc{flex:1;text-align:left;border:0;background:var(--rail);color:var(--surrail)}#paAcc.ko{background:var(--rouge);color:#fff}
   #alerte{display:block;width:100%;text-align:left;border:0;border-left:6px solid var(--rouge);background:var(--fr);padding:11px 12px;font-size:15px}
   #alerte.warn{border-color:var(--ambre);background:var(--fa)}
 
@@ -209,7 +212,9 @@
   <button id="alerte" class="hide"></button>
 
   <div data-page="train">
-    <section><h2>À afficher au KVB</h2><div id="kvb"></div><div class="note" id="kvbNote" style="margin-top:0" role="status"></div></section>
+    <button type="button" id="vfLigne" class="hide"></button>
+    <div id="verif">
+    <section><h2>À afficher au KVB</h2><div id="kvb"></div><div class="note" id="kvbNote" style="margin-top:0" role="status"></div><button class="mini hide" id="vfOk">C'est vérifié</button></section>
     <section><h2>Bulletin de freinage</h2><div class="note" id="bfNote" style="margin-top:0"></div><div id="bfListe"></div><div id="docQ"></div>
       <button class="mini hide" id="docStop" style="background:var(--rouge);color:#fff">Arrêter</button>
       <button class="mini sec" id="docPhoto">Prendre en photo</button> <button class="mini sec" id="docFich">Choisir un fichier</button> <button class="mini sec" id="docSup">Retirer ce document</button>
@@ -231,6 +236,7 @@
       <div class="f"><label>Client</label><input data-k="client" ></div>
       <button class="mini sec" id="cpVide">Effacer la composition</button>
     </section>
+    </div>
     <section>
       <h2>Circulation</h2>
       <div class="f"><label>Numéro de train</label><input data-k="numTrain" inputmode="numeric"><div class="chips" id="numChoix"></div></div>
@@ -405,6 +411,7 @@
 <dialog id="dlgEt"><h2 id="etTitre"></h2><div id="etCorps"></div><p class="err" id="etMsg" role="alert"></p><button class="mini" id="etOk">Enregistrer</button> <button class="mini sec" id="etNon">Annuler</button> <button class="mini sec" id="etSup">Enlever</button> <button class="mini sec" id="etOrig">Remettre d'origine</button></dialog>
 <dialog id="dlgRe" aria-labelledby="reT"><h2 id="reT"></h2><p id="reG" class="note"></p><div class="f"><label for="reK">PK lu sous le signal</label><input id="reK" type="text" inputmode="decimal" autocomplete="off" placeholder="683,42"></div><p class="err" id="reMsg" role="alert"></p><button class="mini" id="reVal">Enregistrer ce PK</button> <button class="mini sec" id="reGps">Garder le GPS</button> <button class="mini sec" id="reNon">Annuler la reprise</button></dialog>
 <dialog id="dlgPh" aria-labelledby="phT"><h2 id="phT"></h2><textarea id="phTx" aria-labelledby="phT"></textarea><p class="err" id="phMsg" role="alert"></p><button class="mini" id="phOk">Enregistrer</button> <button class="mini sec" id="phSup">Supprimer</button> <button class="mini sec" id="phNon">Annuler</button></dialog>
+<dialog id="dlgMemo" aria-label="Mémo"><div id="memoCorps"></div><button class="mini" id="memoOk">Fermer</button></dialog>
 <dialog id="dlgNum"><h2>Numéros du trajet</h2><div id="numCorps"></div><button class="mini" id="numOk">Fermer</button></dialog>
 <dialog id="dlgPort" aria-labelledby="ppT"><div class="fih"><b id="ppT"></b><button id="ppF" aria-label="Fermer">✕</button></div><div id="ppP"></div><div class="ppb"><button id="ppA">Page précédente</button><span id="ppN"></span><button id="ppB">Page suivante</button></div></dialog>
 <dialog id="dlgFi" aria-labelledby="fiT"><div class="fih"><button id="fiR" aria-label="Fiche précédente" class="hide">‹</button><b id="fiT"></b><button id="fiZ" aria-label="Agrandir">＋</button><button id="fiF" aria-label="Fermer">✕</button></div><div id="fiP"></div></dialog>
@@ -568,13 +575,24 @@ var BF_OUV=false;
 
 /* ---------- KVB : présenté comme le pupitre ---------- */
 function majKVB(){
-  var r=KVB(B,SUG.kvb), z=$('kvb'), n=$('kvbNote'), ch=function(s,k){ s=s||'–––'.slice(0,k); return s.split('').map(function(c){ return '<b>'+c+'</b>'; }).join(''); };
+  var r=majKVB.r=KVB(B,SUG.kvb), z=$('kvb'), n=$('kvbNote'), ch=function(s,k){ s=s||'–––'.slice(0,k); return s.split('').map(function(c){ return '<b>'+c+'</b>'; }).join(''); };
   z.innerHTML='<div><small>V</small><p>'+ch(r.v,2)+'</p></div><div><small>L</small><p>'+ch(r.l,1)+'</p></div><div class="dec"><small>D</small><p>'+ch(r.d,3)+'</p></div><div class="cl"><span'+(r.c==='ME'?' class="on"':'')+'>ME</span><span'+(r.c==='MA'?' class="on"':'')+'>MA</span></div>';
   z.setAttribute('role','img'); z.setAttribute('aria-label','KVB : vitesse '+(r.v||'inconnue')+', longueur '+(r.l||'inconnue')+', décélération '+(r.d||'inconnue')+', '+(r.c||''));
   var lim=J&&J.bf&&!J.bf.autre&&J.bf.vmax ? 'Un transport est limité à '+J.bf.vmax+' km/h : adapte la vitesse. ' : '';
   n.className='note'+(r.err||lim?' alerte':''); n.textContent = (J&&J.bf&&J.bf.apercu&&!J.bf.autre?'Calcul provisoire (Preview). ':'')+(r.err || (r.manque.length ? 'Il manque '+r.manque.join(', ')+'.' : lim+r.det+(r.d?' Vérifie avec la fiche 7030 avant de valider.':'')));
   if(r.bas) BF.push({id:'bf:kvb',niv:'ko',titre:'Masse freinée trop faible pour le KVB',valeur:'',max:'',detail:r.err,fix:null});
 }
+
+// Une fois vérifié, tout ce bloc tient sur une ligne. Il se rouvre seul si un chiffre change, si un autre bulletin arrive ou s'il y a une erreur.
+function signeVerif(){ var f=J.bf; return JSON.stringify(['nbVeh','longueur','masse','masseFreinee','matDang','chargeD','indice','p100'].map(function(k){ return String(B[k]===undefined?'':B[k]); }).concat(f?[f.recu,!!f.apercu]:[])); }
+function majVerif(){
+  if(!J) return; var r=majKVB.r, f=J.bf, l=lireCache('bs_verif')||{}, pret=!!r&&!r.err&&!r.manque.length&&!questions(f).length&&!BF.some(function(x){ return x.niv==='ko'; })&&!manques().some(function(x){ return /^(nbVeh|longueur|masse|masseFreinee|indice)$/.test(x.k); }), plie=pret&&l[J.jour]===signeVerif(), z=$('vfLigne');
+  $('vfOk').classList.toggle('hide',!pret); $('verif').classList.toggle('hide',plie); z.classList.toggle('hide',!plie); if(!plie) return;
+  var t=[B.nbVeh&&B.nbVeh+' véh.',B.longueur&&B.longueur+' m',B.masse&&B.masse+' t',B.indice,f&&!f.autre&&f.vmax?'limité à '+f.vmax+' km/h':'',f&&f.apercu&&!f.autre?'bulletin provisoire':'',B.matDang?'matières dangereuses':''].filter(Boolean).join(', ');
+  z.innerHTML='<i>✓</i><span><b>KVB '+esc(r.v)+' / '+esc(r.l)+' / '+esc(r.d)+' '+esc(r.c||'')+'</b><small>'+esc(t)+'</small></span><em>Revoir</em>';
+}
+$('vfOk').onclick=function(){ if(!J) return; var l=lireCache('bs_verif')||{}, n={}; JOURS.forEach(function(j){ if(l[j.jour]) n[j.jour]=l[j.jour]; }); n[J.jour]=signeVerif(); ecrireCache('bs_verif',n); majVerif(); window.scrollTo(0,0); };
+$('vfLigne').onclick=function(){ var l=lireCache('bs_verif')||{}; delete l[J.jour]; ecrireCache('bs_verif',l); majVerif(); };
 
 /* ---------- Document ajouté depuis le téléphone (PDF) ---------- */
 var DOC_OCC=false;
@@ -657,7 +675,7 @@ function garderTTE(sv){
   if(JSON.stringify(h)!==a) ecrireCache('bs_tte',h); return h;
 }
 function majRegles(){
-  majBF(); majKVB(); majDoc();
+  majBF(); majKVB(); majDoc(); majVerif();
   var L=SUG.limites, PR=[]; REG=[];
   if(J && L){ try{ var sv=JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }); REG=REGLES.controler(sv, J.jour, L, garderTTE(sv), (DOCS||{}).planning); PR=REGLES.primes(sv, J.jour, L); ajouterMarge(sv); }catch(e){ console.error(e); } }
   rendrePrimes(PR);
@@ -953,7 +971,7 @@ function avance(el,ev){
   }
 }
 function chargerJour(j){
-  J=j; var x=lireB(j); B=x.b; T=x.t;
+  J=j; var x=lireB(j); B=x.b; T=x.t; clearTimeout(chargerJour.t); chargerJour.t=setTimeout(function(){ if(TOKEN&&navigator.onLine) garderDocs(); },4000);
   B.incidents.forEach(function(i){ i.voieType={'Voie principale':'VP','Voie de service':'VS'}[i.voieType]||i.voieType; i.actions=i.actions||[]; });
   autoB(B,T); $('msg').textContent='';
   if(!B.manDep) B.manDep='0'; if(!B.manArr) B.manArr='0';
@@ -1013,11 +1031,11 @@ function posLigne(centre){
     if(np!==FTproch || centre){ if(centre || Date.now()-TOUCHE>20000){ FTproch=np; centrer(); } } NPICI=np; boutonIci();
   } else { for(var q=0;q<L.length;q++) L[q].classList.remove('passe','proch','ici'); FTproch=-1; NPICI=-1; boutonIci();
     if(!h) h='<small>'+(GPSerr||(GPSid!==null?'Recherche de ta position…':'Ta position reste dans le téléphone, elle n\'est envoyée nulle part.'))+'</small>'; }
-  if(!p) h+=arretHTML(null);
+  if(!p) h+=arretHTML(null); h+=memoHTML(p);
   if(GPSid===null) h+='<button class="mini" id="ftGo">Suivre ma position</button>';
   if(DOIGT && Date.now()-DOIGT<3000){ versNatif(p,GPSerr||(p?'':'Recherche de ta position'),vieux); return; }
   if(h===posLigne.h && z.firstChild){ versNatif(p,GPSerr||(p?'':GPS?'Hors de la ligne prévue':'Recherche de ta position'),vieux); return; } posLigne.h=h;
-  z.innerHTML=h; if($('ftArr')) $('ftArr').onclick=voirArret; if($('reOk')) $('reOk').onclick=function(){ REP=null; posLigne(); }; if($('reSai')) $('reSai').onclick=saisirR; if($('ftGo')) $('ftGo').onclick=lanceGPS; if($('etR')) $('etR').onclick=noterR;
+  z.innerHTML=h; if($('ftArr')) $('ftArr').onclick=voirArret; if($('ftMemo')) $('ftMemo').onclick=function(){ ouvrirMemo(memoICI(p)); }; if($('reOk')) $('reOk').onclick=function(){ REP=null; posLigne(); }; if($('reSai')) $('reSai').onclick=saisirR; if($('ftGo')) $('ftGo').onclick=lanceGPS; if($('etR')) $('etR').onclick=noterR;
   versNatif(p,GPSerr||(p?'':GPS?'Hors de la ligne prévue':'Recherche de ta position'),vieux);
 }
 // Revenir à l'endroit où je suis : la ligne « Tu es ici » se place juste sous le bandeau
@@ -1033,6 +1051,10 @@ function versNatif(p,msg,vieux){
   if(!NATIF||GPSid===null) return; if(!p){ NATIF.etat(JSON.stringify({msg:msg})); return; }
   var o={pk:horsPK(p.ligne)?'port':pkTxt(p.pk),moi:vieux<=15&&GPS.v>=0&&GPS.v!==null?Math.round(GPS.v*3.6):-1,gare:p.apres?p.apres.nom:'',reste:p.apres?kmTxt(p.reste)+' km':''}, s=ETO&&ETUDE.etat(ETO,p.km,longTrain());
   if(s&&s.v!==null){ o.v=s.v; o.bas=s.v<s.ligne||!!s.tiv||s.queue>0; if(s.suivant){ o.sv=s.suivant.v; o.sd=s.suivant.dans<1?Math.max(0,Math.round(s.suivant.dans*100)*10)+' m':kmTxt(s.suivant.dans)+' km'; } }
+  var im=ETO&&ETUDE.important(ETO,p.km), ds=s&&s.suivant?s.suivant.dans:1e9;
+  if(im&&im.dans<=ds){ var pres=im.dans<1||im.e.np||horsPK(im.e.l), m=im.dans<1?Math.max(0,Math.round(im.dans*100)*10)+' m':kmTxt(im.dans)+' km';
+    // Une vitesse arrive juste derrière : les deux, en plus court. Sinon le repère seul, avec son PK
+    if(ds<3) o.pk+='  '+im.c+(im.dans>0.02?' '+m:''); else { o.pk+='  '+im.t+(im.dans<=0.02?'':pres?' dans '+m:' à '+pkTxt(im.e.k)); delete o.sv; delete o.sd; o.moi=-1; } }
   NATIF.etat(JSON.stringify(o));
 }
 var DOIGT=0; $('ftPos').addEventListener('pointerdown',function(){ DOIGT=Date.now(); }); ['pointerup','pointercancel'].forEach(function(n){ window.addEventListener(n,function(){ setTimeout(function(){ DOIGT=0; },60); }); });
@@ -1084,7 +1106,7 @@ function garesET(){ var prem=function(t){ return ETUDE.simple(t).split(' ')[0]; 
   ETO.R.forEach(function(e){ if(e.t!=='gare') return; FT.G.forEach(function(g){ if(g.km!==undefined && Math.abs(g.km-e.km)<1.2 && prem(g.nom)===prem(e.x)){ g.km=e.km; g.pk=e.k; delete g.approx; } }); }); }
 // Liste : gares de la marche et éléments de l'étude, dans l'ordre du trajet
 function rangsET(){
-  var L=[], det=ETO?ETO.R.filter(function(e){ return !e.inutile && (ETDET || (e.t!=='pn' && e.t!=='ipcs' && e.t!=='pre')); }):[], km=0, prem=function(t){ return ETUDE.simple(t).split(' ')[0]; };
+  var L=[], det=ETO?ETO.R.filter(function(e){ return e.t!=='recap' && !e.inutile && (ETDET || (e.t!=='pn' && e.t!=='ipcs' && e.t!=='pre')); }):[], km=0, prem=function(t){ return ETUDE.simple(t).split(' ')[0]; };
   FT.G.forEach(function(g,i){ if(g.km!==undefined) km=g.km; L.push({km:km,o:0,g:g,i:i}); });
   det.forEach(function(e){
     if(e.t==='gare'){ var r=L.filter(function(x){ return x.g && x.g.km!==undefined && Math.abs(x.km-e.km)<1.2 && prem(x.g.nom)===prem(e.x); })[0]; if(r){ r.e=e; r.km=e.km; return; } }
@@ -1119,12 +1141,29 @@ function rangHTML(x,k){
   else { ic='<span class="pan '+cl+(e.ok||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkEl(e.k)+' à '+pkEl(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
   return '<button type="button" class="et '+cl+(e.change||e.perso?' mien':'')+'" data-et="'+k+'"><i></i>'+ic+'<span>'+(t?'<b>'+t+'</b>':dirET(e))+'<small>'+d+'</small></span></button>';
 }
+// Mémos de départ et d'arrivée : dans une fenêtre, pas dans la liste
+function memosET(){ return ETO?ETO.R.filter(function(e){ return e.t==='recap'; }):[]; }
+function memoICI(p){ var parti=(SU.jour===(J&&J.jour)&&SU.dep)||(T.depReelle&&B.depReelle); return memosET().filter(function(e){ var dep=e.km<FT.km/2; return dep?(p?p.km<e.km+2:!parti):!!p&&FT.km-p.km<15; })[0]; }
+function memoHTML(p){ var e=memoICI(p), parti=(SU.jour===(J&&J.jour)&&SU.dep)||(T.depReelle&&B.depReelle); if(!e&&ETO&&!parti&&(!p||p.km<2)) return '<button type="button" class="memo" id="ftMemo">Mémo de départ</button>'; return e?'<button type="button" class="memo" id="ftMemo">'+(e.km<FT.km/2?'Mémo de départ':'Mémo d\'arrivée')+'</button>':''; }
+function ouvrirMemo(e){
+  if(!ETO) return; var l=memosET(); if(e) l=[e].concat(l.filter(function(x){ return x!==e; }));
+  // Canal radio à chaque changement, puis les endroits où toucher au panto ou à la traction de ligne
+  var c=[], tr=ETO.R.filter(function(x){ var k=ETUDE.court(x); return k&&!/^annonce/i.test(k[0])&&/panto|section/i.test(k[0]); });
+  ETO.Z.forEach(function(z){ if(z.gsmr&&(!c.length||c[c.length-1].g!==z.gsmr)) c.push({g:z.gsmr,km:z.deb}); });
+  $('memoCorps').innerHTML=(ETO.N.length?'<h2>Livret'+(ETO.N.length>1?'s':'')+' '+ETO.N.map(function(x){ return x.n; }).join(', ')+'</h2>':'')+
+    (c.length?'<p class="mr"><b>GSM-R</b><span>'+c.map(function(x,n){ return n?'canal '+x.g+' vers '+esc(gareA(x.km)):'canal '+x.g; }).join(', puis ')+'</span></p>':'')+
+    (tr.length?'<p class="mr"><b>Courant</b><span>'+tr.map(function(x){ return esc(ETUDE.court(x)[0])+(horsPK(x.l)?'':' au PK '+pkEl(x.k)+(x.k<5?', '+esc(gareA(x.km)):'')); }).join('<br>')+'</span></p>':'')+l.map(function(x,n){ return '<h3>'+esc(x.x)+'</h3><ol>'+String(x.d||'').split('\n').filter(Boolean).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ol><button type="button" class="mini sec" data-memo="'+n+'">Modifier</button>'; }).join('');
+  $('memoCorps').querySelectorAll('[data-memo]').forEach(function(b){ b.onclick=function(){ $('dlgMemo').close(); editerET(l[+b.dataset.memo]); }; });
+  $('dlgMemo').showModal(); $('dlgMemo').scrollTop=0;
+}
+$('memoOk').onclick=function(){ $('dlgMemo').close(); };
 function outilsET(){
   var z=$('etOutils'); if(!ET.base || !FT || !FT.t.length){ z.innerHTML=''; return; }
   var c=catEtude(), cs=['MA100','ME100','ME120']; if(cs.indexOf(c)<0) cs.push(c);
   z.innerHTML='<div class="ch">'+cs.map(function(x){ return '<button type="button" data-c1="'+x+'"'+(x===c?' class="on"':'')+'>'+x+'</button>'; }).join('')+'</div>'+
     (ETCAT||catBulletin()?'':'<p class="note" style="margin:6px 0 0">Indice pas encore connu : MA100 par défaut. Il suivra ton bulletin de freinage.</p>')+
-    '<div class="etb"><button type="button" class="mini sec" id="etPlus">Ajouter</button><button type="button" class="mini sec" id="etDet" aria-pressed="'+ETDET+'">'+(ETDET?'Moins':'Plus')+' de détails</button><button type="button" class="mini sec" id="etNum">Numéros</button>'+(GPSid!==null?'<button type="button" class="mini sec" id="etStop">Arrêter le suivi</button>':'')+(NATIF&&!NATIF.bandeauOk()?'<button type="button" class="mini" id="etBand">Activer le petit bandeau</button>':'')+(NATIF&&NATIF.bandeauOk()&&!NATIF.batterieOk()?'<button type="button" class="mini" id="etBat">Ne pas couper en arrière-plan</button>':'')+'</div>';
+    '<div class="etb">'+(infoDoc('marche')?'<button type="button" class="mini sec" id="etFiche">Fiche train</button>':'')+(ETO?'<button type="button" class="mini sec" id="etMemo">Mémo</button>':'')+'<button type="button" class="mini sec" id="etPlus">Ajouter</button><button type="button" class="mini sec" id="etDet" aria-pressed="'+ETDET+'">'+(ETDET?'Moins':'Plus')+' de détails</button><button type="button" class="mini sec" id="etNum">Numéros</button>'+(GPSid!==null?'<button type="button" class="mini sec" id="etStop">Arrêter le suivi</button>':'')+(NATIF&&!NATIF.bandeauOk()?'<button type="button" class="mini" id="etBand">Activer le petit bandeau</button>':'')+(NATIF&&NATIF.bandeauOk()&&!NATIF.batterieOk()?'<button type="button" class="mini" id="etBat">Ne pas couper en arrière-plan</button>':'')+'</div>';
+  if($('etFiche')) $('etFiche').onclick=function(){ ouvrirPort('marche'); }; if($('etMemo')) $('etMemo').onclick=function(){ ouvrirMemo(); };
   if($('etBat')) $('etBat').onclick=function(){ NATIF.demanderBatterie(); };
   if($('etStop')) $('etStop').onclick=function(){ arretGPS(); posLigne(); toast('Suivi arrêté'); }; if($('etBand')) $('etBand').onclick=function(){ NATIF.demanderBandeau(); };
   z.querySelectorAll('[data-c1]').forEach(function(b){ b.onclick=function(){ ETCAT=b.dataset.c1; majLigne(true); }; });
@@ -1243,7 +1282,7 @@ function suivreHoraire(p){
   if(!J||!FT||FTcle.split('|')[0]!==J.jour) return; if(SU.jour!==J.jour) SU={jour:J.jour};
   var t=Date.now(), j=J.jour.split('/'), age=t-new Date(+j[2],+j[1]-1,+j[0]).getTime(); if(!(age>=0 && age<36*3600000)) return;
   var hp=/^(\d\d):(\d\d)$/.exec(B.depPrevue||''); if(hp){ SU.prevu=new Date(+j[2],+j[1]-1,+j[0],+hp[1],+hp[2]).getTime(); if(B.psReelle && B.depPrevue<B.psReelle) SU.prevu+=86400000; } else delete SU.prevu;
-  var r=ETUDE.horaire(SU,p,GPS.lat,GPS.lon,t,FT.km); if(t-(suivreHoraire.t||0)>20000){ suivreHoraire.t=t; ecrireCache('bs_suivi',SU); } if(!r) return;
+  var r=ETUDE.horaire(SU,p,GPS.lat,GPS.lon,t,FT.km,GPS.v); if(t-(suivreHoraire.t||0)>20000){ suivreHoraire.t=t; ecrireCache('bs_suivi',SU); } if(!r) return;
   var d=r.dep?'dep':'arr', k=d+'Reelle', prevu=B[d+'Prevue'], x=new Date(r[d]), h=('0'+x.getHours()).slice(-2)+':'+('0'+x.getMinutes()).slice(-2), e=prevu?sdiff(prevu,h):0;
   ecrireCache('bs_suivi',SU);
   if(e>300 || e<(d==='arr'&&SU.dep?-300:-60)) return;            // trop loin de l'heure prévue : ce n'est pas ce train (en fret, une grosse avance est normale)
@@ -1504,34 +1543,40 @@ function lireDocs(){
   google.script.run.withSuccessHandler(function(d){ if(!d) return; DOCS={planning:d.planning||DOCS.planning,sete:d.sete||DOCS.sete}; ecrireCache('bs_docs',DOCS); if(J){ majPort(); majRegles(); } garderDocs(); }).withFailureHandler(function(){}).getDocuments();
 }
 // Copie dans le téléphone à l'avance : à la grille du port, il faut que ça s'ouvre même sans réseau
-function garderDocs(){ var S=DOCS.sete||{}; return ['acces','clo'].reduce(function(p,k){ return p.then(function(){ return S[k]?copieDoc(k).catch(function(){}):null; }); },Promise.resolve()).then(function(){ if(J) majPort(); }); }
+var TITRES={acces:'Autorisation d\'accès',clo:'Consigne du port de Sète',marche:'Fiche train',bf:'Bulletin de freinage'};
+function infoDoc(k){ return k==='marche'?(J&&J.prefill.docMarche||null):k==='bf'?(J&&(J.bf&&J.bf.doc||J.bf0&&J.bf0.doc)||null):(DOCS.sete||{})[k]||null; }
+// Les PDF des trains qui ne sont plus dans la liste des journées quittent le téléphone
+function purgeDocs(){ var g={}; if(!JOURS.length) return; JOURS.forEach(function(j){ [j.prefill.docMarche,j.bf&&j.bf.doc,j.bf0&&j.bf0.doc].forEach(function(d){ if(d) g['train_'+d.v]=1; }); });
+  return baseDoc('readonly',function(s){ return s.getAllKeys(); }).then(function(l){ l=(l||[]).filter(function(k){ return /^train_/.test(k)&&!g[k]; }); return l.length?baseDoc('readwrite',function(s){ var r; l.forEach(function(k){ r=s.delete(k); }); return r; }):null; }).catch(function(){}); }
+function garderDocs(){ return ['acces','clo','marche','bf'].reduce(function(p,k){ return p.then(function(){ return infoDoc(k)?copieDoc(k).catch(function(){}):null; }); },Promise.resolve()).then(function(){ if(J) majPort(); return purgeDocs(); }); }
 function copieDoc(k){
-  var i=(DOCS.sete||{})[k]; if(!i) return Promise.reject(new Error('Document absent de tes mails.'));
-  if(copieDoc[k]) return copieDoc[k];
-  return copieDoc[k]=litDoc('sete_'+k).catch(function(){ return null; }).then(function(x){
+  var i=infoDoc(k), tr=k==='marche'||k==='bf', c=i&&(tr?'train_'+i.v:'sete_'+k); if(!i) return Promise.reject(new Error('Document absent de tes mails.'));
+  if(copieDoc[c]) return copieDoc[c];
+  return copieDoc[c]=litDoc(c).catch(function(){ return null; }).then(function(x){
     if(x && x.v===i.v) return x;
-    var T=[], suite=function(n){ return n>=i.morceaux?T:appelAPI('morceauSete',[k,n,i.v]).then(function(b){ var s=atob(b), u=new Uint8Array(s.length); for(var q=0;q<s.length;q++) u[q]=s.charCodeAt(q); T.push(u); return suite(n+1); }); };
-    return Promise.resolve(suite(0)).then(function(){ var r={v:i.v,b:new Blob(T,{type:'application/pdf'})}; return ecritDoc('sete_'+k,r).then(function(){ return r; },function(){ return r; }); }).catch(function(e){ if(x) return x; throw e; });
-  }).then(function(r){ copieDoc[k]=null; return r; },function(e){ copieDoc[k]=null; throw e; });
+    var T=[], suite=function(n){ return n>=i.morceaux?T:(tr?appelAPI('morceauTrain',[i.v,n]):appelAPI('morceauSete',[k,n,i.v])).then(function(b){ var s=atob(b), u=new Uint8Array(s.length); for(var q=0;q<s.length;q++) u[q]=s.charCodeAt(q); T.push(u); return suite(n+1); }); };
+    return Promise.resolve(suite(0)).then(function(){ var r={v:i.v,b:new Blob(T,{type:'application/pdf'})}; return ecritDoc(c,r).then(function(){ return r; },function(){ return r; }); }).catch(function(e){ if(x) return x; throw e; });
+  }).then(function(r){ copieDoc[c]=null; return r; },function(e){ copieDoc[c]=null; throw e; });
 }
 function jourFr(d){ return d?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4):''; }
 // Départ du port de Sète : l'autorisation est là, à ouvrir d'un appui. Elle s'en va une fois le train parti.
 function majPort(){
   var z=$('port'), p=J&&J.prefill||{}, S=DOCS.sete||{}, dep=p.siteDep==='STE/FM', arr=p.siteArr==='STE/FM', a=S.acces, parti=(SU.jour===(J&&J.jour)&&SU.dep)||(T.depReelle&&B.depReelle), j=J?J.jour.split('/').reverse().join('-'):'';
-  var voir=TAB==='train' && j>=new Date(Date.now()-864e5).toISOString().slice(0,10) && ((dep&&!parti)||(arr&&S.clo)); z.classList.toggle('hide',!voir); if(!voir){ z.innerHTML=''; return; }
+  var port=j>=new Date(Date.now()-864e5).toISOString().slice(0,10) && ((dep&&!parti)||(arr&&S.clo)), voir=TAB==='train' && (port||infoDoc('marche')||infoDoc('bf')); z.classList.toggle('hide',!voir); if(!voir){ z.innerHTML=''; return; }
   var perime=a&&a.au&&(j>a.au||a.du&&j<a.du), h='';
-  if(dep) h+='<button type="button" id="paAcc"'+(!a||perime?' class="ko"':'')+'>Autorisation d\'accès au port de Sète<small>'+(!a?(DOCS.sete?'Pas trouvée : envoie-toi le PDF par mail':'Touche « Actualiser les mails »'):perime?'Pas valable ce jour-là : du '+jourFr(a.du)+' au '+jourFr(a.au):a.au?'Valable jusqu\'au '+jourFr(a.au)+'. À montrer à l\'entrée':'À montrer à l\'entrée')+'</small></button>';
-  if(S.clo) h+='<button type="button" id="paClo">Schéma du port</button>';
-  z.innerHTML=h; if($('paAcc')) $('paAcc').onclick=function(){ if(a) ouvrirPort('acces'); else $('actu').click(); }; if($('paClo')) $('paClo').onclick=function(){ ouvrirPort('clo'); };
+  if(port&&dep&&!parti) h+='<button type="button" id="paAcc"'+(!a||perime?' class="ko"':'')+'>Autorisation d\'accès au port de Sète<small>'+(!a?(DOCS.sete?'Pas trouvée : envoie-toi le PDF par mail':'Touche « Actualiser les mails »'):perime?'Pas valable ce jour-là : du '+jourFr(a.du)+' au '+jourFr(a.au):a.au?'Valable jusqu\'au '+jourFr(a.au)+'. À montrer à l\'entrée':'À montrer à l\'entrée')+'</small></button>';
+  ['marche','bf'].forEach(function(k){ if(infoDoc(k)) h+='<button type="button" class="doc" data-doc="'+k+'">'+TITRES[k]+'</button>'; });
+  if(port&&S.clo) h+='<button type="button" class="doc" data-doc="clo">Schéma du port</button>';
+  z.innerHTML=h; if($('paAcc')) $('paAcc').onclick=function(){ if(a) ouvrirPort('acces'); else $('actu').click(); }; z.querySelectorAll('[data-doc]').forEach(function(b){ b.onclick=function(){ ouvrirPort(b.dataset.doc); }; });
 }
 var PP={k:'',pdf:null,n:1,t:0};
 function ouvrirPort(k){
-  var i=DOCS.sete[k], t=++PP.t; PP.k=k; PP.pdf=null; $('ppT').textContent=k==='acces'?'Autorisation d\'accès':'Consigne du port de Sète'; $('ppN').textContent=''; $('ppP').innerHTML='<p>Ouverture…</p>'; $('ppP').classList.remove('gros'); if(!$('dlgPort').open) $('dlgPort').showModal();
+  var i=infoDoc(k), t=++PP.t; if(!i) return; PP.k=k; PP.v=i.v; PP.pdf=null; $('ppT').textContent=TITRES[k]; $('ppN').textContent=''; $('ppP').innerHTML='<p>Ouverture…</p>'; $('ppP').classList.remove('gros'); if(!$('dlgPort').open) $('dlgPort').showModal();
   copieDoc(k).then(function(r){ return r.b.arrayBuffer(); }).then(function(b){ return ouvrePdf(new Uint8Array(b)); }).then(function(p){ if(t!==PP.t) return; PP.pdf=p; var v=lireCache('bs_page_'+k)||{}; pagePort(v.v===i.v?v.n:i.page); })
     .catch(function(e){ if(t===PP.t) $('ppP').innerHTML='<p>'+esc('Document non affiché : '+msgErr(e))+'</p>'; });
 }
 function pagePort(n){
-  var p=PP.pdf, t=++PP.t, z=$('ppP'); if(!p) return; PP.n=n=Math.max(1,Math.min(p.numPages,n)); ecrireCache('bs_page_'+PP.k,{v:DOCS.sete[PP.k].v,n:n});
+  var p=PP.pdf, t=++PP.t, z=$('ppP'); if(!p) return; PP.n=n=Math.max(1,Math.min(p.numPages,n)); ecrireCache('bs_page_'+PP.k,{v:PP.v,n:n});
   $('ppN').textContent=n+' / '+p.numPages; $('ppA').disabled=n===1; $('ppB').disabled=n===p.numPages;
   p.getPage(n).then(function(g){ var w=g.getViewport({scale:1}).width, c=document.createElement('canvas'), vp=g.getViewport({scale:Math.min(2200,Math.round(z.clientWidth*(devicePixelRatio||1)*2))/w}); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
     return g.render({canvas:c,canvasContext:c.getContext('2d'),viewport:vp}).promise.then(function(){ if(t!==PP.t) return; z.innerHTML=''; z.appendChild(c); z.scrollTo(0,0); }); }).catch(function(e){ if(t===PP.t) z.innerHTML='<p>'+esc('Page non affichée : '+(e&&e.message||e))+'</p>'; });
