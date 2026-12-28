@@ -212,10 +212,11 @@
   <button id="alerte" class="hide"></button>
 
   <div data-page="train">
+    <section><h2>À afficher au KVB</h2><div id="kvb"></div><div class="note" id="kvbNote" style="margin-top:0" role="status"></div></section>
     <button type="button" id="vfLigne" class="hide"></button>
     <div id="verif">
-    <section><h2>À afficher au KVB</h2><div id="kvb"></div><div class="note" id="kvbNote" style="margin-top:0" role="status"></div><button class="mini hide" id="vfOk">C'est vérifié</button></section>
     <section><h2>Bulletin de freinage</h2><div class="note" id="bfNote" style="margin-top:0"></div><div id="bfListe"></div><div id="docQ"></div>
+      <button class="mini hide" id="vfOk">C'est vérifié</button>
       <button class="mini hide" id="docStop" style="background:var(--rouge);color:#fff">Arrêter</button>
       <button class="mini sec" id="docPhoto">Prendre en photo</button> <button class="mini sec" id="docFich">Choisir un fichier</button> <button class="mini sec" id="docSup">Retirer ce document</button>
       <div class="err" id="docMsg" role="status"></div>
@@ -583,13 +584,13 @@ function majKVB(){
   if(r.bas) BF.push({id:'bf:kvb',niv:'ko',titre:'Masse freinée trop faible pour le KVB',valeur:'',max:'',detail:r.err,fix:null});
 }
 
-// Une fois vérifié, tout ce bloc tient sur une ligne. Il se rouvre seul si un chiffre change, si un autre bulletin arrive ou s'il y a une erreur.
+// Une fois vérifiés, le bulletin et la composition tiennent sur une ligne ; le KVB reste toujours affiché en grand. Il se rouvre seul si un chiffre change, si un autre bulletin arrive ou s'il y a une erreur.
 function signeVerif(){ var f=J.bf; return JSON.stringify(['nbVeh','longueur','masse','masseFreinee','matDang','chargeD','indice','p100'].map(function(k){ return String(B[k]===undefined?'':B[k]); }).concat(f?[f.recu,!!f.apercu]:[])); }
 function majVerif(){
   if(!J) return; var r=majKVB.r, f=J.bf, l=lireCache('bs_verif')||{}, pret=!!r&&!r.err&&!r.manque.length&&!questions(f).length&&!BF.some(function(x){ return x.niv==='ko'; })&&!manques().some(function(x){ return /^(nbVeh|longueur|masse|masseFreinee|indice)$/.test(x.k); }), plie=pret&&l[J.jour]===signeVerif(), z=$('vfLigne');
   $('vfOk').classList.toggle('hide',!pret); $('verif').classList.toggle('hide',plie); z.classList.toggle('hide',!plie); if(!plie) return;
   var t=[B.nbVeh&&B.nbVeh+' véh.',B.longueur&&B.longueur+' m',B.masse&&B.masse+' t',B.indice,f&&!f.autre&&f.vmax?'limité à '+f.vmax+' km/h':'',f&&f.apercu&&!f.autre?'bulletin provisoire':'',B.matDang?'matières dangereuses':''].filter(Boolean).join(', ');
-  z.innerHTML='<i>✓</i><span><b>KVB '+esc(r.v)+' / '+esc(r.l)+' / '+esc(r.d)+' '+esc(r.c||'')+'</b><small>'+esc(t)+'</small></span><em>Revoir</em>';
+  z.innerHTML='<i>✓</i><span><b>Bulletin et composition vérifiés</b><small>'+esc(t)+'</small></span><em>Revoir</em>';
 }
 $('vfOk').onclick=function(){ if(!J) return; var l=lireCache('bs_verif')||{}, n={}; JOURS.forEach(function(j){ if(l[j.jour]) n[j.jour]=l[j.jour]; }); n[J.jour]=signeVerif(); ecrireCache('bs_verif',n); majVerif(); window.scrollTo(0,0); };
 $('vfLigne').onclick=function(){ var l=lireCache('bs_verif')||{}; delete l[J.jour]; ecrireCache('bs_verif',l); majVerif(); };
