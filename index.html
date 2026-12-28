@@ -318,6 +318,7 @@
       <h2>Pause</h2>
       <div class="f"><div class="yn" data-t="pause"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
       <div class="g2 hide" id="zPause"><div class="f"><label>Début</label><input data-k="pauseDeb" type="time"></div><div class="f"><label>Fin</label><input data-k="pauseFin" type="time"></div></div>
+<p class="note hide" id="pauseNote"></p>
       <div class="f hide" id="zSansPause"><label>Pourquoi il n'y a pas eu de pause</label><textarea data-k="justifPause"></textarea></div>
     </section>
   </div>
@@ -481,7 +482,7 @@ function autoB(b,t){
 /* ---------- Accès aux champs (b.xxx ou i.xxx = incident courant) ---------- */
 function inc(){ return B.incidents[cI]||null; }
 function get(k){ if(k.indexOf('i.')===0){var i=inc(); return i?i[k.slice(2)]:'';} return B[k]; }
-function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(k==='depReelle') arrProvisoire(); autoB(B,T); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
+function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(/^pause(Deb|Fin)$/.test(k)) T.pauseDeb=T.pauseFin=1; if(k==='depReelle') arrProvisoire(); if(J&&/^(arrReelle|depReelle|pause|pauseDeb|pauseFin)$/.test(k)){ var h0=JSON.stringify(B.trajets); calerApres(B,T,J.prefill||{},J.jour); if(JSON.stringify(B.trajets)!==h0) renderTrj(); } autoB(B,T); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
 function sansPhotos(l){ return l.map(function(i){ var c={}; Object.keys(i).forEach(function(k){ if(k!=='photos') c[k]=i[k]; }); return c; }); }
 function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=(k==='incidents')?sansPhotos(B.incidents):B[k]}); if(J.prefill&&J.prefill.lx) o._lx=1; if(J.prefill) o._c=photoCde(J.prefill);
   try{localStorage.setItem('bs:'+J.jour, JSON.stringify(o));}catch(e){} }
@@ -509,7 +510,7 @@ function maj(){
     document.querySelector('[data-k="'+x[0]+'"]').classList.toggle('ecart',!!(x[1] && B[x[0]])); });
   $('zSansPause').classList.toggle('hide',!!B.pause); $('zDet').classList.toggle('hide',B.motifCat!=='Circulation');
   $('zPS').classList.toggle('hide',!ps); $('zFS').classList.toggle('hide',!fs);
-  $('zPause').classList.toggle('hide',!B.pause);
+  $('zPause').classList.toggle('hide',!B.pause); $('pauseNote').classList.toggle('hide',!B.pause||!B.pauseAuto); $('pauseNote').textContent=B.pauseAuto?'Décalée après ton arrivée réelle. Commande : '+B.pauseAuto+'.':'';
   $('zEps').classList.toggle('hide',!!B.eps);
   $('zAte').classList.toggle('hide',!B.ate);
   $('zRegul').classList.toggle('hide',!B.regul);
@@ -564,6 +565,7 @@ function suivreCde(s,j){
   var p=j.prefill, n=photoCde(p), o=s._c, d=j.jour.split('/'), avant=JSON.stringify([s.trajets,s.pause,s.pauseDeb,s.pauseFin]);
   if(o ? JSON.stringify(o)===JSON.stringify(n) : !(j.nb>1 && Date.now()-new Date(+d[2],d[1]-1,+d[0])<2*86400000)) return false;   // saisie d'avant cette version : seulement les journées en cours
   if(s.trajets){
+    s.trajets.forEach(function(x){ if(x.auto){ x.hd=x.auto[0]; x.ha=x.auto[1]; delete x.auto; } });
     var S=s.trajets, so=o?apparier(S,o.t,false):null, on=o?apparier(o.t,n.t,true):null, sn=o?null:apparier(S,n.t,false), vu={}, L=[];
     S.forEach(function(t,i){
       var x=o&&so[i]>=0?o.t[so[i]]:null, k=o?(x?on[so[i]]:-1):sn[i];
@@ -578,10 +580,42 @@ function suivreCde(s,j){
   if(!o || JSON.stringify(o.p)!==JSON.stringify(n.p)){ if(s.pause!==false || !n.p[0]) delete s.pause; delete s.pauseDeb; delete s.pauseFin; }
   s._c=n; return JSON.stringify([s.trajets,s.pause,s.pauseDeb,s.pauseFin])!==avant;
 }
+// Arrivée réelle plus tard que prévu : la pause et les trajets que la commande place après l'arrivée glissent à la suite, sans changer de durée.
+// Une heure que j'ai tapée ne bouge jamais. t.auto = heures de la commande avant décalage. À partir du 28/12/2026 : les bulletins d'avant ne changent pas.
+function relH(b,h){ return ((diff(b.psReelle||b.psPrevue||'00:00',h)||0)+120)%1440-120; }
+function calerApres(b,t,p,jour){
+  (b.trajets||[]).forEach(function(x){ if(x.auto){ x.hd=x.auto[0]; x.ha=x.auto[1]; delete x.auto; } });
+  var libre=b.pause&&!t.pauseDeb&&!t.pauseFin&&p.pauseDeb&&p.pauseFin, arr=p.arrReelle||p.arrPrevue; b.pauseAuto=''; if(libre){ b.pauseDeb=p.pauseDeb; b.pauseFin=p.pauseFin; }
+  if(!b.arrReelle||!arr||jour.split('/').reverse().join('')<'20261228') return;
+  var r=function(h){ return relH(b,h); }, L=[], ap=apparier(b.trajets||[],p.trajets||[],false), cur=r(b.arrReelle);
+  (b.trajets||[]).forEach(function(x,i){ var c=ap[i]>=0?p.trajets[ap[i]]:null; if(c&&c.hd&&c.ha&&x.hd&&x.ha&&r(c.hd)>=r(arr)) L.push({o:r(c.hd),x:x,hd:x.hd,ha:x.ha,m:x.hd===c.hd&&x.ha===c.ha}); });
+  if(b.pause&&b.pauseDeb&&b.pauseFin&&p.pauseDeb&&r(p.pauseDeb)>=r(arr)) L.push({o:r(p.pauseDeb),hd:b.pauseDeb,ha:b.pauseFin,m:libre});
+  L.sort(function(a,c){ return a.o-c.o; }).forEach(function(q){
+    var de=r(q.hd), fin=de+diff(q.hd,q.ha), n=cur-de;
+    if(q.m&&n>0){ var hd=addMin(q.hd,n), ha=addMin(q.ha,n); if(q.x){ q.x.auto=[q.hd,q.ha]; q.x.hd=hd; q.x.ha=ha; } else { b.pauseAuto=q.hd+' à '+q.ha; b.pauseDeb=hd; b.pauseFin=ha; } fin+=n; }
+    cur=Math.max(cur,fin); });
+}
+// Horaires qui se marchent dessus : train, trajets, pause, prise et fin de service
+var LE={'Véhicule de service':'le véhicule de service','Marche à pied':'la marche à pied','Avion':'l\'avion'};
+function conflitsH(b,p){
+  if(!b.psReelle&&!b.psPrevue) return [];
+  var L=[], O=[], r=function(h){ return relH(b,h); }, maj1=function(x){ return x.charAt(0).toUpperCase()+x.slice(1); }, add=function(hd,ha,n,d,f,k,k2,pg){ if(hd&&ha) L.push({a:r(hd),z:r(hd)+diff(hd,ha),hd:hd,ha:ha,n:n,d:d,f:f,k:k,k2:k2,p:pg}); };
+  if((p.legs||[]).length<2) add(b.depReelle,b.arrReelle,'le train','part','arrive','depReelle','arrReelle','train');
+  else if(b.arrReelle){ var g=p.legs[p.legs.length-1]; add(r(g.hd)<=r(b.arrReelle)?g.hd:b.arrReelle,b.arrReelle,'le train','part','arrive','','arrReelle','train'); }
+  (b.trajets||[]).forEach(function(t,i){ add(t.hd,t.ha,LE[t.mode]||'le '+t.mode.charAt(0).toLowerCase()+t.mode.slice(1),'part','arrive','trajet'+i+'.hd','trajet'+i+'.ha','trajets'); });
+  if(b.pause) add(b.pauseDeb,b.pauseFin,'la pause','commence','finit','pauseDeb','pauseFin','service');
+  L.sort(function(x,y){ return x.a-y.a||x.z-y.z; }); var av=null;
+  L.forEach(function(x){
+    if(b.psReelle&&x.a<0) O.push({k:x.k,p:x.p,t:maj1(x.n)+' '+x.d+' à '+x.hd,n:'Alors que ta prise de service est à '+b.psReelle+'.'});
+    if(av&&x.a<av.z){ var c=x.n==='le train'?{k:av.k2,p:av.p}:{k:x.k,p:x.p}; O.push({k:c.k,p:c.p,t:maj1(x.n)+' '+x.d+' à '+x.hd,n:'Alors que '+av.n+' '+av.f+' à '+av.ha+'.'}); }
+    if(!av||x.z>av.z) av=x; });
+  if(av&&b.fsReelle&&relH(b,b.fsReelle)<av.z) O.push({k:'fsReelle',p:'service',t:'Fin de service à '+b.fsReelle,n:'Alors que '+av.n+' '+av.f+' à '+av.ha+'.'});
+  return O;
+}
 function lireB(j){ var b=defauts(), t={}; Object.keys(j.prefill).forEach(function(k){ b[k]=JSON.parse(JSON.stringify(j.prefill[k])); });
   try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s && j.prefill.lx && !s._lx) preciserLieux(s,j.prefill);
     if(s){ var c0=JSON.stringify(s._c); if(suivreCde(s,j)) CDENEUVE[j.jour]=1; if(JSON.stringify(s._c)!==c0) localStorage.setItem('bs:'+j.jour,JSON.stringify(s)); }
-    if(s) Object.keys(s).forEach(function(k){ if(k==='_lx' || k==='_c' || s[k]==='' && BFK.indexOf(k)>=0) return; b[k]=s[k]; t[k]=1; }); }catch(e){} return {b:b,t:t}; }
+    if(s) Object.keys(s).forEach(function(k){ if(k==='_lx' || k==='_c' || s[k]==='' && BFK.indexOf(k)>=0) return; b[k]=s[k]; t[k]=1; }); }catch(e){} try{ calerApres(b,t,j.prefill,j.jour); }catch(e){ console.error(e); } return {b:b,t:t}; }
 // Heure limite de la journée, écrite en petit sous la règle qui bloque en premier. Calculée seulement quand l'onglet Règles est ouvert.
 function ajouterMarge(sv){
   var L=SUG.limites, plan=(DOCS||{}).planning; if(TAB!=='regles') return;
@@ -755,6 +789,7 @@ function manques(){
   if(!B.pause && !(B.justifPause||'').trim()) a('justifPause','Justification de l\'absence de pause','service',false);
   if(B.depReelle && !B.arrReelle) a('arrReelle','Heure d\'arrivée réelle','train',false);
   if(B.regul && !(B.retardMotif||'').trim()) a('retardMotif',B.signe==='-'?'Explication de l\'avance':'Explication du retard','train',false);
+  conflitsH(B,(J&&J.prefill)||{}).forEach(function(x){ l.push({k:x.k,t:x.t,p:x.p,b:false,n:x.n,bf:true}); });
   BF.forEach(function(r){ if(r.niv==='ko') l.push({k:'',t:r.titre+(r.valeur?' : '+r.valeur:''),p:'train',b:false,n:r.detail,bf:true}); });
   B.trajets.forEach(function(t,n){ [['de','Lieu de départ'],['a','Lieu d\'arrivée'],['hd','Heure de départ'],['ha','Heure d\'arrivée']].concat(t.mode==='Véhicule de service'?[['num','Numéro du véhicule de service']]:[]).forEach(function(x){ if(!String(t[x[0]]||'').trim()) a('trajet'+n+'.'+x[0],x[1]+', trajet '+(n+1),'trajets',false); }); });
   return l;
@@ -842,7 +877,7 @@ function renderTrj(){
     if(t.mode==='Train DB') t.mode='Train voyageur';
     d.innerHTML='<select>'+modes.map(function(m){return '<option'+(m===t.mode?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'+
       '<div class="row"><div><label>De</label><input value="'+esc(baseLieu(t.de))+'"><div class="yn lx"></div></div><div><label>À</label><input value="'+esc(baseLieu(t.a))+'"><div class="yn lx"></div></div></div>'+
-      '<div class="row"><div><label>Départ</label><input type="time" value="'+esc(t.hd)+'"></div><div><label>Arrivée</label><input type="time" value="'+esc(t.ha)+'"></div></div>'+
+      '<div class="row"><div><label>Départ</label><input type="time" value="'+esc(t.hd)+'"></div><div><label>Arrivée</label><input type="time" value="'+esc(t.ha)+'"></div></div>'+(t.auto?'<p class="note auto" style="margin:6px 0 0">Décalé après ton arrivée réelle. Commande : '+esc(t.auto[0])+' à '+esc(t.auto[1])+'.</p>':'')+
       '<div class="'+(t.mode==='Véhicule de service'?'':'hide')+'"><label style="margin-top:10px">Numéro du véhicule de service (immatriculation)</label><input placeholder="À remplir" value="'+esc(t.num||'')+'"></div>'+
       '<button class="mini sec" data-ret>Retirer ce trajet</button>';
     var ins=d.querySelectorAll('input'), sel=d.querySelector('select');
@@ -850,7 +885,7 @@ function renderTrj(){
     ['de','a','hd','ha','num'].forEach(function(k,x){ ins[x].dataset.tr='trajet'+n+'.'+k; });
     ['de','a'].forEach(function(k,x){ var z2=d.querySelectorAll('.lx')[x], v=function(){ choixLieu(z2,t[k],function(y){ t[k]=y; v(); tch(); }); };
       ins[x].oninput=function(){ t[k]=tapeLieu(ins[x].value,false); v(); tch(); }; v(); });
-    ins[2].oninput=function(){t.hd=ins[2].value;tch()}; ins[3].oninput=function(){t.ha=ins[3].value;tch()};
+    var main=function(){ if(t.auto){ delete t.auto; var na=d.querySelector('.auto'); if(na) na.remove(); } }; ins[2].oninput=function(){main();t.hd=ins[2].value;tch()}; ins[3].oninput=function(){main();t.ha=ins[3].value;tch()};
     ins[4].oninput=function(){t.num=ins[4].value;tch()};
     sel.onchange=function(){ t.mode=sel.value; renderTrj(); tch(); };
     d.querySelector('[data-ret]').onclick=function(){ B.trajets.splice(n,1); tch(); renderTrj(); maj(); };
@@ -1141,7 +1176,7 @@ function changerET(m){ m.maj=Math.max(Date.now(),((ET.modifs[m.id]||{}).maj||0)+
 function champsET(e){ var o={}; ['id','l','k','s','t','x','d','v','f','z','r','rt','nr','ar','np','vo','vc','si','ok','eq','mv','par','sauf','bout'].forEach(function(c){ if(e[c]!==undefined && e[c]!=='') o[c]=e[c]; }); return o; }
 function panneau(v,f){ return f==='v'||f==='z' ? '<span class="pan z">'+v+'</span>' : '<span class="pan '+(f==='c'?'c':'l')+'"><b>'+v+'</b></span>'; }
 // Direction : ce qu'il faut en vert, l'itinéraire équivalent en orange, la mauvaise direction en rouge, chacun dans son cadre
-function dirET(e,fin){ return [['ok','bon','Bonne direction'],['eq','equ','Itinéraire équivalent'],['mv','mau','Mauvaise direction']].filter(function(c){ return e[c[0]]; }).map(function(c){ return c[0]==='eq'&&e.horsAte?['eq','mau','Interdit par ton ATE']:c; }).map(function(c,i){ return '<span class="dir '+c[1]+'"><u>'+c[2]+(i===0&&fin?fin:'')+'</u>'+esc(e[c[0]]).replace(/\n/g,'<br>')+'</span>'; }).join(''); }
+function dirET(e,fin){ return [['ok','bon','Bonne direction'],['eq','equ','Itinéraire équivalent'],['mv','mau','Mauvaise direction']].filter(function(c){ return e[c[0]]; }).map(function(c){ return c[0]==='eq'&&e.horsAte?['eq','mau','Interdit par ton ATE']:c[0]==='eq'&&e.sansCarte?['eq','equ','Itinéraire équivalent pas vérifié : schémas de l\'ATE manquants']:c; }).map(function(c,i){ return '<span class="dir '+c[1]+'"><u>'+c[2]+(i===0&&fin?fin:'')+'</u>'+esc(e[c[0]]).replace(/\n/g,'<br>')+'</span>'; }).join(''); }
 function nomET(e){ return e.ate ? 'ATE : limité à '+e.v : e.ok||e.eq||e.mv ? 'direction au PK '+pkTxt(e.k) : e.t!=='tiv' ? e.x : (e.f==='z'?'Vitesse limitée à ':'TIV ')+e.v; }
 
 // Les gares de la marche prennent le PK du livret
@@ -1579,7 +1614,7 @@ function afficherJours(l, garder){
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
-var DEMARRAGE_EN_COURS=false, VERSION='bs-v51', NOUVEAU='Trajets et pause suivent la dernière commande, et le GPS s\'arrête tout seul à l\'arrivée';
+var DEMARRAGE_EN_COURS=false, VERSION='bs-v52', NOUVEAU='Taxi et pause se calent après ton arrivée réelle, et les horaires qui se chevauchent sont signalés';
 function lectureMails(o){ $('info').classList.toggle('charge',o); $('actu').disabled=o; var i=$('infoJour'), t='Lecture de tes mails…'; if(o) i.textContent=t; else if(i.textContent===t) i.textContent=''; }
 function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
