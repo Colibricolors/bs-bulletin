@@ -71,7 +71,7 @@ var ETUDE = (function () {
     var N = []; (base.livrets || []).forEach(function (v) { var m = morceau(t, v[0], v[1], v[2], '', croit); if (!m || m[1] - m[0] < 0.2) return; var d = N.filter(function (x) { return x.n === v[3]; })[0]; if (d) { d.deb = Math.min(d.deb, m[0]); d.fin = Math.max(d.fin, m[1]); } else N.push({ n: v[3], deb: m[0], fin: m[1] }); });
     N.sort(function (a, b) { return a.deb - b.deb; });
     var o = { R: R, V: V, Z: Z, N: N, km: f.km };
-    R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.manqueR = !e.r && !e.nr && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && e.v > lv && !e.change && !e.perso; } });
+    R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.aRemplir = !e.r && !!(!e.nr || e.ar); e.manqueR = e.aRemplir && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && e.v > lv && !e.change && !e.perso; } });
     return o;
   }
   function ligneA(o, km) { for (var i = 0; i < o.V.length; i++) if (km >= o.V[i][0] - 1e-6 && km < o.V[i][1] + 1e-6) return o.V[i][2]; return null; }
@@ -126,7 +126,7 @@ var ETUDE = (function () {
     if (/siffler/.test(x)) return ['Siffler', 'Siffler'];
     if (/appeler|le dire au/.test(x) && !/\bsi\b/i.test(x)) return ['Appel à faire', 'Appel'];
     if (e.t !== 'danger') return null;
-    if (/direction/i.test(x + (e.d || '')) || e.ok || e.mv && !/maintenance/.test(e.mv)) return ['Direction', 'Direction'];
+    if (/direction/i.test(x + (e.d || '')) || e.ok || e.eq || e.mv && !/maintenance/.test(e.mv)) return ['Direction', 'Direction'];
     return /^si /i.test(x) ? null : ['Signal à vérifier', 'Signal'];
   }
   // Le prochain repère important : { t, c, dans, e } ; il reste affiché 100 m après, sauf si un autre suit de près
