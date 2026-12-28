@@ -146,8 +146,8 @@
   #ftPos .rond{width:76px;height:76px;border-radius:50%;border:7px solid #ec0016;background:#fff;color:#111;display:grid;place-items:center;font-size:30px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
   #ftPos .pq{font-size:15px;line-height:1.25}#ftPos .sui{display:grid;justify-items:center;gap:4px;font-size:15px;font-variant-numeric:tabular-nums}
   #ftPos .rap{margin:0 0 6px;padding:7px 10px;border-radius:6px;background:#5a3b06;color:#ffe3b0;font-size:15px;line-height:1.3}#ftPos .rap.danger{background:#8f0d1f;color:#fff;font-weight:600}
-  .dir{display:block;margin:0 0 4px;padding:6px 10px;border-radius:6px;font-size:15px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}.dir u{display:block;text-decoration:none;font-size:13px;font-weight:700}.dir.bon{background:var(--fv);color:var(--vert)}.dir.mau{background:var(--fr);color:var(--rouge)}.passe .dir{background:none;color:var(--gris);padding-left:0}.pan.danger.neutre{background:var(--encre)}
-  #ftPos .dir{margin:0 0 6px}#ftPos .dir.bon{background:#0f5a35;color:#fff}#ftPos .dir.mau{background:#8f0d1f;color:#fff}#ftPos .dir u b{float:right;font-size:15px}
+  .dir{display:block;margin:0 0 4px;padding:6px 10px;border-radius:6px;font-size:15px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}.dir u{display:block;text-decoration:none;font-size:13px;font-weight:700}.dir.bon{background:var(--fv);color:var(--vert)}.dir.equ{background:var(--fa);color:var(--ambre)}.dir.mau{background:var(--fr);color:var(--rouge)}.passe .dir{background:none;color:var(--gris);padding-left:0}.pan.danger.neutre{background:var(--encre)}
+  #ftPos .dir{margin:0 0 6px}#ftPos .dir.bon{background:#0f5a35;color:#fff}#ftPos .dir.equ{background:#8a4a00;color:#fff}#ftPos .dir.mau{background:#8f0d1f;color:#fff}#ftPos .dir u b{float:right;font-size:15px}
   .pan{flex:none;min-width:30px;height:26px;padding:0 4px;border-radius:4px;display:inline-grid;place-items:center;font-size:13px;font-weight:800;line-height:1;background:var(--teinte);color:var(--encre);font-variant-numeric:tabular-nums}
   .pan.l,.pan.c{background:#fff;color:#111;border:2px solid #111;border-radius:0;padding:0;width:30px;height:30px}.pan.l{transform:rotate(45deg);margin:0 5px}.pan.l b{transform:rotate(-45deg)}
   #ftPos .pan.l,#ftPos .pan.c{width:36px;height:36px;font-size:15px}#ftPos .pan.l{margin:8px}
@@ -1096,10 +1096,10 @@ function synchroET(){
   }).withFailureHandler(function(){}).synchroEtude(l);
 }
 function changerET(m){ m.maj=Math.max(Date.now(),((ET.modifs[m.id]||{}).maj||0)+1); ET.modifs[m.id]=m; ET.attente[m.id]=1; ecrireCache('bs_etude',ET); majLigne(true); synchroET(); }
-function champsET(e){ var o={}; ['id','l','k','s','t','x','d','v','f','z','r','rt','nr','np','vo','vc','si','ok','mv','par','sauf','bout'].forEach(function(c){ if(e[c]!==undefined && e[c]!=='') o[c]=e[c]; }); return o; }
+function champsET(e){ var o={}; ['id','l','k','s','t','x','d','v','f','z','r','rt','nr','np','vo','vc','si','ok','eq','mv','par','sauf','bout'].forEach(function(c){ if(e[c]!==undefined && e[c]!=='') o[c]=e[c]; }); return o; }
 function panneau(v,f){ return f==='v'||f==='z' ? '<span class="pan z">'+v+'</span>' : '<span class="pan '+(f==='c'?'c':'l')+'"><b>'+v+'</b></span>'; }
-// Direction : ce qu'il faut en vert, la mauvaise direction en rouge, chacun dans son cadre
-function dirET(e,fin){ return [['ok','bon','Bonne direction'],['mv','mau','Mauvaise direction']].filter(function(c){ return e[c[0]]; }).map(function(c,i){ return '<span class="dir '+c[1]+'"><u>'+c[2]+(i===0&&fin?fin:'')+'</u>'+esc(e[c[0]]).replace(/\n/g,'<br>')+'</span>'; }).join(''); }
+// Direction : ce qu'il faut en vert, l'itinéraire équivalent en orange, la mauvaise direction en rouge, chacun dans son cadre
+function dirET(e,fin){ return [['ok','bon','Bonne direction'],['eq','equ','Itinéraire équivalent'],['mv','mau','Mauvaise direction']].filter(function(c){ return e[c[0]]; }).map(function(c,i){ return '<span class="dir '+c[1]+'"><u>'+c[2]+(i===0&&fin?fin:'')+'</u>'+esc(e[c[0]]).replace(/\n/g,'<br>')+'</span>'; }).join(''); }
 function nomET(e){ return e.ok||e.mv ? 'direction au PK '+pkTxt(e.k) : e.t!=='tiv' ? e.x : (e.f==='z'?'Vitesse limitée à ':'TIV ')+e.v; }
 
 // Les gares de la marche prennent le PK du livret
@@ -1212,7 +1212,7 @@ function editerET(e){
     '<div class="ch f" id="etF"><button type="button" data-v="l">Losange</button><button type="button" data-v="c">Carré</button><button type="button" data-v="z">Sans panneau</button></div></div>'+
     chPK('etK','PK',e&&e.k,'450,0')+'<div class="ch f hide" id="etL"></div>'+
     '<div id="etZR">'+chPK('etZ','PK de la zone Z (si tu le connais)',e&&Array.isArray(e.z)?e.z[1]:'','')+chPK('etRp','PK de la reprise R (si tu le connais)',e&&e.r?e.r[1]:'','')+'</div>'+
-    '<div id="etDir"><div class="f"><label for="etBon">Bonne direction</label><textarea id="etBon" placeholder="Ce que le signal doit montrer">'+esc(e&&e.ok||'')+'</textarea></div><div class="f"><label for="etMau">Mauvaise direction</label><textarea id="etMau" placeholder="Ce qui doit alerter">'+esc(e&&e.mv||'')+'</textarea></div></div>'+
+    '<div id="etDir"><div class="f"><label for="etBon">Bonne direction</label><textarea id="etBon" placeholder="Ce que le signal doit montrer">'+esc(e&&e.ok||'')+'</textarea></div><div class="f"><label for="etEqu">Itinéraire équivalent</label><textarea id="etEqu" placeholder="Autre direction acceptée">'+esc(e&&e.eq||'')+'</textarea></div><div class="f"><label for="etMau">Mauvaise direction</label><textarea id="etMau" placeholder="Ce qui doit alerter">'+esc(e&&e.mv||'')+'</textarea></div></div>'+
     '<div class="f"><label for="etX" id="etXl">Texte</label><textarea id="etX" placeholder="Couper la traction">'+esc(e&&(e.ok||e.mv||e.t==='recap'?e.d:e.x)||'')+'</textarea></div>'+
     '<div class="ch f" id="etS"><button type="button" data-v="0">Dans ce sens</button><button type="button" data-v="1">Les deux sens</button></div>';
   $('etMsg').textContent=''; $('etSup').classList.toggle('hide',!e); $('etSup').textContent='Enlever'; $('etOrig').classList.toggle('hide',!(e&&e.change));
@@ -1249,9 +1249,9 @@ function enregET(){
       o[c[1]]=[y.l,x]; if(c[1]==='r') delete o.nr; });
     if(err) return ko(err); if(o.z&&o.r){ var kz=lieuxPK(o.z[1]).filter(function(w){ return w.l===o.z[0]; })[0], kr=lieuxPK(o.r[1]).filter(function(w){ return w.l===o.r[0]; })[0]; if(kz&&kr&&kr.km<=kz.km) return ko('Dans ton sens, la reprise doit venir après la zone.'); }
   } else {
-    var bon=d.t==='danger'?$('etBon').value.trim():'', mau=d.t==='danger'?$('etMau').value.trim():''; if(!txt&&!bon&&!mau) return ko('Écris le texte du rappel.');
-    if(d.t==='recap'){ o.x=e.x; o.d=txt; } if(e&&(e.ok||e.mv)) delete o.d; delete o.ok; delete o.mv;
-    if(bon||mau){ if(bon) o.ok=bon; if(mau) o.mv=mau; if(txt) o.d=txt; o.x=[txt,bon&&'Bonne direction : '+bon,mau&&'Mauvaise direction : '+mau].filter(Boolean).join('. ').slice(0,300); }
+    var bon=d.t==='danger'?$('etBon').value.trim():'', mau=d.t==='danger'?$('etMau').value.trim():'', equ=d.t==='danger'?$('etEqu').value.trim():''; if(equ&&!bon&&!mau) return ko('Écris aussi la bonne ou la mauvaise direction.'); if(!txt&&!bon&&!mau) return ko('Écris le texte du rappel.');
+    if(d.t==='recap'){ o.x=e.x; o.d=txt; } if(e&&(e.ok||e.mv)) delete o.d; delete o.ok; delete o.eq; delete o.mv;
+    if(bon||mau){ if(bon) o.ok=bon; if(equ) o.eq=equ; if(mau) o.mv=mau; if(txt) o.d=txt; o.x=[txt,bon&&'Bonne direction : '+bon,equ&&'Itinéraire équivalent : '+equ,mau&&'Mauvaise direction : '+mau].filter(Boolean).join('. ').slice(0,300); }
   }
   changerET(o); $('dlgEt').close(); toast('Enregistré.');
 }
