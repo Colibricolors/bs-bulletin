@@ -48,7 +48,7 @@
   #info button{border:0;background:none;color:var(--rail);font-weight:600;padding:8px 0}
   #port{display:flex;gap:8px;padding:0 12px 12px;background:var(--papier)}#port button{min-height:52px;border-radius:10px;font-size:15px;font-weight:600;padding:6px 12px;line-height:1.25}#port small{display:block;font-weight:400;font-size:13px}
   #vfLigne{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:52px;margin-top:10px;padding:8px 12px;border:0;background:var(--papier);color:var(--encre);text-align:left;font-size:15px;line-height:1.3;font-variant-numeric:tabular-nums}#vfLigne.hide{display:none}#vfLigne i{font-style:normal;font-weight:800;color:var(--vert);font-size:18px}#vfLigne small{display:block;color:var(--gris);font-size:13px}#vfLigne em{font-style:normal;color:var(--rail);font-weight:600}
-  #port{flex-wrap:wrap}#port .doc{border:1px solid var(--trait);background:none;color:var(--encre)}#port .doc{min-height:44px}#port #paAcc,#port .atm{flex:1 1 100%}.hate{display:block;font-weight:600;margin-top:4px}
+  #port{flex-wrap:wrap}#port .doc{border:1px solid var(--trait);background:none;color:var(--encre)}#port .doc{min-height:44px}#port #paAcc,#port .atm{flex:1 1 100%}
   #ftPos .memo{width:100%;min-height:44px;margin:8px 0 0;border:1px solid #6b7278;border-radius:8px;background:none;color:#f2f2ee;font:600 15px/1.2 inherit;font-family:inherit}#dlgMemo{max-height:calc(100dvh - 24px);overflow:auto}#memoCorps h2{color:var(--encre);font-variant-numeric:tabular-nums}#memoCorps h3{margin:16px 0 2px;font-size:16px}#memoCorps .mr{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;margin:0 0 8px;font-size:15px;line-height:1.4}#memoCorps .mr b{color:var(--gris);font-weight:600}#memoCorps ol{list-style:none;margin:0 0 6px;padding:0;counter-reset:n}#memoCorps li{counter-increment:n;position:relative;padding:9px 0 9px 28px;font-size:16px;line-height:1.35;border-top:1px solid var(--trait)}#memoCorps li:first-child{border-top:0}#memoCorps li:before{content:counter(n);position:absolute;left:0;color:var(--gris);font-weight:700}
   #paAcc{flex:1;text-align:left;border:0;background:var(--rail);color:var(--surrail)}#paAcc.ko,#port button.ko{background:var(--rouge);color:#fff;border:0;text-align:left}
   #alerte{display:block;width:100%;text-align:left;border:0;border-left:6px solid var(--rouge);background:var(--fr);padding:11px 12px;font-size:15px}
@@ -1052,10 +1052,11 @@ function versNatif(p,msg,vieux){
   if(!NATIF||GPSid===null) return; if(!p){ NATIF.etat(JSON.stringify({msg:msg})); return; }
   var o={pk:horsPK(p.ligne)?'port':pkTxt(p.pk),moi:vieux<=15&&GPS.v>=0&&GPS.v!==null?Math.round(GPS.v*3.6):-1,gare:p.apres?p.apres.nom:'',reste:p.apres?kmTxt(p.reste)+' km':''}, s=ETO&&ETUDE.etat(ETO,p.km,longTrain());
   if(s&&s.v!==null){ o.v=s.v; o.bas=s.v<s.ligne||!!s.tiv||s.queue>0; if(s.suivant){ o.sv=s.suivant.v; o.sd=s.suivant.dans<1?Math.max(0,Math.round(s.suivant.dans*100)*10)+' m':kmTxt(s.suivant.dans)+' km'; } }
-  var im=ETO&&ETUDE.important(ETO,p.km), ds=s&&s.suivant?s.suivant.dans:1e9;
+  var im=ETO&&ETUDE.important(ETO,p.km), ds=s&&s.suivant?s.suivant.dans:1e9, an=s&&s.v!==null&&ETO?ETUDE.annonce(ETO,p.km,s.v):null; an=an&&s.suivant&&s.suivant.e===an.e;
   if(im&&im.dans<=ds){ var m=im.dans<1?Math.max(0,Math.round(im.dans*100)*10)+' m':kmTxt(im.dans)+' km';
     // Une vitesse arrive juste derrière : les deux, en plus court. Sinon le repère seul, avec la distance qui diminue
-    if(ds<3) o.pk+='  '+im.c+(im.dans>0.02?' '+m:''); else { o.pk+='  '+((im.t+m).length>24?im.c:im.t)+(im.dans<=0.02?'':' dans '+m); delete o.sv; delete o.sd; o.moi=-1; } }
+    if(ds<3||an) o.pk+='  '+im.c+(im.dans>0.02?' '+m:''); else { o.pk+='  '+((im.t+m).length>24?im.c:im.t)+(im.dans<=0.02?'':' dans '+m); delete o.sv; delete o.sd; o.moi=-1; } }
+  else if(an) o.pk+='  ATE';
   NATIF.etat(JSON.stringify(o));
 }
 var DOIGT=0; $('ftPos').addEventListener('pointerdown',function(){ DOIGT=Date.now(); }); ['pointerup','pointercancel'].forEach(function(n){ window.addEventListener(n,function(){ setTimeout(function(){ DOIGT=0; },60); }); });
@@ -1099,7 +1100,7 @@ function changerET(m){ m.maj=Math.max(Date.now(),((ET.modifs[m.id]||{}).maj||0)+
 function champsET(e){ var o={}; ['id','l','k','s','t','x','d','v','f','z','r','rt','nr','ar','np','vo','vc','si','ok','eq','mv','par','sauf','bout'].forEach(function(c){ if(e[c]!==undefined && e[c]!=='') o[c]=e[c]; }); return o; }
 function panneau(v,f){ return f==='v'||f==='z' ? '<span class="pan z">'+v+'</span>' : '<span class="pan '+(f==='c'?'c':'l')+'"><b>'+v+'</b></span>'; }
 // Direction : ce qu'il faut en vert, l'itinéraire équivalent en orange, la mauvaise direction en rouge, chacun dans son cadre
-function dirET(e,fin){ return [['ok','bon','Bonne direction'],['eq','equ','Itinéraire équivalent'],['mv','mau','Mauvaise direction']].filter(function(c){ return e[c[0]]; }).map(function(c,i){ return '<span class="dir '+c[1]+'"><u>'+c[2]+(i===0&&fin?fin:'')+'</u>'+esc(e[c[0]]).replace(/\n/g,'<br>')+(c[0]==='eq'&&e.horsAte?'<small class="hate">Pas cité dans l\'itinéraire de ton ATE</small>':'')+'</span>'; }).join(''); }
+function dirET(e,fin){ return [['ok','bon','Bonne direction'],['eq','equ','Itinéraire équivalent'],['mv','mau','Mauvaise direction']].filter(function(c){ return e[c[0]]; }).map(function(c){ return c[0]==='eq'&&e.horsAte?['eq','mau','Interdit par ton ATE']:c; }).map(function(c,i){ return '<span class="dir '+c[1]+'"><u>'+c[2]+(i===0&&fin?fin:'')+'</u>'+esc(e[c[0]]).replace(/\n/g,'<br>')+'</span>'; }).join(''); }
 function nomET(e){ return e.ate ? 'ATE : limité à '+e.v : e.ok||e.eq||e.mv ? 'direction au PK '+pkTxt(e.k) : e.t!=='tiv' ? e.x : (e.f==='z'?'Vitesse limitée à ':'TIV ')+e.v; }
 
 // Les gares de la marche prennent le PK du livret
@@ -1137,7 +1138,7 @@ function rangHTML(x,k){
   if(e.t==='recap') return '<button type="button" class="et recap'+(e.change?' mien':'')+'" data-et="'+k+'"><i></i><span class="pan">✓</span><span><b>'+esc(e.x)+'</b>'+String(e.d||'').split('\n').filter(Boolean).map(function(t,n){ return '<span class="etp"><u>'+(n+1)+'</u>'+esc(t)+'</span>'; }).join('')+'</span></button>';
   if(x.z){ ic='<span class="pan z">Z</span>'; t='Zone '+e.v; d=pk; }
   else if(x.r){ ic='<span class="pan r">R</span>'; t='Reprise après le '+e.v; d=pk; }
-  else if(e.ate){ ic=panneau(e.v,'z'); t=nomET(e); d=(e.r[1]===e.k?pk:pk+' à '+pkEl(e.r[1]))+lieuAte(e); }
+  else if(e.ate&&e.t==='tiv'){ ic=panneau(e.v,'z'); t=nomET(e); d=(e.r[1]===e.k?pk:pk+' à '+pkEl(e.r[1]))+lieuAte(e); }
   else if(e.t==='tiv'){ ic=panneau(e.v,e.f||'l'); t=nomET(e); d=(e.np?[]:[pk]).concat(e.x?[esc(e.x)]:[]).join('. ');
     if(e.aRemplir) d+='<em>Reprise à noter'+(e.rt?' : '+esc(e.rt):'')+'</em>'; }
   else { ic='<span class="pan '+cl+(e.ok||e.eq||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.eq||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkEl(e.k)+' à '+pkEl(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
@@ -1183,6 +1184,7 @@ function bandeauET(p){
   if(bas){ var ap=Math.max(s.v,s.ligne); t=s.tiv&&s.tiv.ate?'ATE : '+s.v:s.tiv&&s.tiv.f!=='z'?'TIV '+s.v:'Limité à '+s.v;
     c=s.queue?'Queue dégagée dans '+m(s.queue)+', puis '+ap+'<small>'+(longSaisie()?'Comptée comme au KVB : ':'Longueur pas saisie : ')+Math.round(longTrain()*1000)+' m</small>':s.reprise!==null&&s.reprise!==undefined?'Reprise dans '+m(s.reprise):s.noterR?'Reprise à noter'+(s.tiv.rt?' : '+esc(s.tiv.rt):''):s.tiv&&s.tiv.x?esc(s.tiv.x):''; }
   h='<div class="vit'+(bas?' bas':'')+'">'+(bas&&s.tiv&&s.tiv.f!=='z'?'<span class="gp '+(s.tiv.f==='c'?'c':'l')+'"><b>'+s.v+'</b></span>':'<span class="rond">'+s.v+'</span>')+'<span class="pq">'+(bas?'<b>'+t+'</b>':'')+c+(bas&&s.ligne>s.v?'<small>Vitesse de ligne '+s.ligne+'</small>':'')+'</span>'+(s.suivant?'<span class="sui">'+panneau(s.suivant.v,s.suivant.f)+'<b>'+(s.suivant.zone?'Z ':'')+m(s.suivant.dans)+'</b></span>':'')+'</div>';
+  var an=ETUDE.annonce(ETO,p.km,s.v); if(an) h+='<div class="rap danger">ATE : '+an.e.v+(an.e.r[1]===an.e.k?' au PK '+pkEl(an.e.k):' du PK '+pkEl(an.e.k)+' au '+pkEl(an.e.r[1]))+' <b>'+m(an.dans)+'</b></div>';
   s.rappels.slice(0,3).forEach(function(r){ if(r.e.ok||r.e.eq||r.e.mv){ h+=dirET(r.e,(r.e.d?', '+esc(r.e.d):'')+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')); return; } h+='<div class="rap '+r.e.t+'">'+esc(r.e.x)+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')+'</div>'; });
   if(s.noterR) h+='<button class="mini" id="etR" style="margin:0 0 10px">Je passe la reprise du '+s.noterR.v+'</button>';
   // TIV passé dont je n'ai pas encore la reprise : le bouton reste 10 km
@@ -1559,7 +1561,7 @@ var TITRES={acces:'Autorisation d\'accès',clo:'Consigne du port de Sète',march
 /* ATE : le PDF qui a le numéro et le rectificatif de la commande */
 function mesAte(){ return (J&&J.ates||[]).map(function(a,i){ return Object.assign({i:i},a); }).filter(function(a){ return !a.hors; }); }
 function ateLus(){ return mesAte().filter(function(a){ return a.doc; }); }
-function nomAte(a){ return 'ATE '+(mesAte().length>1?a.nom:a.r?'R'+a.r:a.nom); }
+function nomAte(a){ return 'ATE '+(a.nom==='GB'||mesAte().length>1?a.nom:a.r?'R'+a.r:a.nom); }
 function ouvrirAte(a){ if(a) ouvrirPort('ate'+a.i); }
 function jourISO(){ return J?J.jour.split('/').reverse().join('-'):''; }
 function atePerime(a){ var j=jourISO(); return a.au&&j>a.au?'plus valable depuis le '+jourFr(a.au):a.du&&j<a.du?'valable à partir du '+jourFr(a.du):''; }
@@ -1567,11 +1569,13 @@ function ateManque(a){ var l=(a.recus||[]).map(function(r){ return r?'R'+r:'l\'A
 function lieuAte(e){ var x=String(e.x||''); if(x.length>4&&x===x.toUpperCase()) x=x.charAt(0)+x.slice(1).toLowerCase(); return (e.voie?', voie '+esc(String(e.voie).replace(/^V(?=\d)/i,'')):'')+(x?'. '+esc(x):''); }
 // Ce qui doit se voir avant de partir : ATE absente ou périmée, vitesse non placée, trajet non cité
 function ateAlertes(){ var o=[]; mesAte().forEach(function(a){ if(!a.doc) o.push('ATE '+a.nom+' introuvable. '+ateManque(a)+'.'); else { var p=atePerime(a); if(p) o.push('ATE '+a.nom+' '+p+'.'); if(a.illisible) o.push('ATE '+a.nom+' : vitesses pas lues, ouvre le document.'); else if((a.plus||[]).length) o.push('ATE '+a.nom+' : une consigne est à lire dans le document.'); } });
-  var A=ETO&&ETO.A; if(A){ if(A.vague.length) o.push('ATE : '+A.vague.map(function(v){ return v[0]+' km/h au PK '+pkEl(v[3]); }).join(', ')+', pas placé sur ton trajet.'); A.trajet.forEach(function(n){ o.push('Ton trajet passe '+n+' : pas cité dans l\'itinéraire de l\'ATE.'); }); } return o; }
+  var A=ETO&&ETO.A; if(A){ if(A.vague.length) o.push('ATE : '+A.vague.map(function(v){ return v[0]+' km/h au PK '+pkEl(v[3]); }).join(', ')+', pas placé sur ton trajet.'); A.trajet.forEach(function(n){ o.push('Ton trajet passe '+n+' : interdit, l\'ATE ne cite pas cet itinéraire.'); }); } return o; }
 function ateNote(){ return ateAlertes().map(function(t){ return '<p class="note alerte" style="margin:6px 0 0">'+esc(t)+'</p>'; }).join(''); }
 function ateMemo(){ return mesAte().map(function(a){ if(!a.doc) return '<h2>ATE '+esc(a.nom)+'</h2><p class="note alerte" style="margin:0 0 12px">Introuvable. '+esc(ateManque(a))+'.</p>';
   var n=ateLus().findIndex(function(x){ return x.i===a.i; })+1, l=ETO.A?ETO.A.ici.filter(function(e){ return e.ate===n; }):[], aut=(a.V||[]).length-l.length;
   return '<h2>ATE '+esc(a.nom)+'</h2>'+(a.vmax?'<p class="mr"><b>Maxi</b><span>'+a.vmax+' km/h</span></p>':'')+l.map(function(e){ return '<p class="mr"><b>'+e.v+' km/h</b><span>PK '+pkEl(e.k)+(e.r[1]===e.k?'':' à '+pkEl(e.r[1]))+lieuAte(e)+'</span></p>'; }).join('')+
+    (ETO.A?ETO.R.filter(function(e){ return e.ate===n&&e.t==='danger'; }):[]).map(function(e){ return '<p class="mr"><b>Interdit</b><span>Voie '+esc(e.voie)+', '+esc(e.d)+'</span></p>'; }).join('')+
+    (a.br?'':a.carte?'<p class="mr"><b>Itinéraire</b><span>Sur les cartes en annexe : pas vérifié par l\'appli</span></p>':'')+(a.inc?'<p class="mr"><b>Incident</b><span>'+esc(a.inc)+'</span></p>':'')+
     (a.au?'<p class="mr"><b>Valable</b><span>jusqu\'au '+jourFr(a.au)+'</span></p>':'')+'<button type="button" class="mini sec" data-ate="'+a.i+'">Ouvrir l\'ATE'+(aut>0?' ('+aut+' autre'+(aut>1?'s':'')+' vitesse'+(aut>1?'s':'')+' hors trajet)':'')+'</button>'; }).join(''); }
 function titreDoc(k){ return /^ate/.test(k)?'ATE '+((J.ates||[])[+k.slice(3)]||{}).nom:TITRES[k]; }
 function infoDoc(k){ return /^ate/.test(k)?(J&&((J.ates||[])[+k.slice(3)]||{}).doc||null):k==='marche'?(J&&J.prefill.docMarche||null):k==='bf'?(J&&(J.bf&&J.bf.doc||J.bf0&&J.bf0.doc)||null):(DOCS.sete||{})[k]||null; }
