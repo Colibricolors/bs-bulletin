@@ -101,8 +101,8 @@
   #kvb .dec b{background:#a4552f}
   #kvb .cl{justify-self:end;display:flex;gap:4px;font-size:15px;font-weight:700}
   #kvb .cl span{padding:0 5px;height:42px;line-height:42px;border-radius:3px;color:#8d9398}#kvb .cl .on{background:#f2f2ee;color:#1d2023}
-  #pages{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#pages img{width:66px;height:88px;object-fit:cover;border-radius:6px;border:1.5px solid var(--trait)}
-  #pages span{position:relative}#pages button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border:0;border-radius:50%;background:var(--rouge);color:var(--papier)}
+  .mg{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--trait)}.mg:first-child{border:0;padding-top:0}.mg b{font-size:18px;font-variant-numeric:tabular-nums}.mg.gros b{font-size:26px}.mg small{grid-column:1/-1;color:var(--gris);font-size:14px;line-height:1.4}
+  .dq{display:grid;grid-template-columns:1fr 132px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--trait)}.dq .yn{margin:0}#docQ:not(:empty){margin:12px 0}
   .regle .mini{grid-column:1/-1;justify-self:start;margin:6px 0 0}
   details summary{padding:12px 0;color:var(--rail);font-weight:600;cursor:pointer;border-top:1px solid var(--trait)}
   .reste{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--trait);padding:13px 0}
@@ -210,11 +210,11 @@
 
   <div data-page="train">
     <section><h2>À afficher au KVB</h2><div id="kvb"></div><div class="note" id="kvbNote" style="margin-top:0" role="status"></div></section>
-    <section><h2>Bulletin de freinage</h2><div class="note" id="bfNote" style="margin-top:0"></div><div id="bfListe"></div>
+    <section><h2>Bulletin de freinage</h2><div class="note" id="bfNote" style="margin-top:0"></div><div id="bfListe"></div><div id="docQ"></div>
       <button class="mini hide" id="docStop" style="background:var(--rouge);color:#fff">Arrêter</button>
-      <button class="mini sec" id="docFich">Choisir le PDF</button> <button class="mini sec" id="docSup">Retirer ce document</button>
+      <button class="mini sec" id="docPhoto">Prendre en photo</button> <button class="mini sec" id="docFich">Choisir un fichier</button> <button class="mini sec" id="docSup">Retirer ce document</button>
       <div class="err" id="docMsg" role="status"></div>
-      <input type="file" id="docIn" accept="application/pdf" style="display:none"></section>
+      <input type="file" id="docCam" accept="image/*" capture="environment" style="display:none"><input type="file" id="docIn" accept="image/*,application/pdf" style="display:none"></section>
     <section>
       <h2>Composition</h2>
       <div class="g2">
@@ -229,6 +229,7 @@
         <select data-k="indice" style="margin-top:6px" aria-label="Tous les indices"><option value="">Autre indice</option><option>HLP</option><option>TM</option><option>EVO</option><option>MA80</option><option>MA90</option><option>MA90/G90</option><option>MA100</option><option>MA100/G90</option><option>MA100/G100</option><option>ME100</option><option>ME120</option><option>ME120/P100</option><option>ME140</option><option>MNV</option></select></div>
       <div class="f hide" id="zP100"><label>P100 (bulletin de freinage)</label><div class="yn" data-t="p100"><button data-v="0">Non</button><button data-v="1">Oui</button></div></div>
       <div class="f"><label>Client</label><input data-k="client" ></div>
+      <button class="mini sec" id="cpVide">Effacer la composition</button>
     </section>
     <section>
       <h2>Circulation</h2>
@@ -326,7 +327,7 @@
       <div class="chf"><input id="fiQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" placeholder="SAR, absence tension, 1322" aria-label="Chercher dans l'Instruction d'application"><button id="fiX" class="hide" aria-label="Effacer">✕</button></div>
       <p class="note" id="fiEtat" role="status"></p>
       <div id="fiRes"></div></section>
-    <div id="secTps"><section><h2>Temps de travail et repos</h2><div id="regles"></div></section>
+    <div id="secTps"><section id="secMarge" class="hide"><h2>Jusqu'à quelle heure</h2><div id="marge"></div></section><section><h2>Temps de travail et repos</h2><div id="regles"></div></section>
 <section id="secPrimes" class="hide"><h2>Primes</h2><div id="primes"></div></section>
     <section><h2>À savoir</h2><p class="note" style="margin-top:0">Calculé avec tes heures réelles, les commandes reçues ces 12 derniers jours et ton planning de la semaine. La dernière commande reçue passe avant le planning. Au planning, R et un numéro = repos périodique, rien d'écrit = journée blanche. Tableau des règles applicables au 09/12/2018 : en cas de doute, l'accord d'entreprise fait foi.</p></section></div>
   </div>
@@ -408,6 +409,7 @@
 <dialog id="dlgFi" aria-labelledby="fiT"><div class="fih"><button id="fiR" aria-label="Fiche précédente" class="hide">‹</button><b id="fiT"></b><button id="fiZ" aria-label="Agrandir">＋</button><button id="fiF" aria-label="Fermer">✕</button></div><div id="fiP"></div></dialog>
 <div id="toast" class="hide"></div>
 <script src="regles.js"></script>
+<script src="photobf.js"></script>
 <script src="ligne.js"></script>
 <script src="etude.js"></script>
 <script src="fiches.js"></script>
@@ -532,6 +534,22 @@ function preciserLieux(s,p){ var f=function(o,k,x){ if(o && x && o[k] && genreLi
 function lireB(j){ var b=defauts(), t={}; Object.keys(j.prefill).forEach(function(k){ b[k]=JSON.parse(JSON.stringify(j.prefill[k])); });
   try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s && j.prefill.lx && !s._lx) preciserLieux(s,j.prefill);
     if(s) Object.keys(s).forEach(function(k){ if(k==='_lx' || s[k]==='' && BFK.indexOf(k)>=0) return; b[k]=s[k]; t[k]=1; }); }catch(e){} return {b:b,t:t}; }
+// Heure limite de la journée : calculée seulement quand l'onglet Règles est ouvert.
+function majMarge(sv){
+  var L=SUG.limites, z=$('marge'); if(TAB!=='regles'||!J||!L) return; var m=null;
+  sv=sv||JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); });
+  var cle=J.jour+JSON.stringify([sv,(DOCS||{}).planning]); if(cle!==majMarge.c){ majMarge.c=cle; try{ m=REGLES.marge(sv,J.jour,B,J.prefill,L,(DOCS||{}).planning); }catch(e){ console.error(e); } majMarge.m=m; } m=majMarge.m;
+  $('secMarge').classList.toggle('hide',!m); if(!m) return;
+  var h=function(t){ var d=new Date(t*60000), a=new Date(m.ps*60000); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(d.getDate()!==a.getDate()?' le '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2):''); };
+  var lg=function(t,v,s,c){ return '<div class="mg'+(c||'')+'"><span>'+t+'</span><b>'+v+'</b><small>'+s+'</small></div>'; }, e=m.fin.t===null?0:m.fin.t-m.fs, du=REGLES.duree, o='';
+  if(m.fin.t===null) o+=lg('Fin de service au plus tard','Dépassé','Limite : '+esc(m.fin.r)+'.',' gros');
+  else o+=lg('Fin de service au plus tard',h(m.fin.t),(e>0?'Encore '+du(e)+' après ta fin de service de '+h(m.fs)+'. ':e<0?'Ta fin de service de '+h(m.fs)+' dépasse de '+du(-e)+'. ':'Aucune marge. ')+(m.fin.r?'Limite : '+esc(m.fin.r)+'.':''),' gros');
+  if(m.der) o+=lg('Avec une dérogation',h(m.der.t),'Une exception encore disponible, pas un droit automatique.'+(m.der.r?' Limite : '+esc(m.der.r)+'.':''));
+  if(m.decal && Date.now()/60000<m.ps){ var a=m.decal, vers=function(x,mot){ return x.t===m.ps?'':mot+' : '+(x.r?esc(x.r):'pas de limite trouvée à moins de 12 h')+'. '; };
+    o+=lg('Prise de service, si toute la journée est décalée',a.tot.t===a.tard.t?'Pas possible':h(a.tot.t)+' à '+h(a.tard.t),'Même durée de service qu\'aujourd\'hui. '+vers(a.tot,'Plus tôt')+vers(a.tard,'Plus tard')); }
+  if(m.suivant && m.fin.t!==null) o+=lg('Reprise ensuite, au plus tôt',h(m.fin.t+m.suivant.repos),'Si tu finis à l\'heure limite : '+du(m.suivant.repos)+' de repos. La commande suivante n\'est pas encore reçue.');
+  z.innerHTML=o;
+}
 function rendrePrimes(l){
   var n=l.filter(function(p){ return p.eur; }), t=n.reduce(function(s,p){ return s+p.eur; },0);
   $('secPrimes').classList.toggle('hide',!l.length);
@@ -542,11 +560,11 @@ function ligneRegle(r){ return '<div class="regle '+r.niv+'"><b>'+esc(r.titre)+'
 document.addEventListener('click',function(e){ var id=e.target.dataset&&e.target.dataset.fix; if(!id) return; var r=BF.filter(function(x){ return x.id===id; })[0]; if($('dlg').open) $('dlg').close(); if(r && r.fix){ set(r.fix.k,r.fix.v); toast('Corrigé'); } });
 function majBF(){
   var f=J&&J.bf, n=$('bfNote'), z=$('bfListe'); BF=[]; z.innerHTML='';
-  if(!f){ n.textContent='Pas encore reçu. Envoie le PDF du bulletin de freinage à ta boîte perso puis touche « Actualiser les mails ». Sinon, saisis les chiffres du papier dans Composition.'; return; }
+  if(!f){ n.textContent='Pas encore reçu. Envoie le PDF du bulletin de freinage à ta boîte perso puis touche « Actualiser les mails ». Sinon, prends la première page du papier en photo.'; return; }
   try{ BF=COHERENCE(f,B,J.prefill); }catch(e){ console.error(e); n.textContent='Contrôle impossible : vérifie à la main.'; return; }
   var d=new Date(f.recu), v=BF.filter(function(r){ return r.niv==='ko'||r.niv==='warn'; }), o=BF.filter(function(r){ return v.indexOf(r)<0; });
   v.sort(function(a,b){ return (a.niv==='ko'?0:1)-(b.niv==='ko'?0:1); });
-  n.textContent=(f.autre||f.erreur?'Reçu':f.apercu?'Composition préparée avec un bulletin provisoire, reçu':f.photo?'Composition remplie avec tes photos':f.ajoute?'Composition remplie avec ton fichier':'Composition remplie avec le PDF reçu')+' le '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' à '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(v.length||f.erreur?'.':'. Tout correspond.')+(f.photo?' Une photo peut être mal lue : compare les chiffres avec le papier.':'');
+  n.textContent=(f.autre||f.erreur?'Reçu':f.apercu?'Composition préparée avec un bulletin provisoire, reçu':f.photo?'Composition remplie avec ta photo':f.ajoute?'Composition remplie avec ton fichier':'Composition remplie avec le PDF reçu')+' le '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' à '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(v.length||f.erreur?'.':'. Tout correspond.')+(f.photo?' Compare les chiffres avec le papier.':'');
   var ouvert=BF_OUV; z.innerHTML=v.map(ligneRegle).join('')+(o.length?'<details'+(ouvert?' open':'')+'><summary>'+o.length+' points vérifiés</summary>'+o.map(ligneRegle).join('')+'</details>':'');
   var de=z.querySelector('details'); if(de) de.ontoggle=function(){ BF_OUV=de.open; };
 }
@@ -564,7 +582,7 @@ function majKVB(){
 
 /* ---------- Document ajouté depuis le téléphone (PDF) ---------- */
 var DOC_OCC=false;
-function majDoc(){ $('docSup').classList.toggle('hide',!(J&&J.bf&&J.bf.ajoute)); }
+function majDoc(){ majQ(); $('docSup').classList.toggle('hide',!(J&&J.bf&&J.bf.ajoute)); }
 // Le document ajouté à la main remplace celui du mail, sauf si un mail plus récent arrive.
 function appliquerDoc(j){
   var d=lireCache('bsbf:'+j.jour); if(!d) return;
@@ -576,17 +594,61 @@ function appliquerDoc(j){
   if(!d.autre) Object.keys(d.champs||{}).forEach(function(k){ p[k]=d.champs[k]; });
   j.prefill=p; j.bf=d;
 }
-function lireDoc(liste){
-  if(DOC_OCC||!J||!liste.length) return; var ar=DOC_OCC=arretable(60), j=J.jour, m=$('docMsg'), bs=[$('docFich'),$('docSup')]; m.className=''; m.textContent='Lecture du PDF…'; $('docStop').classList.remove('hide'); bs.forEach(function(b){ b.disabled=true; });
-  appelAPI('lireDocument',[liste],ar.signal).then(function(d){ ecrireCache('bsbf:'+j,d); m.textContent='';
-    var x=JOURS.filter(function(z){ return z.jour===j; })[0]; if(x){ appliquerDoc(x); if(J.jour===j) chargerJour(x); } toast('Document lu'); },
-    function(e){ if(ar.fini==='stop'){ m.textContent='Lecture arrêtée. Tu peux saisir les chiffres à la main.'; return; } m.className='err'; m.textContent=ar.fini?'Pas de réponse en une minute. Réessaie, ou saisis les chiffres à la main.':'Lecture impossible : '+msgErr(e); })
+function lireDoc(liste){ if(liste.length) lecture('Lecture du PDF…',60,function(ar){ return appelAPI('lireDocument',[liste],ar.signal); }); }
+function lirePhoto(f){ lecture('Lecture de la photo sur ton téléphone…',90,function(ar){ return photoLocale(f,ar); }); }
+function lecture(txt,sec,faire){
+  if(DOC_OCC||!J) return; var ar=DOC_OCC=arretable(sec), j=J.jour, m=$('docMsg'), bs=[$('docFich'),$('docPhoto'),$('docSup'),$('cpVide')]; m.className=''; m.textContent=txt; $('docStop').classList.remove('hide'); bs.forEach(function(b){ b.disabled=true; });
+  faire(ar).then(function(d){ if(ar.fini) throw 0; m.textContent=''; poserDoc(j,d); toast('Document lu'); })
+    .catch(function(e){ if(ar.fini==='stop'){ m.textContent='Lecture arrêtée. Tu peux saisir les chiffres à la main.'; return; } m.className='err'; m.textContent=ar.fini?'Lecture trop longue, arrêtée. Réessaie, ou saisis les chiffres à la main.':'Lecture impossible : '+msgErr(e); })
     .then(function(){ ar.clos(); DOC_OCC=false; $('docStop').classList.add('hide'); bs.forEach(function(b){ b.disabled=false; }); });
 }
-$('docFich').onclick=function(){ $('docIn').click(); };
-$('docIn').onchange=function(){
+function poserDoc(j,d){ ecrireCache('bsbf:'+j,d); var x=JOURS.filter(function(z){ return z.jour===j; })[0]; if(x){ appliquerDoc(x); if(J.jour===j) chargerJour(x); } }
+/* Photo lue par le téléphone : rien n'est envoyé. Le moteur (5 Mo) reste ensuite dans le téléphone. */
+function pause(){ return new Promise(function(ok){ setTimeout(ok,30); }); }
+function moteur(){ return window.Tesseract?Promise.resolve():new Promise(function(ok,ko){ var s=document.createElement('script'); s.src='ocr/tesseract.min.js'; s.onload=ok; s.onerror=function(){ s.remove(); ko(new Error('ouvre une fois l\'appli avec du réseau pour charger la lecture des photos.')); }; document.head.appendChild(s); }); }
+function photoLocale(f,ar){
+  var w=null, W=2600, cv=document.createElement('canvas'), H, d=new URL('ocr/',location.href).href;
+  var stop=new Promise(function(_,ko){ ar.signal.addEventListener('abort',function(){ if(w) w.terminate(); ko(new Error('arrêt')); }); });
+  var img=new Promise(function(ok,ko){ var i=new Image(), u=URL.createObjectURL(f); i.onload=function(){ URL.revokeObjectURL(u); ok(i); }; i.onerror=function(){ URL.revokeObjectURL(u); ko(new Error('cette image ne s\'ouvre pas.')); }; i.src=u; });
+  var gris=function(c){ var p=c.getImageData(0,0,W,H).data, g=new Uint8Array(W*H); for(var k=0,q=0;k<g.length;k++,q+=4) g[k]=(p[q]*77+p[q+1]*151+p[q+2]*28)>>8; return g; };
+  var fait=Promise.all([img,moteur()]).then(function(r){
+    var i=r[0]; if(i.naturalWidth>i.naturalHeight) throw new Error('la photo est couchée. Tiens le téléphone droit, feuille en hauteur.');
+    H=Math.round(i.naturalHeight*W/i.naturalWidth); cv.width=W; cv.height=H; var c=cv.getContext('2d',{willReadFrequently:true}); c.imageSmoothingQuality='high'; c.drawImage(i,0,0,W,H);
+    return pause().then(function(){ var g=gris(c), a=PHOTOBF.angle(g,W,H);
+      if(Math.abs(a)>0.15){ c.fillStyle='#ccc'; c.fillRect(0,0,W,H); c.translate(W/2,H/2); c.rotate(-a*Math.PI/180); c.drawImage(i,-W/2,-H/2,W,H); c.setTransform(1,0,0,1,0,0); g=gris(c); }
+      var p=c.getImageData(0,0,W,H), rouge=0; for(var k=0;k<p.data.length;k+=16) if(p.data[k]>130&&p.data[k]-p.data[k+1]>70&&p.data[k]-p.data[k+2]>60) rouge++;
+      var n=PHOTOBF.nettoyer(g,W,H); for(k=0;k<n.length;k++){ p.data[k*4]=p.data[k*4+1]=p.data[k*4+2]=n[k]; p.data[k*4+3]=255; } c.putImageData(p,0,0); return rouge/(W*H/4); });
+  }).then(function(rouge){
+    return Tesseract.createWorker('fra',1,{workerPath:d+'worker.min.js',corePath:d+'tesseract-core-simd-lstm.wasm.js',langPath:d.replace(/\/$/,''),gzip:false,cacheMethod:'none',workerBlobURL:false}).then(function(x){ w=x; if(ar.fini){ w.terminate(); throw 0; } var P=[];
+      var passe=function(m){ return w.setParameters({tessedit_pageseg_mode:m}).then(function(){ return w.recognize(cv,{},{blocks:true,text:false}); }).then(function(r){ var l=[]; (r.data.blocks||[]).forEach(function(b){ b.paragraphs.forEach(function(q){ q.lines.forEach(function(g){ g.words.forEach(function(z){ l.push({s:z.text,x0:z.bbox.x0,x1:z.bbox.x1,y0:z.bbox.y0,y1:z.bbox.y1}); }); }); }); }); P.push(l); }); };
+      return passe('6').then(function(){ return passe('11'); }).then(function(){ return PHOTOBF.valeurs(P,W); }); })
+      .then(function(v){ if(!v) throw new Error('je ne trouve pas le tableau. Reprends la première page bien à plat, en entier.'); v.recu=Date.now(); v.ajoute=true; if(rouge>0.004) v.rouge=true; return v; });
+  });
+  return Promise.race([fait,stop]).then(function(v){ if(w) w.terminate(); cv.width=0; return v; },function(e){ if(w) w.terminate(); cv.width=0; throw e; });
+}
+// Ce que la photo ne dit pas sûrement : je réponds Oui ou Non, papier en main.
+var DOUTES={nbVeh:['Véhicules',''],longueur:['Longueur',' m'],masse:['Masse',' t'],masseFreinee:['Masse freinée',' t']};
+function questions(f){
+  if(!f||!f.local||f.autre) return []; var q=Object.keys(f.doute||{}).map(function(k){ return {k:'?'+k,t:DOUTES[k][0]+' : '+f.doute[k]+DOUTES[k][1]+' ?'}; });
+  if(f.rouge&&!f.rougeVu) q.push({k:'rouge',t:'« Preview » écrit en rouge ?'});
+  [['md','Matières dangereuses ou explosifs (case 7)'],['te','Transport exceptionnel (case 8)'],['chargeD','Charge D (case 11)'],['avarie','Avarié en queue (case 13)']].forEach(function(x){ if(f[x[0]]===null) q.push({k:x[0],t:x[1]}); }); return q;
+}
+function majQ(){ var q=questions(J&&J.bf); $('docQ').innerHTML=q.length?'<b>À confirmer avec le papier</b>'+q.map(function(x){ return '<div class="dq"><span>'+esc(x.t)+'</span><div class="yn"><button data-q="'+x.k+'" data-r="0">Non</button><button data-q="'+x.k+'" data-r="1">Oui</button></div></div>'; }).join(''):''; }
+$('docQ').onclick=function(e){
+  var k=e.target.dataset.q, oui=e.target.dataset.r==='1', d=k&&J&&lireCache('bsbf:'+J.jour); if(!d) return;
+  if(k.charAt(0)==='?'){ k=k.slice(1); if(oui) d[k]=d.doute[k]; delete d.doute[k]; } else if(k==='rouge'){ d.rougeVu=true; d.apercu=oui; } else d[k]=oui;
+  poserDoc(J.jour,PHOTOBF.finir(d));
+};
+// Effacer la composition : ma saisie et le document lu. Deux appuis, pour ne pas le faire par erreur.
+$('cpVide').onclick=function(){
+  var b=this; if(!J||DOC_OCC) return; if(!b.sur){ b.sur=setTimeout(function(){ b.sur=0; b.textContent='Effacer la composition'; },4000); b.textContent='Appuie encore pour effacer'; return; }
+  clearTimeout(b.sur); b.sur=0; b.textContent='Effacer la composition';
+  ['nbVeh','longueur','masse','masseFreinee','matDang','chargeD','indice','p100'].forEach(function(k){ delete T[k]; }); save(); $('docSup').onclick(); toast('Composition effacée');
+};
+$('docFich').onclick=function(){ $('docIn').click(); }; $('docPhoto').onclick=function(){ $('docCam').click(); };
+$('docIn').onchange=$('docCam').onchange=function(){
   var f=(this.files||[])[0]; this.value=''; if(!f) return;
-  if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){ $('docMsg').className='err'; $('docMsg').textContent='Il faut le PDF du bulletin. Avec le papier seul, saisis les chiffres dans Composition.'; return; }
+  if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){ lirePhoto(f); return; }
   var r=new FileReader(); r.onload=function(){ lireDoc([String(r.result).replace(/^data:[^;,]*/,'data:application/pdf')]); }; r.readAsDataURL(f);
 };
 $('docStop').onclick=function(){ if(DOC_OCC) DOC_OCC.stop(); };
@@ -601,7 +663,7 @@ function garderTTE(sv){
 function majRegles(){
   majBF(); majKVB(); majDoc();
   var L=SUG.limites, PR=[]; REG=[];
-  if(J && L){ try{ var sv=JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }); REG=REGLES.controler(sv, J.jour, L, garderTTE(sv), (DOCS||{}).planning); PR=REGLES.primes(sv, J.jour, L); }catch(e){ console.error(e); } }
+  if(J && L){ try{ var sv=JOURS.map(function(j){ return REGLES.service(j.jour, j===J?B:lireB(j).b, j.prefill, L); }); REG=REGLES.controler(sv, J.jour, L, garderTTE(sv), (DOCS||{}).planning); PR=REGLES.primes(sv, J.jour, L); majMarge(sv); }catch(e){ console.error(e); } }
   rendrePrimes(PR);
   var rang={ko:0,warn:1,info:2,ok:3}, l=REG.slice().sort(function(a,b){ return rang[a.niv]-rang[b.niv]; });
   $('regles').innerHTML = l.length ? l.map(ligneRegle).join('') : '<p class="note" style="margin-top:0">Il manque les heures de prise et de fin de service'+(L?'':', ou la mise à jour du serveur')+'.</p>';
@@ -656,7 +718,7 @@ function majReste(){
 
 /* ---------- Onglets ---------- */
 var TAB='train';
-function onglet(t){ TAB=t; if(J) majPort();
+function onglet(t){ TAB=t; if(J){ majPort(); majMarge(); }
   ['vueS','vueI'].forEach(function(x){ $(x).classList.add('hide'); }); $('vueB').classList.remove('hide'); VUE='B'; boutonInc();
   document.querySelectorAll('[data-page]').forEach(function(p){ p.classList.toggle('hide',p.dataset.page!==t); });
   document.querySelectorAll('nav [data-tab]').forEach(function(b){ b.classList.toggle('on',b.dataset.tab===t); b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'); });
@@ -1342,6 +1404,9 @@ $('fiF').onclick=function(){ if(history.state&&history.state.fi) history.back();
 $('dlgFi').addEventListener('cancel',function(e){ e.preventDefault(); $('fiF').onclick(); });
 window.retourNatif=function(){ var d=[].slice.call(document.querySelectorAll('dialog[open]')).pop(); if(d){ if(d.id==='dlgFi') history.back(); else d.close(); return true; } if(!$('vueS').classList.contains('hide')||VUE==='I'){ onglet(TAB); return true; } return false; };
 window.addEventListener('popstate',fermeFi);   // bouton Retour du téléphone
+
+// Le moteur de lecture des photos est gardé d'avance, pour marcher sans réseau.
+setTimeout(function(){ if(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches) ['tesseract.min.js','worker.min.js','tesseract-core-simd-lstm.wasm.js','fra.traineddata'].forEach(function(n){ var u='ocr/'+n; caches.match(u).then(function(h){ if(!h) return fetch(u); }).catch(function(){}); }); },15000);
 
 /* ---------- Plein écran (le navigateur l'autorise au premier appui) ---------- */
 var FS_AUTO=true;
