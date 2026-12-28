@@ -213,7 +213,7 @@
     <section><h2>À afficher au KVB</h2><div id="kvb"></div><div class="note" id="kvbNote" style="margin-top:0" role="status"></div></section>
     <section><h2>Bulletin de freinage</h2><div class="note" id="bfNote" style="margin-top:0"></div><div id="bfListe"></div>
       <div id="pages"></div>
-      <button class="mini" id="docLire">Lire les photos</button>
+      <button class="mini" id="docLire">Lire les photos</button><button class="mini hide" id="docStop" style="background:var(--rouge);color:#fff">Arrêter</button>
       <button class="mini sec" id="docPhoto">Prendre en photo</button> <button class="mini sec" id="docFich">Choisir un fichier</button> <button class="mini sec" id="docSup">Retirer ce document</button>
       <div class="err" id="docMsg" role="status"></div>
       <input type="file" id="docCam" accept="image/*" capture="environment" style="display:none"><input type="file" id="docIn" accept="image/*,application/pdf" multiple style="display:none"></section>
@@ -420,8 +420,8 @@ var $ = function(i){return document.getElementById(i)};
 var API_URL='https://script.google.com/macros/s/AKfycbw366g0vp3vTvleBjU4AoJEw_gbFrSPOat_6_9_6j65qxxE0bxNxIcMEdHl5ImJFkUS7w/exec';
 (function(){ var m=/[#&]t=([A-Za-z0-9_-]+)/.exec(location.hash||''); if(m){ try{ localStorage.setItem('bs_token',m[1]); }catch(e){} try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} } })();
 var TOKEN=''; try{ TOKEN=localStorage.getItem('bs_token')||''; }catch(e){}
-function appelAPI(fn,args){
-  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:TOKEN,fn:fn,args:args}),redirect:'follow'})
+function appelAPI(fn,args,arret){
+  return fetch(API_URL,{signal:arret,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:TOKEN,fn:fn,args:args}),redirect:'follow'})
     .then(function(r){ return r.json(); })
     .then(function(j){ if(!j||!j.ok) throw new Error((j&&j.err)||'Erreur du serveur'); return j.res; });
 }
@@ -432,6 +432,8 @@ function mkRun(ok,ko){ return new Proxy({},{get:function(t,n){
 }}); }
 window.google={script:{run:mkRun(null,null)}};
 
+// Demande qu'on peut arrêter : .stop() ou au bout de s secondes. Ce que le serveur répond ensuite est ignoré.
+function arretable(s){ var c=new AbortController(), o={signal:c.signal,fini:'',stop:function(){ o.fini=o.fini||'stop'; c.abort(); }}, h=setTimeout(function(){ o.fini=o.fini||'temps'; c.abort(); },s*1000); o.clos=function(){ clearTimeout(h); }; return o; }
 function msgErr(e){ var m=(e&&e.message)||''; if(!m||/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'réseau indisponible : réessaie quand tu as du réseau.'; return m; }
 var JOURS=[], J=null, B={}, T={}, SUG={justifs:[],regul:[]}, EDIT={}, cI=-1, VUE='B';
 
@@ -566,7 +568,7 @@ function majKVB(){
 /* ---------- Document ajouté depuis le téléphone (photos du papier ou PDF) ---------- */
 var PAGES=[], DOC_OCC=false;
 function majDoc(){ $('docLire').classList.toggle('hide',!PAGES.length); $('docLire').textContent = PAGES.length>1?'Lire les '+PAGES.length+' photos':'Lire la photo'; $('docSup').classList.toggle('hide',!(J&&J.bf&&J.bf.ajoute)); }
-function renduPages(){ var z=$('pages'); z.innerHTML=''; PAGES.forEach(function(d,k){ var s=document.createElement('span'), i=document.createElement('img'), x=document.createElement('button'); i.src=d; i.alt='Page '+(k+1); x.textContent='✕'; x.setAttribute('aria-label','Retirer la page '+(k+1)); x.onclick=function(){ if(DOC_OCC) return; PAGES.splice(k,1); renduPages(); }; s.appendChild(i); s.appendChild(x); z.appendChild(s); }); majDoc(); }
+function renduPages(){ var z=$('pages'); z.innerHTML=''; PAGES.forEach(function(d,k){ var s=document.createElement('span'), i=document.createElement('img'), x=document.createElement('button'); i.src=d; i.alt='Page '+(k+1); x.textContent='✕'; x.setAttribute('aria-label',DOC_OCC?'Arrêter la lecture':'Retirer la page '+(k+1)); x.onclick=function(){ if(DOC_OCC){ DOC_OCC.stop(); return; } PAGES.splice(k,1); renduPages(); }; s.appendChild(i); s.appendChild(x); z.appendChild(s); }); majDoc(); }
 // Le document ajouté à la main remplace celui du mail, sauf si un mail plus récent arrive.
 function appliquerDoc(j){
   var d=lireCache('bsbf:'+j.jour); if(!d) return;
@@ -579,11 +581,11 @@ function appliquerDoc(j){
   j.prefill=p; j.bf=d;
 }
 function lireDoc(liste){
-  if(DOC_OCC||!J||!liste.length) return; DOC_OCC=true; var j=J.jour, m=$('docMsg'), bs=[$('docLire'),$('docPhoto'),$('docFich'),$('docSup')]; m.className=''; m.textContent='Lecture en cours, environ une minute, parfois plus si l\'IA est chargée…'; bs.forEach(function(b){ b.disabled=true; });
-  appelAPI('lireDocument',[liste]).then(function(d){ ecrireCache('bsbf:'+j,d); PAGES=[]; m.textContent='';
+  if(DOC_OCC||!J||!liste.length) return; var ar=DOC_OCC=arretable(90), j=J.jour, m=$('docMsg'), bs=[$('docLire'),$('docPhoto'),$('docFich'),$('docSup')]; m.className=''; m.textContent='Lecture en cours, 1 min 30 au plus…'; $('docStop').classList.remove('hide'); bs.forEach(function(b){ b.disabled=true; });
+  appelAPI('lireDocument',[liste],ar.signal).then(function(d){ ecrireCache('bsbf:'+j,d); PAGES=[]; m.textContent='';
     var x=JOURS.filter(function(z){ return z.jour===j; })[0]; if(x){ appliquerDoc(x); if(J.jour===j) chargerJour(x); } renduPages(); toast('Document lu'); },
-    function(e){ m.className='err'; m.textContent='Lecture impossible : '+msgErr(e); })
-    .then(function(){ DOC_OCC=false; bs.forEach(function(b){ b.disabled=false; }); });
+    function(e){ if(ar.fini==='stop'){ m.textContent='Lecture arrêtée. Tu peux saisir les chiffres à la main.'; return; } m.className='err'; m.textContent=ar.fini?'L\'IA n\'a pas répondu en 1 min 30. Saisis les chiffres à la main, ou réessaie plus tard : ta photo est gardée.':'Lecture impossible : '+msgErr(e); })
+    .then(function(){ ar.clos(); DOC_OCC=false; $('docStop').classList.add('hide'); bs.forEach(function(b){ b.disabled=false; }); });
 }
 function ajouterFichiers(fs){
   fs=[].slice.call(fs||[]); $('docMsg').textContent='';
@@ -593,7 +595,7 @@ function ajouterFichiers(fs){
 }
 $('docPhoto').onclick=function(){ $('docCam').click(); }; $('docFich').onclick=function(){ $('docIn').click(); };
 $('docCam').onchange=$('docIn').onchange=function(){ var f=[].slice.call(this.files||[]); this.value=''; ajouterFichiers(f); };
-$('docLire').onclick=function(){ lireDoc(PAGES.slice()); };
+$('docLire').onclick=function(){ lireDoc(PAGES.slice()); }; $('docStop').onclick=function(){ if(DOC_OCC) DOC_OCC.stop(); };
 $('docSup').onclick=function(){ if(!J||DOC_OCC) return; try{ localStorage.removeItem('bsbf:'+J.jour); }catch(e){} if(J.pf0){ J.prefill=J.pf0; J.bf=J.bf0; delete J.pf0; delete J.bf0; } chargerJour(J); toast('Document retiré'); };
 // Temps de travail de chaque journée, gardé 60 jours : la commande disparaît au bout de 12 jours, la moyenne se fait sur 4 semaines.
 function garderTTE(sv){
@@ -1355,19 +1357,19 @@ function pagesIA(l){   // [{f, images}] : 3 pages par fiche, 6 au total
   return lePdf().then(function(p){ return taches.reduce(function(s,t){ return s.then(function(out){ return Promise.all(t.P.map(function(n){ return p.getPage(n).then(function(g){ return peindre(g,1000,''); }).then(function(r){ return r.c.toDataURL('image/jpeg',.8).split(',')[1]; }); })).then(function(im){ out.push({f:t.f,images:im}); return out; }); }); },Promise.resolve([])); });
 }
 $('fiAsk').onclick=function(){
-  var q=$('fiQ').value.trim(), z=$('fiRep'), b=this; if(!q) return; b.disabled=true;
+  var q=$('fiQ').value.trim(), z=$('fiRep'), b=this; if(b.arret){ b.arret.stop(); return; } if(!q) return; var ar=b.arret=arretable(60), nom=b.textContent; b.textContent='Arrêter';
   var dit=function(t,h){ if(INS.q!==q) return; z.innerHTML='<div class="bulle ia">'+(h?rendu(t):esc(t))+'</div>'; };
   dit('Je cherche la bonne fiche…');
   var mots=FICHES.groupes(q), sur=INS.R.filter(function(r){ return r.tous && mots.length && mots.every(function(g){ return g.some(function(m){ return r.e.st.indexOf(' '+m)>=0; }); }); }).slice(0,3).map(function(r){ return r.e; });
-  var choix=sur.length ? Promise.resolve(sur) : appelAPI('choisirFiches',[q,INS.l.filter(function(e){ return !/^p/.test(e.f); }).map(function(e){ return e.f+' '+e.t; }).join('\n')]).then(function(l){ return l.map(ficheDe).filter(Boolean); });
+  var choix=sur.length ? Promise.resolve(sur) : appelAPI('choisirFiches',[q,INS.l.filter(function(e){ return !/^p/.test(e.f); }).map(function(e){ return e.f+' '+e.t; }).join('\n')],ar.signal).then(function(l){ return l.map(ficheDe).filter(Boolean); });
   choix.then(function(l){
     if(!l.length){ dit('Je ne trouve pas de fiche pour cette situation. Décris-la autrement.'); return; }
     dit('Je lis '+(l.length>1?'les fiches ':'la fiche ')+l.map(function(e){ return e.f; }).join(', ')+'…');
-    return pagesIA(l).then(function(p){ return appelAPI('demanderFiches',[[],q,p]); }).then(function(t){
+    return pagesIA(l).then(function(p){ return appelAPI('demanderFiches',[[],q,p],ar.signal); }).then(function(t){
       if(INS.q!==q) return; dit(t,true);
       var cite=l.filter(function(e){ return t.indexOf(e.f)>=0; }); (cite.length?cite:l).forEach(function(e){ var k=document.createElement('button'); k.className='mini'; k.dataset.f=e.f; k.textContent='Vérifier dans la fiche '+e.f; z.appendChild(k); });
     });
-  }).catch(function(e){ dit('L\'IA ne répond pas : '+msgErr(e)+(INS.R.length?' Les fiches trouvées sont juste en dessous.':'')); }).then(function(){ b.disabled=false; });
+  }).catch(function(e){ dit((ar.fini==='stop'?'Recherche par IA arrêtée.':ar.fini?'L\'IA n\'a pas répondu en une minute.':'L\'IA ne répond pas : '+msgErr(e))+(INS.R.length?' Les fiches trouvées sont juste en dessous.':'')); }).then(function(){ ar.clos(); b.arret=null; b.textContent=nom; });
 };
 
 /* ---------- Plein écran (le navigateur l'autorise au premier appui) ---------- */
