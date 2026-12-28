@@ -44,6 +44,18 @@ var LIGNE = (function () {
     if (D[z] === undefined) return null;
     var l = [z]; while (l[0] !== a) l.unshift(P[l[0]]); return l;
   }
+  function long(c) { var d = 0; for (var i = 1; i < c.length; i++) d += dist(N[c[i - 1]][0], N[c[i - 1]][1], N[c[i]][0], N[c[i]][1]); return d; }
+  // Les deux bouts de trajet se replient-ils l'un sur l'autre à moins de 2 km de leur point commun ?
+  function demiTour(a, b) {
+    var S = a.concat(b.slice(1)), z = a.length - 1, K = [0]; for (var i = 1; i < S.length; i++) K.push(K[i - 1] + dist(N[S[i - 1]][0], N[S[i - 1]][1], N[S[i]][0], N[S[i]][1]));
+    for (i = 0; i < S.length; i++) {
+      if (Math.abs(K[i] - K[z]) > 2) continue; var g = i, d = i; while (g > 0 && K[i] - K[g] < 0.3) g--; while (d < S.length - 1 && K[d] - K[i] < 0.3) d++;
+      if (K[i] - K[g] < 0.25 || K[d] - K[i] < 0.25) continue;
+      var f = Math.cos(N[S[i]][0] * Math.PI / 180), x1 = (N[S[i]][1] - N[S[g]][1]) * f, y1 = N[S[i]][0] - N[S[g]][0], x2 = (N[S[d]][1] - N[S[i]][1]) * f, y2 = N[S[d]][0] - N[S[i]][0];
+      if ((x1 * x2 + y1 * y2) / (Math.sqrt((x1 * x1 + y1 * y1) * (x2 * x2 + y2 * y2)) || 1) < -0.5) return true;
+    }
+    return false;
+  }
   var ALIAS = { CWF: 'PBO' };
   function parCode(c) { c = ALIAS[c] || c; return GA.filter(function (g) { return g[1] === c; })[0] || null; }
   function parNom(n) { n = simple(n); return GA.filter(function (g) { return simple(g[0]) === n; }); }
@@ -51,7 +63,14 @@ var LIGNE = (function () {
   function trace(etapes) {
     var I = etapes.map(function (e) { return proche(e[0], e[1]); }).filter(function (i, k, l) { return i >= 0 && i !== l[k - 1]; }), S = [];
     if (I.length < 2) return null;
-    for (var k = 1; k < I.length; k++) { var c = chemin(I[k - 1], I[k]); if (!c) return null; S = S.concat(S.length ? c.slice(1) : c); }
+    var C = []; for (var k = 1; k < I.length; k++) { var c = chemin(I[k - 1], I[k]); if (!c) return null; C.push(c); }
+    // Gare citée dans la marche mais évitée par un raccordement (Livron, La Voulte, Villeneuve) : y aller ferait faire demi-tour au train, on prend le raccordement
+    for (var e = 1; e < I.length - 1; e++) {
+      if (!demiTour(C[e - 1], C[e])) continue;
+      var dr = chemin(I[e - 1], I[e + 1]); if (!dr || long(dr) > long(C[e - 1]) + long(C[e]) - 0.5 || !dr.some(function (n) { return dist(N[n][0], N[n][1], N[I[e]][0], N[I[e]][1]) < 2.5; })) continue;
+      I.splice(e, 1); C.splice(e - 1, 2, dr); e = Math.max(0, e - 2);
+    }
+    C.forEach(function (c) { S = S.concat(S.length ? c.slice(1) : c); });
     // Une étape placée sur la ligne d'à côté ferait un aller-retour : on l'enlève
     for (var modif = true; modif;) { modif = false; for (var q = 1; q < S.length - 1; q++) if (S[q - 1] === S[q + 1]) { S.splice(q, 2); q = Math.max(0, q - 2); modif = true; } }
     var km = 0, t = S.map(function (n, i) { if (i) km += dist(N[n][0], N[n][1], N[S[i - 1]][0], N[S[i - 1]][1]); return [km, N[n][0], N[n][1], N[n][2], N[n][3]]; });
