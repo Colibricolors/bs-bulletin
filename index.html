@@ -1036,7 +1036,7 @@ function posLigne(centre){
   if(GPSid===null) h+='<button class="mini" id="ftGo">Suivre ma position</button>';
   if(DOIGT && Date.now()-DOIGT<3000){ versNatif(p,GPSerr||(p?'':'Recherche de ta position'),vieux); return; }
   if(h===posLigne.h && z.firstChild){ versNatif(p,GPSerr||(p?'':GPS?'Hors de la ligne prévue':'Recherche de ta position'),vieux); return; } posLigne.h=h;
-  z.innerHTML=h; if($('ftArr')) $('ftArr').onclick=voirArret; if($('ftMemo')) $('ftMemo').onclick=function(){ ouvrirMemo(memoICI(p)); }; if($('reOk')) $('reOk').onclick=function(){ REP=null; posLigne(); }; if($('reSai')) $('reSai').onclick=saisirR; if($('ftGo')) $('ftGo').onclick=lanceGPS; if($('etR')) $('etR').onclick=noterR;
+  z.innerHTML=h; if($('ftArr')) $('ftArr').onclick=voirArret; if($('ftMemo')) $('ftMemo').onclick=function(){ ouvrirMemo(memoICI(p)); }; if($('reOk')) $('reOk').onclick=function(){ REP=null; posLigne(); }; if($('reSai')) $('reSai').onclick=saisirR; if($('ftGo')) $('ftGo').onclick=lanceGPS; if($('etR')) $('etR').onclick=noterR; if($('etRr')) $('etRr').onclick=remplirR;
   versNatif(p,GPSerr||(p?'':GPS?'Hors de la ligne prévue':'Recherche de ta position'),vieux);
 }
 // Revenir à l'endroit où je suis : la ligne « Tu es ici » se place juste sous le bandeau
@@ -1096,11 +1096,11 @@ function synchroET(){
   }).withFailureHandler(function(){}).synchroEtude(l);
 }
 function changerET(m){ m.maj=Math.max(Date.now(),((ET.modifs[m.id]||{}).maj||0)+1); ET.modifs[m.id]=m; ET.attente[m.id]=1; ecrireCache('bs_etude',ET); majLigne(true); synchroET(); }
-function champsET(e){ var o={}; ['id','l','k','s','t','x','d','v','f','z','r','rt','nr','np','vo','vc','si','ok','eq','mv','par','sauf','bout'].forEach(function(c){ if(e[c]!==undefined && e[c]!=='') o[c]=e[c]; }); return o; }
+function champsET(e){ var o={}; ['id','l','k','s','t','x','d','v','f','z','r','rt','nr','ar','np','vo','vc','si','ok','eq','mv','par','sauf','bout'].forEach(function(c){ if(e[c]!==undefined && e[c]!=='') o[c]=e[c]; }); return o; }
 function panneau(v,f){ return f==='v'||f==='z' ? '<span class="pan z">'+v+'</span>' : '<span class="pan '+(f==='c'?'c':'l')+'"><b>'+v+'</b></span>'; }
 // Direction : ce qu'il faut en vert, l'itinéraire équivalent en orange, la mauvaise direction en rouge, chacun dans son cadre
 function dirET(e,fin){ return [['ok','bon','Bonne direction'],['eq','equ','Itinéraire équivalent'],['mv','mau','Mauvaise direction']].filter(function(c){ return e[c[0]]; }).map(function(c,i){ return '<span class="dir '+c[1]+'"><u>'+c[2]+(i===0&&fin?fin:'')+'</u>'+esc(e[c[0]]).replace(/\n/g,'<br>')+'</span>'; }).join(''); }
-function nomET(e){ return e.ok||e.mv ? 'direction au PK '+pkTxt(e.k) : e.t!=='tiv' ? e.x : (e.f==='z'?'Vitesse limitée à ':'TIV ')+e.v; }
+function nomET(e){ return e.ok||e.eq||e.mv ? 'direction au PK '+pkTxt(e.k) : e.t!=='tiv' ? e.x : (e.f==='z'?'Vitesse limitée à ':'TIV ')+e.v; }
 
 // Les gares de la marche prennent le PK du livret
 function garesET(){ var prem=function(t){ return ETUDE.simple(t).split(' ')[0]; };
@@ -1138,8 +1138,8 @@ function rangHTML(x,k){
   if(x.z){ ic='<span class="pan z">Z</span>'; t='Zone '+e.v; d=pk; }
   else if(x.r){ ic='<span class="pan r">R</span>'; t='Reprise après le '+e.v; d=pk; }
   else if(e.t==='tiv'){ ic=panneau(e.v,e.f||'l'); t=nomET(e); d=(e.np?[]:[pk]).concat(e.x?[esc(e.x)]:[]).join('. ');
-    if(e.manqueR) d+='<em>Reprise à noter'+(e.rt?' : '+esc(e.rt):'')+'</em>'; }
-  else { ic='<span class="pan '+cl+(e.ok||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkEl(e.k)+' à '+pkEl(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
+    if(e.aRemplir) d+='<em>Reprise à noter'+(e.rt?' : '+esc(e.rt):'')+'</em>'; }
+  else { ic='<span class="pan '+cl+(e.ok||e.eq||e.mv?' neutre':'')+'">'+({danger:'!',dbc:'DBC',tunnel:'∩',pn:'PN',ipcs:'⇄',pre:'VL',note:'i'}[e.t]||'·')+'</span>'; t=e.ok||e.eq||e.mv?'':esc(e.x); d=[e.np?'':e.t==='tunnel'&&e.z?'PK '+pkEl(e.k)+' à '+pkEl(e.z):pk].concat(e.d?[esc(e.d)]:[]).filter(Boolean).join('. '); }
   return '<button type="button" class="et '+cl+(e.change||e.perso?' mien':'')+'" data-et="'+k+'"><i></i>'+ic+'<span>'+(t?'<b>'+t+'</b>':dirET(e))+'<small>'+d+'</small></span></button>';
 }
 // Mémos de départ et d'arrivée : dans une fenêtre, pas dans la liste
@@ -1180,24 +1180,31 @@ function bandeauET(p){
   if(bas){ var ap=Math.max(s.v,s.ligne); t=s.tiv&&s.tiv.f!=='z'?'TIV '+s.v:'Limité à '+s.v;
     c=s.queue?'Queue dégagée dans '+m(s.queue)+', puis '+ap+'<small>'+(longSaisie()?'Comptée comme au KVB : ':'Longueur pas saisie : ')+Math.round(longTrain()*1000)+' m</small>':s.reprise!==null&&s.reprise!==undefined?'Reprise dans '+m(s.reprise):s.noterR?'Reprise à noter'+(s.tiv.rt?' : '+esc(s.tiv.rt):''):s.tiv&&s.tiv.x?esc(s.tiv.x):''; }
   h='<div class="vit'+(bas?' bas':'')+'">'+(bas&&s.tiv&&s.tiv.f!=='z'?'<span class="gp '+(s.tiv.f==='c'?'c':'l')+'"><b>'+s.v+'</b></span>':'<span class="rond">'+s.v+'</span>')+'<span class="pq">'+(bas?'<b>'+t+'</b>':'')+c+(bas&&s.ligne>s.v?'<small>Vitesse de ligne '+s.ligne+'</small>':'')+'</span>'+(s.suivant?'<span class="sui">'+panneau(s.suivant.v,s.suivant.f)+'<b>'+(s.suivant.zone?'Z ':'')+m(s.suivant.dans)+'</b></span>':'')+'</div>';
-  s.rappels.slice(0,3).forEach(function(r){ if(r.e.ok||r.e.mv){ h+=dirET(r.e,(r.e.d?', '+esc(r.e.d):'')+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')); return; } h+='<div class="rap '+r.e.t+'">'+esc(r.e.x)+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')+'</div>'; });
+  s.rappels.slice(0,3).forEach(function(r){ if(r.e.ok||r.e.eq||r.e.mv){ h+=dirET(r.e,(r.e.d?', '+esc(r.e.d):'')+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')); return; } h+='<div class="rap '+r.e.t+'">'+esc(r.e.x)+(r.dans>0.1?' <b>'+m(r.dans)+'</b>':'')+'</div>'; });
   if(s.noterR) h+='<button class="mini" id="etR" style="margin:0 0 10px">Je passe la reprise du '+s.noterR.v+'</button>';
-  bandeauET.r=s.noterR; return h;
+  // TIV passé dont je n'ai pas encore la reprise : le bouton reste 10 km
+  var f=ETO.R.filter(function(e){ return e.t==='tiv'&&e.aRemplir&&p.km>=e.km&&p.km<e.km+10; }).pop();
+  if(f) h+='<button class="mini" id="etRr" style="margin:0 0 10px">Remplir la reprise du '+f.v+'</button>';
+  bandeauET.f=f; bandeauET.r=s.noterR; return h;
 }
 var REP=null;
 function noterR(){ var e=bandeauET.r; if(!e||!GPS||!FT) return; var p=LIGNE.position(FT,GPS.lat,GPS.lon,FTkm); if(!p||p.ecart>1.5) return;
   var o=champsET(e), av=ET.modifs[e.id]; o.r=[+p.ligne,Math.round(p.pk*100)/100];
   REP={id:e.id,v:e.v,tiv:e.km,km:p.km,gps:o.r,r:o.r,avant:av?Object.assign({},av):null,jour:J.jour,t:Date.now()}; changerET(o); posLigne(); }
-function carteR(){ if(!REP||REP.jour!==(J&&J.jour)||Date.now()-REP.t>180000) return '';
+function carteR(){ if(!REP||REP.neuf||REP.jour!==(J&&J.jour)||Date.now()-REP.t>180000) return '';
   return '<div class="rep"><span>Reprise du '+REP.v+' notée au <b>PK '+pkEl(REP.r[1])+'</b></span><div><button type="button" id="reOk">Garder '+pkEl(REP.r[1])+'</button><button type="button" id="reSai">Saisir le PK</button></div></div>'; }
-function saisirR(){ if(!REP) return; REP.t=Date.now(); $('reT').textContent='Reprise du '+REP.v; $('reG').textContent='Relevé par le GPS : PK '+pkEl(REP.gps[1]); $('reK').value=''; $('reMsg').textContent=''; $('dlgRe').showModal(); $('reK').focus(); }
-function majR(rp){ var m=ET.modifs[REP.id]; if(!m||m.sup||m.orig) return; var o=Object.assign({},m); o.r=rp; REP.r=rp; REP.t=Date.now(); changerET(o); }
+// Écrire directement le PK de la reprise, sans attendre d'y être
+function remplirR(){ var e=bandeauET.f; if(!e||!FT) return; var p=GPS&&LIGNE.position(FT,GPS.lat,GPS.lon,FTkm), g=p&&p.ecart<1.5&&p.km>e.km+0.05?[+p.ligne,Math.round(p.pk*100)/100]:null;
+  REP={neuf:1,e:e,id:e.id,v:e.v,tiv:e.km,km:e.km,gps:g,jour:J.jour,t:Date.now()};
+  $('reT').textContent='Reprise du '+e.v; $('reG').textContent='TIV au PK '+pkEl(e.k)+'. Écris le PK de la reprise.'; $('reGps').textContent=g?'J\'y suis : PK '+pkEl(g[1]):''; $('reGps').classList.toggle('hide',!g); $('reNon').textContent='Plus tard'; $('reK').value=''; $('reMsg').textContent=''; $('dlgRe').showModal(); $('reK').focus(); }
+function saisirR(){ if(!REP) return; REP.t=Date.now(); $('reGps').textContent='Garder le GPS'; $('reGps').classList.remove('hide'); $('reNon').textContent='Annuler la reprise'; $('reT').textContent='Reprise du '+REP.v; $('reG').textContent='Relevé par le GPS : PK '+pkEl(REP.gps[1]); $('reK').value=''; $('reMsg').textContent=''; $('dlgRe').showModal(); $('reK').focus(); }
+function majR(rp){ var m=REP.neuf?champsET(REP.e):ET.modifs[REP.id]; if(!m||m.sup||m.orig) return; var o=Object.assign({},m); o.r=rp; delete o.nr; delete o.ar; REP.r=rp; REP.t=Date.now(); changerET(o); }
 $('reVal').onclick=function(){ var ko=function(x){ $('reMsg').textContent=x; }, k=lirePK('reK'); if(k===null||!(k>=0)) return ko('Écris le PK lu sous le signal, par exemple 683,42.');
   var q=lieuxPK(k).sort(function(a,b){ return Math.abs(a.km-REP.km)-Math.abs(b.km-REP.km); })[0]; if(!q) return ko('Ce PK n\'est pas sur le trajet du jour.');
-  if(Math.abs(q.km-REP.km)>5) return ko('Ce PK est à '+kmTxt(Math.abs(q.km-REP.km))+' km de l\'endroit où tu as appuyé. Vérifie le chiffre.'); if(q.km<REP.tiv) return ko('La reprise doit venir après le TIV.');
+  if(REP.neuf&&q.km-REP.tiv>30) return ko('Ce PK est à '+kmTxt(q.km-REP.tiv)+' km du TIV. Vérifie le chiffre.'); if(!REP.neuf&&Math.abs(q.km-REP.km)>5) return ko('Ce PK est à '+kmTxt(Math.abs(q.km-REP.km))+' km de l\'endroit où tu as appuyé. Vérifie le chiffre.'); if(q.km<REP.tiv) return ko('La reprise doit venir après le TIV.');
   majR([q.l,k]); REP=null; $('dlgRe').close(); posLigne(); toast('Reprise notée au PK '+pkEl(k)); };
-$('reGps').onclick=function(){ majR(REP.gps); REP=null; $('dlgRe').close(); posLigne(); };
-$('reNon').onclick=function(){ var a=REP.avant; changerET(a||{id:REP.id,orig:1}); REP=null; $('dlgRe').close(); posLigne(); toast('Reprise annulée'); };
+$('reGps').onclick=function(){ majR(REP.gps); toast('Reprise notée au PK '+pkEl(REP.gps[1])); REP=null; $('dlgRe').close(); posLigne(); };
+$('reNon').onclick=function(){ if(REP&&REP.neuf){ REP=null; $('dlgRe').close(); return; } var a=REP.avant; changerET(a||{id:REP.id,orig:1}); REP=null; $('dlgRe').close(); posLigne(); toast('Reprise annulée'); };
 
 /* Éditeur : ajouter, corriger ou enlever un élément */
 function editerET(e){
@@ -1213,7 +1220,7 @@ function editerET(e){
     chPK('etK','PK',e&&e.k,'450,0')+'<div class="ch f hide" id="etL"></div>'+
     '<div id="etZR">'+chPK('etZ','PK de la zone Z (si tu le connais)',e&&Array.isArray(e.z)?e.z[1]:'','')+chPK('etRp','PK de la reprise R (si tu le connais)',e&&e.r?e.r[1]:'','')+'</div>'+
     '<div id="etDir"><div class="f"><label for="etBon">Bonne direction</label><textarea id="etBon" placeholder="Ce que le signal doit montrer">'+esc(e&&e.ok||'')+'</textarea></div><div class="f"><label for="etEqu">Itinéraire équivalent</label><textarea id="etEqu" placeholder="Autre direction acceptée">'+esc(e&&e.eq||'')+'</textarea></div><div class="f"><label for="etMau">Mauvaise direction</label><textarea id="etMau" placeholder="Ce qui doit alerter">'+esc(e&&e.mv||'')+'</textarea></div></div>'+
-    '<div class="f"><label for="etX" id="etXl">Texte</label><textarea id="etX" placeholder="Couper la traction">'+esc(e&&(e.ok||e.mv||e.t==='recap'?e.d:e.x)||'')+'</textarea></div>'+
+    '<div class="f"><label for="etX" id="etXl">Texte</label><textarea id="etX" placeholder="Couper la traction">'+esc(e&&(e.ok||e.eq||e.mv||e.t==='recap'?e.d:e.x)||'')+'</textarea></div>'+
     '<div class="ch f" id="etS"><button type="button" data-v="0">Dans ce sens</button><button type="button" data-v="1">Les deux sens</button></div>';
   $('etMsg').textContent=''; $('etSup').classList.toggle('hide',!e); $('etSup').textContent='Enlever'; $('etOrig').classList.toggle('hide',!(e&&e.change));
   $('etCorps').querySelectorAll('[data-ici]').forEach(function(b){ b.onclick=function(){ $(b.dataset.ici).value=pkTxt(ici.pk); if(b.dataset.ici==='etK'){ ETED.l=+ici.ligne; majEd(); } }; });
@@ -1246,12 +1253,12 @@ function enregET(){
     [['etZ','z','zone'],['etRp','r','reprise']].forEach(function(c){ var x=lirePK(c[0]); if(x===null){ delete o[c[1]]; return; } if(isNaN(x)){ err='Le PK de la '+c[2]+' n\'est pas lisible.'; return; }
       if(e&&Array.isArray(e[c[1]])&&e[c[1]][1]===x){ o[c[1]]=e[c[1]]; return; }
       var y=lieuxPK(x).filter(function(w){ return w.km>=q.km-0.05; }).sort(function(a,b){ return a.km-b.km; })[0]; if(!y){ err='Dans ton sens, la '+c[2]+' doit venir après le TIV.'; return; }
-      o[c[1]]=[y.l,x]; if(c[1]==='r') delete o.nr; });
+      o[c[1]]=[y.l,x]; if(c[1]==='r'){ delete o.nr; delete o.ar; } });
     if(err) return ko(err); if(o.z&&o.r){ var kz=lieuxPK(o.z[1]).filter(function(w){ return w.l===o.z[0]; })[0], kr=lieuxPK(o.r[1]).filter(function(w){ return w.l===o.r[0]; })[0]; if(kz&&kr&&kr.km<=kz.km) return ko('Dans ton sens, la reprise doit venir après la zone.'); }
   } else {
-    var bon=d.t==='danger'?$('etBon').value.trim():'', mau=d.t==='danger'?$('etMau').value.trim():'', equ=d.t==='danger'?$('etEqu').value.trim():''; if(equ&&!bon&&!mau) return ko('Écris aussi la bonne ou la mauvaise direction.'); if(!txt&&!bon&&!mau) return ko('Écris le texte du rappel.');
-    if(d.t==='recap'){ o.x=e.x; o.d=txt; } if(e&&(e.ok||e.mv)) delete o.d; delete o.ok; delete o.eq; delete o.mv;
-    if(bon||mau){ if(bon) o.ok=bon; if(equ) o.eq=equ; if(mau) o.mv=mau; if(txt) o.d=txt; o.x=[txt,bon&&'Bonne direction : '+bon,equ&&'Itinéraire équivalent : '+equ,mau&&'Mauvaise direction : '+mau].filter(Boolean).join('. ').slice(0,300); }
+    var bon=d.t==='danger'?$('etBon').value.trim():'', mau=d.t==='danger'?$('etMau').value.trim():'', equ=d.t==='danger'?$('etEqu').value.trim():''; if(!txt&&!bon&&!equ&&!mau) return ko('Écris le texte du rappel.');
+    if(d.t==='recap'){ o.x=e.x; o.d=txt; } if(e&&(e.ok||e.eq||e.mv)) delete o.d; delete o.ok; delete o.eq; delete o.mv;
+    if(bon||equ||mau){ if(bon) o.ok=bon; if(equ) o.eq=equ; if(mau) o.mv=mau; if(txt) o.d=txt; o.x=[txt,bon&&'Bonne direction : '+bon,equ&&'Itinéraire équivalent : '+equ,mau&&'Mauvaise direction : '+mau].filter(Boolean).join('. ').slice(0,300); }
   }
   changerET(o); $('dlgEt').close(); toast('Enregistré.');
 }
