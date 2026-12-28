@@ -45,6 +45,12 @@
   #ligne small{font-size:13px;color:var(--gris)}
   #ligne em{position:absolute;left:100%;top:36px;transform:translateX(-50%);font:700 11px/18px inherit;font-style:normal;font-size:11px;font-weight:700;background:var(--rail);color:var(--surrail);padding:1px 6px;border-radius:9px;z-index:1}
   #info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px;background:var(--papier);font-size:13px;color:var(--gris)}
+  #info{position:relative}#info button:disabled{opacity:.45}
+  .barre,#info.charge::after{display:block;height:4px;border-radius:2px;background:var(--teinte);overflow:hidden}.barre i{display:block;height:100%;border-radius:2px;background:var(--rail);transition:width .25s}
+  .barre.attend i{width:35%;animation:mjA 1.3s ease-in-out infinite}@keyframes mjA{from{transform:translateX(-100%)}to{transform:translateX(286%)}}
+  #info.charge::after{content:'';position:absolute;left:12px;right:12px;bottom:0;border-radius:0;height:3px;background:linear-gradient(90deg,transparent,var(--rail),transparent) var(--teinte);background-size:40% 100%;background-repeat:no-repeat;animation:mjB 1.3s ease-in-out infinite}@keyframes mjB{from{background-position:-70% 0}to{background-position:170% 0}}
+  #majB{position:fixed;left:0;right:0;z-index:15;background:var(--papier);border-top:1px solid var(--trait);padding:10px 12px 12px}#majB .mt{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto}#majB p{flex:1;margin:0;font-size:15px;line-height:1.3}#majB small{display:block;color:var(--gris);font-size:13px}#majB .mini{margin:0;flex:none}#majB .barre{margin-top:8px}main{margin-bottom:var(--maj,0px)}
+  @media(prefers-reduced-motion:reduce){.barre.attend i{animation:none;width:100%;opacity:.5}#info.charge::after{animation:none}}
   #info button{border:0;background:none;color:var(--rail);font-weight:600;padding:8px 0}
   #port{display:flex;gap:8px;padding:0 12px 12px;background:var(--papier)}#port button{min-height:52px;border-radius:10px;font-size:15px;font-weight:600;padding:6px 12px;line-height:1.25}#port small{display:block;font-weight:400;font-size:13px}
   #vfLigne{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:52px;margin-top:10px;padding:8px 12px;border:0;background:var(--papier);color:var(--encre);text-align:left;font-size:15px;line-height:1.3;font-variant-numeric:tabular-nums}#vfLigne.hide{display:none}#vfLigne i{font-style:normal;font-weight:800;color:var(--vert);font-size:18px}#vfLigne small{display:block;color:var(--gris);font-size:13px}#vfLigne em{font-style:normal;color:var(--rail);font-weight:600}
@@ -134,7 +140,7 @@
   #ftListe .ici{margin-top:32px}.ici::before{content:"Tu es ici";position:absolute;left:92px;top:-28px;font-size:14px;line-height:24px;font-weight:700;color:var(--rouge)}
   .ici::after{content:"";position:absolute;left:62px;top:-24px;width:16px;height:16px;border-radius:50%;background:var(--rouge);box-shadow:0 0 0 3px var(--papier)}
   #ftListe .ici>i:before{top:-32px}.gr.proch.ici::before{left:104px}.gr.proch.ici::after{left:74px}
-  #recentre{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:14;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--rail);color:var(--surrail);font:700 16px/1 inherit;font-family:inherit;white-space:nowrap;box-shadow:0 2px 10px #0006}
+  #recentre{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom) + var(--maj,0px));z-index:14;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--rail);color:var(--surrail);font:700 16px/1 inherit;font-family:inherit;white-space:nowrap;box-shadow:0 2px 10px #0006}
   #ftListe{padding-top:4px}
   .gr{display:grid;grid-template-columns:52px 20px minmax(0,1fr) auto;gap:0 8px;align-items:center;min-height:46px;position:relative;font-variant-numeric:tabular-nums}
   .gr time{text-align:right;font-weight:600;font-size:15px}.gr time s{display:block;text-decoration:none;font-weight:400;font-size:13px;color:var(--gris)}
@@ -198,7 +204,7 @@
   .fip canvas{display:block;width:100%;height:100%}.fip a{position:absolute;display:block}
   .bulle{padding:10px 12px;border-radius:12px;margin:8px 0;line-height:1.45;max-width:92%}
   .bulle.moi{background:var(--rail);color:var(--surrail);margin-left:auto}.bulle.ia{background:var(--teinte)}
-  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--encre);color:var(--papier);padding:10px 14px;border-radius:8px;font-size:14px;z-index:30;width:max-content;max-width:90%}
+  #toast{position:fixed;left:50%;bottom:calc(96px + var(--maj,0px));transform:translateX(-50%);background:var(--encre);color:var(--papier);padding:10px 14px;border-radius:8px;font-size:14px;z-index:30;width:max-content;max-width:90%}
 </style>
 </head>
 <body>
@@ -396,6 +402,7 @@
 
 <div id="vueS" class="hide">
   <section><h2>Affichage</h2><div class="yn f" id="modeAff"><button data-m="auto">Auto</button><button data-m="jour">Jour</button><button data-m="nuit">Nuit</button></div></section>
+  <section><h2>Version de l'appli</h2><div class="lab" id="verT"></div><button class="mini" id="verGo">Chercher une mise à jour</button></section>
   <section id="secMaj" class="hide"><h2>Mise à jour de l'appli Android</h2><div class="lab">Elle affiche la barre du téléphone en haut : heure, réseau, batterie et notifications. Tes données et tes réglages restent.</div><a class="mini" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none;margin:4px 0" href="https://raw.githubusercontent.com/Colibricolors/bs-bulletin/main/BS.apk">Télécharger la mise à jour</a></section>
   <section id="secApk" class="hide"><h2>Appli Android</h2><div class="lab">Elle continue de suivre ta position quand tu ouvres une autre appli, avec un petit bandeau en haut de l'écran.</div>
     <a class="mini" id="apkDl" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none;margin:4px 0 8px" href="BS.apk" download="BS.apk">1. Télécharger l'appli</a> <button class="mini" id="apkGo">2. Y passer avec mes données</button><div class="lab">Le bouton 2 emporte ton code d'accès et ta saisie. Les photos d'incident restent ici.</div></section>
@@ -416,6 +423,7 @@
 <dialog id="dlgNum"><h2>Numéros du trajet</h2><div id="numCorps"></div><button class="mini" id="numOk">Fermer</button></dialog>
 <dialog id="dlgPort" aria-labelledby="ppT"><div class="fih"><b id="ppT"></b><button id="ppF" aria-label="Fermer">✕</button></div><div id="ppP"></div><div class="ppb"><button id="ppA">Page précédente</button><span id="ppN"></span><button id="ppB">Page suivante</button></div></dialog>
 <dialog id="dlgFi" aria-labelledby="fiT"><div class="fih"><button id="fiR" aria-label="Fiche précédente" class="hide">‹</button><b id="fiT"></b><button id="fiZ" aria-label="Agrandir">＋</button><button id="fiF" aria-label="Fermer">✕</button></div><div id="fiP"></div></dialog>
+<aside id="majB" class="hide"></aside>
 <div id="toast" class="hide"></div>
 <script src="regles.js"></script>
 <script src="photobf.js"></script>
@@ -1517,18 +1525,20 @@ function afficherJours(l, garder){
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
-var DEMARRAGE_EN_COURS=false;
+var DEMARRAGE_EN_COURS=false, VERSION='bs-v47', NOUVEAU='Mises à jour plus simples : un seul bouton';
+function lectureMails(o){ $('info').classList.toggle('charge',o); $('actu').disabled=o; var i=$('infoJour'), t='Lecture de tes mails…'; if(o) i.textContent=t; else if(i.textContent===t) i.textContent=''; }
 function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
   var cs=lireCache('bs_cache_sug'); if(cs){ SUG=cs; chips(); }
   var cj=lireCache('bs_cache_jours'), depuisCache=false;
-  if(cj && cj.length){ afficherJours(cj,false); depuisCache=true; $('infoJour').textContent += ', mise à jour…'; }
+  if(cj && cj.length){ afficherJours(cj,false); depuisCache=true;}
   else $('jour').innerHTML='<option>Chargement…</option>';
+  lectureMails(true);
   google.script.run.withSuccessHandler(function(s){ SUG=s; ecrireCache('bs_cache_sug',s); chips(); if(J) maj(); }).withFailureHandler(function(){}).getSuggestions();
   google.script.run.withSuccessHandler(function(l){
-    DEMARRAGE_EN_COURS=false; if(DEMANDE){ DEMANDE=false; toast(nouveautes(cj||[],l)); } ecrireCache('bs_cache_jours',l); afficherJours(l,true);
+    DEMARRAGE_EN_COURS=false; lectureMails(false); if(DEMANDE){ DEMANDE=false; toast(nouveautes(cj||[],l)); } ecrireCache('bs_cache_jours',l); afficherJours(l,true); finMaj(true);
   }).withFailureHandler(function(e){
-    DEMARRAGE_EN_COURS=false; DEMANDE=false;
+    DEMARRAGE_EN_COURS=false; DEMANDE=false; lectureMails(false); finMaj(false);
     if(depuisCache){ $('infoJour').textContent = J ? 'Dernier chargement' : ''; toast(/réseau/.test(msgErr(e)) ? 'Hors ligne : données du dernier chargement' : msgErr(e)); }
     else $('jour').innerHTML='<option>Erreur : '+msgErr(e)+'</option>';
   }).getJours();
@@ -1539,7 +1549,7 @@ window.addEventListener('online',function(){ if(TOKEN) demarrer(); });
 var DERNIERE_MAJ=Date.now();
 function actualiser(force){ if(!TOKEN) return; if(!force && Date.now()-DERNIERE_MAJ<60000) return; DERNIERE_MAJ=Date.now(); demarrer(); }
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ actualiser(false); veille(); } });
-$('actu').onclick=function(){ toast('Recherche dans tes mails…'); DEMANDE=true; actualiser(true); };
+$('actu').onclick=function(){ chercherMaj().catch(function(){}); DEMANDE=true; actualiser(true); };
 // Ce que la recherche a trouvé de plus que la dernière fois
 var DEMANDE=false;
 function nouveautes(a,l){
@@ -1632,11 +1642,35 @@ if(NATIF && (NATIF.version?NATIF.version():1)<2) $('secMaj').classList.remove('h
 $('apkGo').onclick=function(){ if(!TOKEN) return; var o={}; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k==='bs_token'||k==='bs_aff'||k==='bs_suivi'||/^bs:/.test(k)||/^bsal:/.test(k)) o[k]=localStorage.getItem(k); }
   arretGPS(); location.href='intent://reprise#Intent;scheme=bsapp;package=fr.colibri.bs;S.d='+encodeURIComponent(JSON.stringify(o))+';end'; };
 window.recuNatif=function(d){ if(!NATIF||TOKEN) return; try{ var o=JSON.parse(d); if(!/^[A-Za-z0-9_-]{20,}$/.test(o.bs_token||'')) return; Object.keys(o).forEach(function(k){ if(/^(bs_token|bs_aff|bs_suivi|bs:.*|bsal:.*)$/.test(k)) localStorage.setItem(k,String(o[k])); }); location.reload(); }catch(e){} };
+/* ---------- Mise à jour de l'appli : téléchargée toute seule, installée quand je touche le bouton ---------- */
+var SWR=null, MAJ_ETAT='', MAJ_FAITE=false, PLUS_TARD=false;
+function bandeMaj(etat,t,s,p,btn){
+  var z=$('majB'); MAJ_ETAT=etat; z.classList.toggle('hide',!etat);
+  if(etat){ z.innerHTML='<div class="mt"><p role="status"><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</p>'+(btn||[]).map(function(x,i){ return '<button type="button" class="mini'+(x[2]?' sec':'')+'" data-n="'+i+'">'+x[0]+'</button>'; }).join('')+'</div>'+(p===null?'':p<0?'<div class="barre attend" role="progressbar" aria-label="'+esc(t)+'"><i></i></div>':'<div class="barre" role="progressbar" aria-label="'+esc(t)+'" aria-valuenow="'+p+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+p+'%"></i></div>');
+    z.querySelectorAll('button').forEach(function(b){ b.onclick=btn[+b.dataset.n][1]; }); }
+  z.style.bottom=$('nav').offsetHeight+'px'; document.documentElement.style.setProperty('--maj',etat?z.offsetHeight+'px':'0px');
+}
+function majPrete(){ if(MAJ_FAITE||MAJ_ETAT==='pose') return; etatVersion('Une nouvelle version est prête.'); if(PLUS_TARD){ bandeMaj(''); return; }
+  bandeMaj('prete','Nouvelle version prête','Ta saisie est gardée',null,[['Plus tard',function(){ PLUS_TARD=true; bandeMaj(''); },1],['Mettre à jour',installerMaj]]); }
+function installerMaj(){ var w=SWR&&SWR.waiting; if(!w){ location.reload(); return; } AVAIT_SW=true; bandeMaj('pose','Installation…','',-1); w.postMessage('installer'); setTimeout(function(){ location.reload(); },8000); }
+function majTelecharge(p){ if(MAJ_FAITE||PLUS_TARD||MAJ_ETAT==='pose'||MAJ_ETAT==='prete') return; bandeMaj('tele','Téléchargement de la nouvelle version',p+' %',p); }
+function suivreMaj(w){ if(!w||!navigator.serviceWorker.controller) return; majTelecharge(0);
+  w.addEventListener('statechange',function(){ if(w.state==='installed') majPrete(); else if(w.state==='redundant'&&MAJ_ETAT==='tele'){ bandeMaj(''); etatVersion('Téléchargement interrompu. L\'appli réessaiera toute seule.'); } }); }
+function chercherMaj(){ return SWR?SWR.update():Promise.reject(new Error('Pas de réseau')); }
+function etatVersion(t){ $('verT').textContent='Version '+VERSION.slice(4)+'. '+t; $('verGo').textContent=SWR&&SWR.waiting?'Mettre à jour':'Chercher une mise à jour'; }
+// Après l'installation, la même bande attend la fin de la lecture des mails puis dit que tout est bon
+function finMaj(ok){ if(!MAJ_FAITE) return; MAJ_FAITE=false; var f=function(){ if(MAJ_ETAT==='fin') bandeMaj(''); if(SWR&&SWR.waiting) majPrete(); };
+  bandeMaj('fin',ok?'Tout est à jour':'Appli à jour',ok?NOUVEAU:'Mails pas relus pour l\'instant',null,[['OK',f]]); setTimeout(f,15000); }
+(function(){ var a=lireCache('bs_ver'); if(a!==VERSION){ ecrireCache('bs_ver',VERSION); if(TOKEN&&(a||lireCache('bs_cache_jours'))){ MAJ_FAITE=true; bandeMaj('mails','Appli à jour','Lecture de tes mails…',-1); } } })();
+etatVersion('');
+$('verGo').onclick=function(){ PLUS_TARD=false; if(SWR&&SWR.waiting){ installerMaj(); return; } etatVersion('Recherche…'); chercherMaj().then(function(){ if(!SWR.installing&&!SWR.waiting) etatVersion('Tu as la dernière.'); },function(){ etatVersion('Recherche impossible : pas de réseau.'); }); };
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
-  // Nouvelle version de l'appli détectée : la page se recharge une fois toute seule (ce que tu as saisi est déjà sauvegardé).
   var AVAIT_SW=!!navigator.serviceWorker.controller, RECHARGE=false;
   navigator.serviceWorker.addEventListener('controllerchange',function(){ if(AVAIT_SW && !RECHARGE){ RECHARGE=true; location.reload(); } });
-  navigator.serviceWorker.register('sw.js').catch(function(){}); }
+  navigator.serviceWorker.addEventListener('message',function(e){ if(e.data&&e.data.maj!==undefined&&navigator.serviceWorker.controller) majTelecharge(e.data.maj); }); navigator.serviceWorker.startMessages();
+  navigator.serviceWorker.register('sw.js').then(function(r){ SWR=r; if(r.waiting&&navigator.serviceWorker.controller) majPrete(); else suivreMaj(r.installing); r.addEventListener('updatefound',function(){ suivreMaj(r.installing); });
+    var der=Date.now(), voir=function(){ if(document.visibilityState==='visible'&&Date.now()-der>60000){ der=Date.now(); chercherMaj().catch(function(){}); } };
+    document.addEventListener('visibilitychange',voir); window.addEventListener('online',voir); setInterval(voir,600000); }).catch(function(){}); }
 if(TOKEN){ demarrer(); }
 else { overlay('vueS'); $('stTok').textContent='Aucun code enregistré : colle le code d\'accès que je t\'ai donné.'; }
 </script>
