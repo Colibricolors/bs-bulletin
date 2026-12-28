@@ -34,18 +34,34 @@ var ETUDE = (function () {
     }
     return deb === null ? null : [deb, fin];
   }
+  // Restrictions de l'ATE : chacune est placée sur la ligne où se trouve une des deux gares citées. vague : PK possible sur mon trajet mais gare inconnue
+  function placerAte(t, base, ates) {
+    var nom = function (x) { return simple(String(x || '').split(/ ?- (?=\S)| -(?=\S)/)[0]).replace(/\bste?\b/g, function (m) { return m === 'st' ? 'saint' : 'sainte'; }); }, G = (base.E || []).filter(function (e) { return e.t === 'gare'; }).map(function (e) { return { l: e.l, k: e.k, n: simple(e.x).replace(/\bst\b/g, 'saint') }; }), E = [], vague = [], n = 0;
+    ates.forEach(function (a, i) { (a.V || []).forEach(function (v, j) {
+      n++; var pk = v[3], c = [];
+      [v[5], v[6]].forEach(function (g, w) { var s = nom(g); if (s) G.forEach(function (q) { if ((q.n === s || q.n.indexOf(s + ' ') === 0 || s.indexOf(q.n + ' ') === 0) && Math.abs(q.k - pk) < 12) c.push({ l: q.l, k: q.k, w: w, d: Math.abs(q.k - pk) }); }); });
+      c.sort(function (x, y) { return x.d - y.d; }); var ici = c.filter(function (x) { return places(t, x.l, pk, base.croit).length; })[0] || c[0];
+      if (!ici) { if (t.some(function (p, z) { var o = t[z - 1]; return o && o[4] === p[4] && Math.abs(p[3] - o[3]) < 2 * (p[0] - o[0]) + 1 && pk >= Math.min(o[3], p[3]) && pk <= Math.max(o[3], p[3]); })) vague.push(v); return; }
+      var monte = v[4] !== pk ? v[4] > pk : ici.w ? ici.k > pk : pk > ici.k;     // les PK sont donnés dans le sens de marche
+      E.push({ id: 'ate' + i + '-' + j, ate: i + 1, l: ici.l, k: pk, s: monte === ((base.croit || {})[ici.l] !== 'I') ? 'P' : 'I', t: 'tiv', f: 'z', v: v[0], x: v[2], voie: v[1], r: [ici.l, v[4]] });
+    }); });
+    return { E: E, vague: vague, n: n };
+  }
+  // Passages de l'ATE : [code, nom, ligne, PK] ; un passage de mon trajet que l'ATE ne cite pas est signalé
+  var PASSAGES = [['rem', 'par Remoulins', 800000, 765], ['tar', 'par Tarascon', 810000, 5], ['rd', 'rive droite, par Bagnols et Le Teil', 800000, 700], ['rg', 'rive gauche, par Orange et Montélimar', 830000, 690]];
   // Prépare tout pour un itinéraire ; f : fiche de LIGNE, cat : MA100, ME100, ME120…
-  function preparer(f, base, modifs, cat) {
+  function preparer(f, base, modifs, cat, ates) {
     var t = f && f.t || [], n = (base.cats || []).indexOf(cat), R = [], V = [], croit = base.croit;
     if (!t.length || n < 0) return null;
-    fusion(base, modifs || {}).forEach(function (e, i) {
+    ates = ates || []; var pa = placerAte(t, base, ates), br = ates.length && ates.every(function (a) { return a.br; }) ? function (c) { return ates.some(function (a) { return a.br[c]; }); } : null, vmax = ates.reduce(function (m, a) { return a.vmax ? Math.min(m, a.vmax) : m; }, 999);
+    fusion(base, modifs || {}).concat(pa.E).forEach(function (e, i) {
       if (e.par && !t.some(function (p) { return p[4] === String(e.par); })) return;      // seulement si le trajet passe par cette ligne
       if (e.bout && ![f.G[0], f.G[f.G.length - 1]].some(function (g) { return g && simple(g.nom) === simple(e.bout); })) return;      // seulement si le trajet part de cette gare ou y arrive
       if (e.sauf && t.some(function (p) { return p[4] === String(e.sauf); })) return;      // jamais si le trajet y passe
       places(t, e.l, e.k, croit).forEach(function (p) {
         if (e.s && e.s !== p.sens) return;
         if (e.avant && !t.some(function (q) { return q[4] === String(e.avant) && q[0] > p.km; })) return;      // seulement si le trajet rejoint cette ligne plus loin
-        var o = Object.assign({}, e, { km: p.km, sens: p.sens, i: i });
+        var o = Object.assign({}, e, { km: p.km, sens: p.sens, i: i }); if (e.eq && br && (base.br || {})[e.id] && !br(base.br[e.id])) o.horsAte = 1;      // itinéraire équivalent que l'ATE ne cite pas
         if (e.si) { var vs = f.G.filter(function (g) { return simple(g.nom).indexOf(simple(e.si[0])) === 0 && g.voie; }).map(function (g) { return voieDe(g.voie); }); if (vs.length ? !vs.some(function (v) { return e.si[1].indexOf(v) >= 0; }) : !e.si[2]) return; }
         if (e.t === 'tiv') {
           if (e.vc) o.v = e.vc[n];
@@ -57,7 +73,7 @@ var ETUDE = (function () {
       });
     });
     base.V.forEach(function (v) {     // tronçons de vitesse, coupés au trajet
-      var m = morceau(t, v[0], v[2], v[3], v[1], croit); if (m) V.push([m[0], m[1], v[4][n]]);
+      var m = morceau(t, v[0], v[2], v[3], v[1], croit); if (m) V.push([m[0], m[1], Math.min(v[4][n], vmax)]);
     });
     V.sort(function (a, b) { return a[0] - b[0]; });
     // Petits trous au raccord de deux lignes : le tronçon précédent est prolongé ; deux tronçons de même vitesse n'en font qu'un
@@ -71,7 +87,8 @@ var ETUDE = (function () {
     var N = []; (base.livrets || []).forEach(function (v) { var m = morceau(t, v[0], v[1], v[2], '', croit); if (!m || m[1] - m[0] < 0.2) return; var d = N.filter(function (x) { return x.n === v[3]; })[0]; if (d) { d.deb = Math.min(d.deb, m[0]); d.fin = Math.max(d.fin, m[1]); } else N.push({ n: v[3], deb: m[0], fin: m[1] }); });
     N.sort(function (a, b) { return a.deb - b.deb; });
     var o = { R: R, V: V, Z: Z, N: N, km: f.km };
-    R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.aRemplir = !e.r && !!(!e.nr || e.ar); e.manqueR = e.aRemplir && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && e.v > lv && !e.change && !e.perso; } });
+    if (ates.length) { var la = R.filter(function (e) { return e.ate; }); o.A = { ici: la, ailleurs: pa.n - la.length - pa.vague.length, vague: pa.vague, trajet: br ? PASSAGES.filter(function (p) { return !br(p[0]) && places(t, p[2], p[3], croit).length; }).map(function (p) { return p[1]; }) : [] }; }
+    R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.aRemplir = !e.r && !!(!e.nr || e.ar); e.manqueR = e.aRemplir && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && (e.ate ? e.v >= lv : e.v > lv) && !e.change && !e.perso; } });
     return o;
   }
   function ligneA(o, km) { for (var i = 0; i < o.V.length; i++) if (km >= o.V[i][0] - 1e-6 && km < o.V[i][1] + 1e-6) return o.V[i][2]; return null; }
