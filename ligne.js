@@ -1,4 +1,5 @@
 // Fiche train : itinéraire sur les vraies lignes, gares de la marche, position. Tout est calculé dans le téléphone.
+// Tracés de ligne.json : données ouvertes SNCF Réseau et contributeurs OpenStreetMap (licence ODbL).
 var LIGNE = (function () {
   var N = [], V = [], GA = [], pret = false;       // N : [lat, lon, pk, ligne]  V : voisins [i, km]
   var dist = function (a, b, c, d) { var x = (b - d) * Math.cos(a * Math.PI / 180) * 111.32, y = (a - c) * 110.95; return Math.sqrt(x * x + y * y); };
@@ -11,6 +12,7 @@ var LIGNE = (function () {
     return pk + c[c.length - 1][1];
   }
   function charger(j) {
+    var seul = j.R || {}, permis = function (a, b) { return (!seul[a] || seul[a].indexOf(b) >= 0) && (!seul[b] || seul[b].indexOf(a) >= 0); };
     N = []; V = []; GA = j.G; var bouts = [];
     var lie = function (a, b, d) { V[a].push([b, d]); V[b].push([a, d]); };
     Object.keys(j.L).forEach(function (k) {
@@ -25,7 +27,7 @@ var LIGNE = (function () {
     });
     // Les lignes se rejoignent seulement par leurs extrémités (jamais là où elles se croisent)
     bouts.forEach(function (b) {
-      var m = {}; N.forEach(function (x, i) { if (x[3] === N[b][3]) return; var d = dist(N[b][0], N[b][1], x[0], x[1]); if (d < 1 && (!m[x[3]] || d < m[x[3]][1])) m[x[3]] = [i, d]; });
+      var m = {}; N.forEach(function (x, i) { if (x[3] === N[b][3] || !permis(x[3], N[b][3])) return; var d = dist(N[b][0], N[b][1], x[0], x[1]); if (d < 1 && (!m[x[3]] || d < m[x[3]][1])) m[x[3]] = [i, d]; });
       Object.keys(m).forEach(function (k) { lie(b, m[k][0], m[k][1] * 1.5 + 0.05); });
     });
     pret = true;
