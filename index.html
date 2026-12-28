@@ -583,7 +583,7 @@ function appliquerDoc(j){
   if(j.bf && !j.bf.ajoute){ if(!j.bf.autre && !d.apercu!==!j.bf.apercu){ if(d.apercu) return; } else if(j.bf.recu>d.recu) return; }   // un définitif gagne toujours sur un provisoire
   if(!j.pf0){ j.pf0=JSON.parse(JSON.stringify(j.prefill)); j.bf0=j.bf||null; }
   var p=JSON.parse(JSON.stringify(j.pf0)), nums=p.numOptions||[];
-  d.autre = !!d.mauvais || nums.length>0 && d.nums.length>0 && !d.nums.some(function(a){ return nums.some(function(b){ return Math.floor(a/2)===Math.floor(b/2); }); });
+  d.autre = nums.length>0 && d.nums.length>0 && !d.nums.some(function(a){ return nums.some(function(b){ return Math.floor(a/2)===Math.floor(b/2); }); });
   if(p.indiceCmd===undefined) p.indiceCmd=p.indice||'';
   if(!d.autre) Object.keys(d.champs||{}).forEach(function(k){ p[k]=d.champs[k]; });
   j.prefill=p; j.bf=d;
@@ -623,14 +623,14 @@ function photoLocale(f,ar){
 // Ce que la photo ne dit pas sûrement : je réponds Oui ou Non, papier en main.
 var DOUTES={nbVeh:['Véhicules',''],longueur:['Longueur',' m'],masse:['Masse',' t'],masseFreinee:['Masse freinée',' t']};
 function questions(f){
-  if(!f||!f.local||f.autre) return []; var q=(f.nums.length||!B.numTrain?[]:[{k:'num',t:'Train n° '+B.numTrain+' ?'}]).concat(Object.keys(f.doute||{}).map(function(k){ return {k:'?'+k,t:DOUTES[k][0]+' : '+f.doute[k]+DOUTES[k][1]+' ?'}; }));
+  if(!f||!f.local||f.autre) return []; var q=Object.keys(f.doute||{}).map(function(k){ return {k:'?'+k,t:DOUTES[k][0]+' : '+f.doute[k]+DOUTES[k][1]+' ?'}; });
   if(f.rouge&&!f.rougeVu) q.push({k:'rouge',t:'« Preview » écrit en rouge ?'});
   [['md','Matières dangereuses ou explosifs (case 7)'],['te','Transport exceptionnel (case 8)'],['chargeD','Charge D (case 11)'],['avarie','Avarié en queue (case 13)']].forEach(function(x){ if(f[x[0]]===null) q.push({k:x[0],t:x[1]}); }); return q;
 }
 function majQ(){ var q=questions(J&&J.bf); $('docQ').innerHTML=q.length?'<b>À confirmer avec le papier</b>'+q.map(function(x){ return '<div class="dq"><span>'+esc(x.t)+'</span><div class="yn"><button data-q="'+x.k+'" data-r="0">Non</button><button data-q="'+x.k+'" data-r="1">Oui</button></div></div>'; }).join(''):''; }
 $('docQ').onclick=function(e){
   var k=e.target.dataset.q, oui=e.target.dataset.r==='1', d=k&&J&&lireCache('bsbf:'+J.jour); if(!d) return;
-  if(k.charAt(0)==='?'){ k=k.slice(1); if(oui) d[k]=d.doute[k]; delete d.doute[k]; } else if(k==='num'){ if(oui) d.nums=[String(B.numTrain)]; else d.mauvais=true; } else if(k==='rouge'){ d.rougeVu=true; d.apercu=oui; } else d[k]=oui;
+  if(k.charAt(0)==='?'){ k=k.slice(1); if(oui) d[k]=d.doute[k]; delete d.doute[k]; } else if(k==='rouge'){ d.rougeVu=true; d.apercu=oui; } else d[k]=oui;
   poserDoc(J.jour,PHOTOBF.finir(d));
 };
 // Effacer la composition : ma saisie et le document lu. Deux appuis, pour ne pas le faire par erreur.
