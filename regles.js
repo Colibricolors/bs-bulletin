@@ -63,18 +63,30 @@ var REGLES = (function () {
     return s;
   }
 
-  // Marque les grandes périodes de travail : un repos d'au moins 31 h à la résidence avec un jour entier libre en ouvre une nouvelle.
-  function periodes(S, L) {
+  // Jours sans service entre deux services, d'après le planning : R123 = repos périodique, rien d'écrit = journée blanche.
+  // null si le planning ne couvre pas tous ces jours.
+  function entre(p, s, plan) {
+    var l = [], n = joursEntre(p.fs, s.ps); if (!plan) return null;
+    for (var i = 1; i < n; i++) { var d = new Date((minuit(p.fs) + i * 1440 + 180) * 60000), z = function (x) { return ('0' + x).slice(-2); }, j = z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear(); if (plan[j] === undefined) return null; l.push({ j: j.slice(0, 5), v: plan[j], r: /^R\d+$/.test(plan[j]), t: minuit(d.getTime() / 60000) }); }
+    return l;
+  }
+  function suiteR(l) { var o = []; l.some(function (x) { if (x.r) o.push(x); return !x.r && o.length; }); return o; }     // premiers R qui se suivent
+  // Le repos périodique tient-il ? Un R seul : de 22 h la veille à 5 h le lendemain ; deux ou trois : de 23 h à 3 h.
+  function tient(R, fs, ps) { var x = R.length > 1; return { x: x, fin: R[0].t - (x ? 60 : 120), deb: R[R.length - 1].t + 1440 + (x ? 180 : 300), ok: (fs === null || fs <= R[0].t - (x ? 60 : 120)) && (ps === null || ps >= R[R.length - 1].t + 1440 + (x ? 180 : 300)) }; }
+
+  // Marque les grandes périodes de travail : un repos d'au moins 31 h à la résidence avec un jour entier libre en ouvre une nouvelle,
+  // sauf si le planning montre seulement des journées blanches, sans repos périodique.
+  function periodes(S, L, plan) {
     var g = 0;
     S.forEach(function (s, i) {
-      if (i) { var p = S[i - 1]; if (p.lieuFS === L.residence && s.ps - p.fs >= 1860 && joursEntre(p.fs, s.ps) >= 2) g++; }
+      if (i) { var p = S[i - 1]; if (p.lieuFS === L.residence && s.ps - p.fs >= 1860 && joursEntre(p.fs, s.ps) >= 2) { var e = entre(p, s, plan); if (!e || e.some(function (x) { return x.v !== ''; })) g++; } }
       s.gpt = g;
     });
   }
 
-  function controler(liste, jour, L, hist) {
+  function controler(liste, jour, L, hist, plan) {
     var S = liste.filter(Boolean).sort(function (a, b) { return a.ps - b.ps; }), R = [];
-    periodes(S, L);
+    periodes(S, L, plan);
     var k = -1; S.forEach(function (s, i) { if (s.jour === jour) k = i; }); if (k < 0) return R;
     var s = S[k], G = S.filter(function (x) { return x.gpt === s.gpt; });
     var add = function (id, niv, titre, valeur, max, detail) { R.push({ id: id, niv: niv, titre: titre, valeur: valeur, max: max, detail: detail || '' }); };
@@ -132,17 +144,31 @@ var REGLES = (function () {
     if (k > 0) repos(S[k - 1], s, 'avant', 'Repos avant');
     if (k < S.length - 1) repos(s, S[k + 1], 'apres', 'Repos après');
 
-    // Repos périodique avant (22 h - 5 h pour un jour libre, 23 h - 3 h pour deux ou trois)
-    if (k > 0 && S[k - 1].gpt !== s.gpt) {
+    // Repos périodique avant : d'après le planning quand il couvre ces jours, sinon d'après les jours sans commande
+    var E = k > 0 ? entre(S[k - 1], s, plan) : null, RA = E ? suiteR(E) : [], blancs = E ? E.filter(function (x) { return x.v === ''; }) : [];
+    var noms = function (l) { return l.map(function (x) { return x.v + ' le ' + x.j; }).join(', '); }, blanc = blancs.length ? 'Journée blanche le ' + blancs.map(function (x) { return x.j; }).join(' et le ') + '.' : '';
+    if (RA.length) {
+      var tr = tient(RA, S[k - 1].fs, s.ps);
+      add('rp', tr.ok ? 'ok' : 'warn', 'Repos périodique avant', dur(s.ps - S[k - 1].fs), '', noms(RA) + '. ' + (blanc ? blanc + ' ' : '') + (tr.ok ? '' : 'À vérifier : ' + [S[k - 1].fs > tr.fin ? 'fin de service le ' + quand(S[k - 1].fs) + ' au lieu de ' + quand(tr.fin).split(' à ')[1] + ' au plus tard' : '', s.ps < tr.deb ? 'reprise le ' + quand(s.ps) + ' au lieu de ' + quand(tr.deb).split(' à ')[1] + ' au plus tôt' : ''].filter(Boolean).join(', ') + '.'));
+    } else if (E && blancs.length) add('rp', 'info', 'Avant ce service', '', '', blanc + ' Pas de repos périodique au planning ce jour-là.');
+    if (k > 0 && S[k - 1].gpt !== s.gpt && !E) {
       var p = S[k - 1], libres = joursEntre(p.fs, s.ps) - 1, d1 = libres > 1 ? 1380 : 1320, d2 = libres > 1 ? 180 : 300;
       if (libres <= 3) add('rp', heureDe(p.fs) > d1 || heureDe(s.ps) < d2 ? 'warn' : 'ok', 'Repos périodique avant', dur(s.ps - p.fs), '', heureDe(p.fs) > d1 || heureDe(s.ps) < d2
-        ? 'À vérifier : fin de service avant ' + d1 / 60 + ' h et reprise après ' + d2 / 60 + ' h.' : '');
+        ? 'Pas de planning reçu pour ces jours. À vérifier : fin de service avant ' + d1 / 60 + ' h et reprise après ' + d2 / 60 + ' h.' : '');
+    }
+    // Repos périodique après, dès que le planning l'annonce : la fin de service doit le laisser commencer à l'heure
+    var RP = [], lib = [], q0 = minuit(s.fs) + 1440;
+    if (plan) for (var y = 0; y < 5; y++) { var dj = new Date((q0 + y * 1440 + 180) * 60000), cj = ('0' + dj.getDate()).slice(-2) + '/' + ('0' + (dj.getMonth() + 1)).slice(-2) + '/' + dj.getFullYear(), tj = minuit(dj.getTime() / 60000);
+      if (plan[cj] === undefined || S.some(function (x) { return minuit(x.ps) === tj; })) break; var er = /^R\d+$/.test(plan[cj]); if (!er && (RP.length || plan[cj] !== '')) break; if (er) RP.push({ j: cj.slice(0, 5), v: plan[cj], t: tj }); }
+    if (RP.length) {
+      var tp = tient(RP, s.fs, null), long6 = RP.length === 1 && joursEntre(G[0].ps, s.ps) + 1 >= L.gptJours;
+      add('rpa', tp.ok && !long6 ? 'ok' : 'warn', 'Repos périodique après', '', '', noms(RP) + '.' + (tp.ok ? '' : ' À vérifier : fin de service prévue le ' + quand(s.fs) + ', après le ' + quand(tp.fin) + '.') + (long6 ? ' Après une période de ' + L.gptJours + ' jours, il doit être double.' : ''));
     }
 
     var jours = function (g) { var l = S.filter(function (x) { return x.gpt === g; }); return joursEntre(l[0].ps, l[l.length - 1].ps) + 1; };
     if (k > 0 && S[k - 1].gpt !== s.gpt) {
-      if (libres === 1 && jours(S[k - 1].gpt) >= L.gptJours) add('rpd', 'ko', 'Repos périodique double', '1 jour', '2 jours', 'Après une période de ' + L.gptJours + ' jours, le repos périodique double est obligatoire.');
-      for (var q = k, rs = 0; q > 0; q--) if (S[q - 1].gpt !== S[q].gpt) { if (joursEntre(S[q - 1].fs, S[q].ps) !== 2) break; rs++; }
+      if ((E ? RA.length === 1 : libres === 1) && jours(S[k - 1].gpt) >= L.gptJours) add('rpd', blancs.length ? 'warn' : 'ko', 'Repos périodique double', '1 jour', '2 jours', 'Après une période de ' + L.gptJours + ' jours, le repos périodique double est obligatoire.');
+      for (var q = k, rs = 0; q > 0; q--) if (S[q - 1].gpt !== S[q].gpt) { var eq = entre(S[q - 1], S[q], plan); if (eq ? suiteR(eq).length !== 1 : joursEntre(S[q - 1].fs, S[q].ps) !== 2) break; rs++; }
       if (rs > L.rpSimples) add('rps', 'ko', 'Repos périodiques simples de suite', String(rs), String(L.rpSimples), 'Le repos périodique devait être double.');
     }
 
