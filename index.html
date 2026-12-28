@@ -1054,7 +1054,7 @@ function versNatif(p,msg,vieux){
   var im=ETO&&ETUDE.important(ETO,p.km), ds=s&&s.suivant?s.suivant.dans:1e9;
   if(im&&im.dans<=ds){ var pres=im.dans<1||im.e.np||horsPK(im.e.l), m=im.dans<1?Math.max(0,Math.round(im.dans*100)*10)+' m':kmTxt(im.dans)+' km';
     // Une vitesse arrive juste derrière : les deux, en plus court. Sinon le repère seul, avec son PK
-    if(ds<3) o.pk+='  '+im.c+(im.dans>0.02?' '+m:''); else { o.pk+='  '+im.t+(im.dans<=0.02?'':pres?' dans '+m:' à '+pkTxt(im.e.k)); delete o.sv; delete o.sd; o.moi=-1; } }
+    if(ds<3) o.pk+='  '+im.c+(im.dans>0.02?' '+m:''); else { o.pk+='  '+im.t+(im.dans<=0.02?'':pres?' '+m:' à '+pkTxt(im.e.k)); delete o.sv; delete o.sd; o.moi=-1; } }
   NATIF.etat(JSON.stringify(o));
 }
 var DOIGT=0; $('ftPos').addEventListener('pointerdown',function(){ DOIGT=Date.now(); }); ['pointerup','pointercancel'].forEach(function(n){ window.addEventListener(n,function(){ setTimeout(function(){ DOIGT=0; },60); }); });
@@ -1148,7 +1148,7 @@ function memoHTML(p){ var e=memoICI(p), parti=(SU.jour===(J&&J.jour)&&SU.dep)||(
 function ouvrirMemo(e){
   if(!ETO) return; var l=memosET(); if(e) l=[e].concat(l.filter(function(x){ return x!==e; }));
   // Canal radio à chaque changement, puis les endroits où toucher au panto ou à la traction de ligne
-  var c=[], tr=ETO.R.filter(function(x){ var k=ETUDE.court(x); return k&&!/^annonce/i.test(k[0])&&/panto|section/i.test(k[0]); });
+  var c=[], tr=ETO.R.filter(function(x){ var k=ETUDE.court(x); return k&&!/^annonce/i.test(k[0])&&/panto|disjoncteur/i.test(k[0]); });
   ETO.Z.forEach(function(z){ if(z.gsmr&&(!c.length||c[c.length-1].g!==z.gsmr)) c.push({g:z.gsmr,km:z.deb}); });
   $('memoCorps').innerHTML=(ETO.N.length?'<h2>Livret'+(ETO.N.length>1?'s':'')+' '+ETO.N.map(function(x){ return x.n; }).join(', ')+'</h2>':'')+
     (c.length?'<p class="mr"><b>GSM-R</b><span>'+c.map(function(x,n){ return n?'canal '+x.g+' vers '+esc(gareA(x.km)):'canal '+x.g; }).join(', puis ')+'</span></p>':'')+
