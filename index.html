@@ -75,7 +75,8 @@
   .ch.libre button{flex:none;padding:0 14px}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
   .chips button{border:1.5px solid var(--trait);background:var(--teinte);border-radius:8px;padding:8px 11px;font-size:14px;text-align:left;white-space:normal}
-  .chips span{display:flex;max-width:100%}
+  .chips span{display:flex;max-width:100%}.chips .cr{min-width:46px;text-align:center}.chips .pl{background:none;border-style:dashed;border-radius:16px;color:var(--gris)}
+  #phT{color:var(--encre)}#dlgPh textarea{width:100%;min-height:110px;margin:0 0 6px}
   .mini{border:0;background:var(--rail);color:var(--surrail);border-radius:8px;padding:0 14px;min-height:44px;font-size:15px;font-weight:600;margin:6px 0 8px}
   .mini.sec{background:var(--teinte);color:var(--encre)}
   .zone{background:var(--fa);margin:0 -12px 12px;padding:12px 12px 4px}
@@ -403,6 +404,7 @@
 <dialog id="dlg"><h2></h2><div id="dlgCorps"></div><button class="mini" id="dlgOk">J'ai compris</button> <button class="mini sec" id="dlgVoir">Voir les règles</button></dialog>
 <dialog id="dlgEt"><h2 id="etTitre"></h2><div id="etCorps"></div><p class="err" id="etMsg" role="alert"></p><button class="mini" id="etOk">Enregistrer</button> <button class="mini sec" id="etNon">Annuler</button> <button class="mini sec" id="etSup">Enlever</button> <button class="mini sec" id="etOrig">Remettre d'origine</button></dialog>
 <dialog id="dlgRe" aria-labelledby="reT"><h2 id="reT"></h2><p id="reG" class="note"></p><div class="f"><label for="reK">PK lu sous le signal</label><input id="reK" type="text" inputmode="decimal" autocomplete="off" placeholder="683,42"></div><p class="err" id="reMsg" role="alert"></p><button class="mini" id="reVal">Enregistrer ce PK</button> <button class="mini sec" id="reGps">Garder le GPS</button> <button class="mini sec" id="reNon">Annuler la reprise</button></dialog>
+<dialog id="dlgPh" aria-labelledby="phT"><h2 id="phT"></h2><textarea id="phTx" aria-labelledby="phT"></textarea><p class="err" id="phMsg" role="alert"></p><button class="mini" id="phOk">Enregistrer</button> <button class="mini sec" id="phSup">Supprimer</button> <button class="mini sec" id="phNon">Annuler</button></dialog>
 <dialog id="dlgNum"><h2>Numéros du trajet</h2><div id="numCorps"></div><button class="mini" id="numOk">Fermer</button></dialog>
 <dialog id="dlgPort" aria-labelledby="ppT"><div class="fih"><b id="ppT"></b><button id="ppF" aria-label="Fermer">✕</button></div><div id="ppP"></div><div class="ppb"><button id="ppA">Page précédente</button><span id="ppN"></span><button id="ppB">Page suivante</button></div></dialog>
 <dialog id="dlgFi" aria-labelledby="fiT"><div class="fih"><button id="fiR" aria-label="Fiche précédente" class="hide">‹</button><b id="fiT"></b><button id="fiZ" aria-label="Agrandir">＋</button><button id="fiF" aria-label="Fermer">✕</button></div><div id="fiP"></div></dialog>
@@ -433,7 +435,7 @@ window.google={script:{run:mkRun(null,null)}};
 // Demande qu'on peut arrêter : .stop() ou au bout de s secondes. Ce que le serveur répond ensuite est ignoré.
 function arretable(s){ var c=new AbortController(), o={signal:c.signal,fini:'',stop:function(){ o.fini=o.fini||'stop'; c.abort(); }}, h=setTimeout(function(){ o.fini=o.fini||'temps'; c.abort(); },s*1000); o.clos=function(){ clearTimeout(h); }; return o; }
 function msgErr(e){ var m=(e&&e.message)||''; if(!m||/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'réseau indisponible : réessaie quand tu as du réseau.'; return m; }
-var JOURS=[], J=null, B={}, T={}, SUG={justifs:[],regul:[]}, EDIT={}, cI=-1, VUE='B';
+var JOURS=[], J=null, B={}, T={}, SUG={justifs:[],regul:[]}, cI=-1, VUE='B';
 
 /* ---------- Valeurs par défaut ---------- */
 function defauts(){ return {code:'',client:'',lieuPS:'',lieuFS:'',psPrevue:'',fsPrevue:'',psReelle:'',fsReelle:'',
@@ -734,12 +736,29 @@ function chips(){
     (SUG[c.dataset.cat]||[]).forEach(function(t){
       var w=document.createElement('span'); w.style.whiteSpace='nowrap';
       var b=document.createElement('button'); b.textContent=t; b.style.borderRadius='16px 0 0 16px';
-      b.onclick=function(){ delete EDIT[k]; set(k,t); };
-      var e=document.createElement('button'); e.textContent='✏'; e.title='Modifier'; e.style.borderRadius='0 16px 16px 0'; e.style.borderLeft='0';
-      e.onclick=function(){ EDIT[k]=t; set(k,t); var ta=document.querySelector('textarea[data-k="'+k+'"]'); if(ta) ta.focus(); };
+      b.onclick=function(){ set(k,t); };
+      var e=document.createElement('button'); e.textContent='✏'; e.className='cr'; e.setAttribute('aria-label','Modifier ou supprimer'); e.style.borderRadius='0 16px 16px 0'; e.style.borderLeft='0';
+      e.onclick=function(){ ouvrirPhrase(c.dataset.cat,k,t); };
       w.appendChild(b); w.appendChild(e); c.appendChild(w); });
+    var p=document.createElement('button'); p.className='pl'; p.textContent='＋ Phrase'; p.onclick=function(){ ouvrirPhrase(c.dataset.cat,k,''); }; c.appendChild(p);
   });
 }
+// Phrases toutes prêtes : le crayon modifie ou supprime la phrase elle-même, pour toutes les prochaines fois.
+var PH=null;
+function ouvrirPhrase(cat,k,t){
+  PH={cat:cat,k:k,t:t,sur:false}; $('phT').textContent=t?'Phrase toute prête':'Nouvelle phrase'; $('phTx').value=t; $('phMsg').textContent='';
+  $('phSup').textContent='Supprimer'; $('phSup').classList.toggle('hide',!t); $('dlgPh').showModal();
+}
+function garderPhrase(vers){
+  var p=PH, bs=[$('phOk'),$('phSup')]; if(!p||p.occ) return; p.occ=true; bs.forEach(function(x){ x.disabled=true; }); $('phMsg').textContent='';
+  appelAPI('modifierPhrase',[p.cat,p.t,vers]).then(function(l){
+    SUG[p.cat]=l; ecrireCache('bs_cache_sug',SUG); chips(); if(p.t&&vers&&B[p.k]===p.t) set(p.k,vers);
+    if(PH===p) $('dlgPh').close(); toast(vers?'Phrase enregistrée':'Phrase supprimée');
+  }).catch(function(e){ if(PH===p) $('phMsg').textContent='Pas enregistré : '+msgErr(e); }).then(function(){ p.occ=false; bs.forEach(function(x){ x.disabled=false; }); });
+}
+$('phOk').onclick=function(){ var v=$('phTx').value.trim(); if(!v){ $('phMsg').textContent='Écris la phrase d\'abord.'; return; } if(v===PH.t){ $('dlgPh').close(); return; } garderPhrase(v); };
+$('phSup').onclick=function(){ if(!PH.sur){ PH.sur=true; this.textContent='Appuie encore pour supprimer'; return; } garderPhrase(''); };
+$('phNon').onclick=function(){ $('dlgPh').close(); };
 
 /* ---------- Construction des groupes de boutons ---------- */
 document.querySelectorAll('[data-c]').forEach(function(g){
@@ -1238,7 +1257,7 @@ $('send').onclick=function(){
   var bl=manques().filter(function(x){ return x.b; })[0];
   if(bl){ m.textContent='Il manque : '+bl.t; return; }
   var remplace=[];
-  Object.keys(EDIT).forEach(function(k){ var v=(B[k]||'').trim(); if(v && v!==EDIT[k]) remplace.push({cat:(k==='retardMotif'?'regul':'justifs'),de:EDIT[k],vers:v}); });
+  
   $('send').disabled=true; m.className=''; m.textContent='Envoi…';
   B.incidents.forEach(function(x){ var p=diff(x.heure,x.reprise); x.perte=(p===''?'':p); x.lieu = x.lieuType==='gares encadrantes' ? 'entre '+x.gare+' et '+x.gare2 : 'gare de '+x.gare; });
   var nbPh=B.incidents.reduce(function(s,x){ return s+((x.photos||[]).length); },0);
