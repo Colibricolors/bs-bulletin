@@ -140,6 +140,8 @@
   #ftListe .ici{margin-top:32px}.ici::before{content:"Tu es ici";position:absolute;left:92px;top:-28px;font-size:14px;line-height:24px;font-weight:700;color:var(--rouge)}
   .ici::after{content:"";position:absolute;left:62px;top:-24px;width:16px;height:16px;border-radius:50%;background:var(--rouge);box-shadow:0 0 0 3px var(--papier)}
   #ftListe .ici>i:before{top:-32px}.gr.proch.ici::before{left:104px}.gr.proch.ici::after{left:74px}
+  #etT{display:grid;grid-template-columns:repeat(3,1fr)}
+  #etPlus{position:fixed;right:max(12px,calc(50% - 308px));bottom:calc(80px + env(safe-area-inset-bottom) + var(--maj,0px));z-index:14;width:56px;height:56px;padding:0;border:0;border-radius:28px;background:var(--rail);color:var(--surrail);display:grid;place-items:center;box-shadow:0 2px 10px #0006}#etPlus.hide{display:none}#etPlus svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
   #recentre{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom) + var(--maj,0px));z-index:14;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--rail);color:var(--surrail);font:700 16px/1 inherit;font-family:inherit;white-space:nowrap;box-shadow:0 2px 10px #0006}
   #ftListe{padding-top:4px}
   .gr{display:grid;grid-template-columns:52px 20px minmax(0,1fr) auto;gap:0 8px;align-items:center;min-height:46px;position:relative;font-variant-numeric:tabular-nums}
@@ -332,7 +334,7 @@
 
   <div data-page="ligne">
     <div id="ftPos"></div>
-    <section><div id="etOutils"></div><button type="button" id="recentre" class="hide"></button><div id="ftListe"></div><p class="note" id="ftNote" style="margin-top:10px"></p></section>
+    <section><div id="etOutils"></div><button type="button" id="recentre" class="hide"></button><button type="button" id="etPlus" class="hide" aria-label="Ajouter sur la ligne"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><div id="ftListe"></div><p class="note" id="ftNote" style="margin-top:10px"></p></section>
   </div>
 
   <div data-page="regles">
@@ -1170,17 +1172,17 @@ function ouvrirMemo(e){
 }
 $('memoOk').onclick=function(){ $('dlgMemo').close(); };
 function outilsET(){
-  var z=$('etOutils'); if(!ET.base || !FT || !FT.t.length){ z.innerHTML=''; return; }
+  var z=$('etOutils'); var pret=ET.base&&FT&&FT.t.length; $('etPlus').classList.toggle('hide',!pret); if(!pret){ z.innerHTML=''; return; }
   var c=catEtude(), cs=['MA100','ME100','ME120']; if(cs.indexOf(c)<0) cs.push(c);
   z.innerHTML='<div class="ch">'+cs.map(function(x){ return '<button type="button" data-c1="'+x+'"'+(x===c?' class="on"':'')+'>'+x+'</button>'; }).join('')+'</div>'+
     (ETCAT||catBulletin()?'':'<p class="note" style="margin:6px 0 0">Indice pas encore connu : MA100 par défaut. Il suivra ton bulletin de freinage.</p>')+
-    ateNote()+'<div class="etb">'+mesAte().map(function(a){ return a.doc?'<button type="button" class="mini sec" data-ate="'+a.i+'">'+nomAte(a)+'</button>':''; }).join('')+(infoDoc('marche')?'<button type="button" class="mini sec" id="etFiche">Fiche train</button>':'')+(ETO?'<button type="button" class="mini sec" id="etMemo">Mémo</button>':'')+'<button type="button" class="mini sec" id="etPlus">Ajouter</button><button type="button" class="mini sec" id="etDet" aria-pressed="'+ETDET+'">'+(ETDET?'Moins':'Plus')+' de détails</button><button type="button" class="mini sec" id="etNum">Numéros</button>'+(GPSid!==null?'<button type="button" class="mini sec" id="etStop">Arrêter le suivi</button>':'')+(NATIF&&!NATIF.bandeauOk()?'<button type="button" class="mini" id="etBand">Activer le petit bandeau</button>':'')+(NATIF&&NATIF.bandeauOk()&&!NATIF.batterieOk()?'<button type="button" class="mini" id="etBat">Ne pas couper en arrière-plan</button>':'')+'</div>';
+    ateNote()+'<div class="etb">'+mesAte().map(function(a){ return a.doc?'<button type="button" class="mini sec" data-ate="'+a.i+'">'+nomAte(a)+'</button>':''; }).join('')+(infoDoc('marche')?'<button type="button" class="mini sec" id="etFiche">Fiche train</button>':'')+(ETO?'<button type="button" class="mini sec" id="etMemo">Mémo</button>':'')+'<button type="button" class="mini sec" id="etDet" aria-pressed="'+ETDET+'">'+(ETDET?'Moins':'Plus')+' de détails</button><button type="button" class="mini sec" id="etNum">Numéros</button>'+(GPSid!==null?'<button type="button" class="mini sec" id="etStop">Arrêter le suivi</button>':'')+(NATIF&&!NATIF.bandeauOk()?'<button type="button" class="mini" id="etBand">Activer le petit bandeau</button>':'')+(NATIF&&NATIF.bandeauOk()&&!NATIF.batterieOk()?'<button type="button" class="mini" id="etBat">Ne pas couper en arrière-plan</button>':'')+'</div>';
   z.querySelectorAll('[data-ate]').forEach(function(b){ b.onclick=function(){ ouvrirPort('ate'+b.dataset.ate); }; });
   if($('etFiche')) $('etFiche').onclick=function(){ ouvrirPort('marche'); }; if($('etMemo')) $('etMemo').onclick=function(){ ouvrirMemo(); };
   if($('etBat')) $('etBat').onclick=function(){ NATIF.demanderBatterie(); };
   if($('etStop')) $('etStop').onclick=function(){ arretGPS(); posLigne(); toast('Suivi arrêté'); }; if($('etBand')) $('etBand').onclick=function(){ NATIF.demanderBandeau(); };
   z.querySelectorAll('[data-c1]').forEach(function(b){ b.onclick=function(){ ETCAT=b.dataset.c1; majLigne(true); }; });
-  $('etNum').onclick=numerosET; $('etPlus').onclick=function(){ editerET(null); }; $('etDet').onclick=function(){ ETDET=!ETDET; ecrireCache('bs_et_det',ETDET); majLigne(true); };
+  $('etNum').onclick=numerosET; $('etDet').onclick=function(){ ETDET=!ETDET; ecrireCache('bs_et_det',ETDET); majLigne(true); };
 }
 // Bandeau : vitesse à l'endroit où je suis, prochain changement, rappels
 function bandeauET(p){
@@ -1223,23 +1225,23 @@ $('reNon').onclick=function(){ if(REP&&REP.neuf){ REP=null; $('dlgRe').close(); 
 function editerET(e){
   if(!FT||!FT.t.length||!ET.base) return;
   var p=GPS&&LIGNE.position(FT,GPS.lat,GPS.lon,FTkm), ici=p&&p.ecart<1.5?p:null;
-  ETED={e:e,t:e?e.t:'tiv',f:e?(e.f||'l'):'l',deux:!!(e&&!e.s&&e.t!=='tiv'),l:e?e.l:null,ici:ici,sup:false};
+  ETED={e:e,t:e?e.t:'tiv',f:e?(e.f||'l'):'l',deux:!!(e&&!e.s&&e.t!=='tiv'),l:e?e.l:ici?+ici.ligne:null,ici:ici,sup:false,q:null};
   var n=function(v){ return v===undefined||v===null?'':String(v).replace('.',','); };
   var chPK=function(id,lab,v,aide){ return '<div class="f"><label for="'+id+'">'+lab+'</label><div class="pkr"><input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" placeholder="'+aide+'" value="'+n(v)+'">'+(ici?'<button type="button" class="mini sec" data-ici="'+id+'">Ici</button>':'')+'</div></div>'; };
   $('etTitre').textContent=e?'Modifier : '+nomET(e):'Ajouter sur la ligne';
-  $('etCorps').innerHTML=(e?'':'<div class="ch f" id="etT"><button type="button" data-v="tiv">TIV</button><button type="button" data-v="note">Rappel</button><button type="button" data-v="danger">Attention</button><button type="button" data-v="dbc">DBC</button></div>')+
+  $('etCorps').innerHTML=(e?'':'<div class="ch f" id="etT"><button type="button" data-v="tiv">TIV</button><button type="button" data-v="rep">Reprise</button><button type="button" data-v="note">Rappel</button><button type="button" data-v="danger">Attention</button><button type="button" data-v="dbc">DBC</button></div>')+
     '<div id="etTiv"><div class="f"><label for="etV">Vitesse</label><input id="etV" type="text" inputmode="numeric" placeholder="80" value="'+(e&&e.v||'')+'"></div>'+
     '<div class="ch f" id="etF"><button type="button" data-v="l">Losange</button><button type="button" data-v="c">Carré</button><button type="button" data-v="z">Sans panneau</button></div></div>'+
-    chPK('etK','PK',e&&e.k,'450,0')+'<div class="ch f hide" id="etL"></div>'+
+    chPK('etK','PK',e?e.k:ici?Math.round(ici.pk*10)/10:'','450,0')+'<div class="ch f hide" id="etL"></div><div id="etQ" class="hide"></div>'+
     '<div id="etZR">'+chPK('etZ','PK de la zone Z (si tu le connais)',e&&Array.isArray(e.z)?e.z[1]:'','')+chPK('etRp','PK de la reprise R (si tu le connais)',e&&e.r?e.r[1]:'','')+'</div>'+
     '<div id="etDir"><div class="f"><label for="etBon">Bonne direction</label><textarea id="etBon" placeholder="Ce que le signal doit montrer">'+esc(e&&e.ok||'')+'</textarea></div><div class="f"><label for="etEqu">Itinéraire équivalent</label><textarea id="etEqu" placeholder="Autre direction acceptée">'+esc(e&&e.eq||'')+'</textarea></div><div class="f"><label for="etMau">Mauvaise direction</label><textarea id="etMau" placeholder="Ce qui doit alerter">'+esc(e&&e.mv||'')+'</textarea></div></div>'+
-    '<div class="f"><label for="etX" id="etXl">Texte</label><textarea id="etX" placeholder="Couper la traction">'+esc(e&&(e.ok||e.eq||e.mv||e.t==='recap'?e.d:e.x)||'')+'</textarea></div>'+
+    '<div class="f" id="etXz"><label for="etX" id="etXl">Texte</label><textarea id="etX" placeholder="Ce qu\'il faut savoir ici">'+esc(e&&(e.ok||e.eq||e.mv||e.t==='recap'?e.d:e.x)||'')+'</textarea></div>'+
     '<div class="ch f" id="etS"><button type="button" data-v="0">Dans ce sens</button><button type="button" data-v="1">Les deux sens</button></div>';
   $('etMsg').textContent=''; $('etSup').classList.toggle('hide',!e); $('etSup').textContent='Enlever'; $('etOrig').classList.toggle('hide',!(e&&e.change));
   $('etCorps').querySelectorAll('[data-ici]').forEach(function(b){ b.onclick=function(){ $(b.dataset.ici).value=pkTxt(ici.pk); if(b.dataset.ici==='etK'){ ETED.l=+ici.ligne; majEd(); } }; });
   [['etT','t'],['etF','f']].forEach(function(c){ if($(c[0])) $(c[0]).querySelectorAll('button').forEach(function(b){ b.onclick=function(){ ETED[c[1]]=b.dataset.v; majEd(); }; }); });
   $('etS').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ ETED.deux=b.dataset.v==='1'; majEd(); }; });
-  $('etK').oninput=function(){ if(!e) ETED.l=null; majEd(); };
+  $('etK').oninput=function(){ if(!e){ ETED.l=null; ETED.q=null; } majEd(); }; if(!e) $('etK').onfocus=function(){ this.select(); };
   majEd(); $('dlgEt').showModal();
 }
 function lirePK(id){ var v=$(id).value.trim().replace(',','.'); return v===''?null:/^\d{1,3}(\.\d{1,3})?$/.test(v)?+v:NaN; }
@@ -1249,16 +1251,23 @@ function lieuxPK(pk){ var L=[],vu={}; FT.t.forEach(function(x){ if(!vu[x[4]]){ v
 function majEd(){
   var d=ETED, on=function(id,v){ if($(id)) $(id).querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',b.dataset.v===String(v)); }); };
   on('etT',d.t); on('etF',d.f); on('etS',d.deux?1:0);
-  $('etTiv').classList.toggle('hide',d.t!=='tiv'); $('etZR').classList.toggle('hide',d.t!=='tiv'); $('etS').classList.toggle('hide',d.t==='tiv'||d.t==='recap'); $('etX').rows=d.t==='recap'?9:3; $('etDir').classList.toggle('hide',d.t!=='danger'); $('etXl').textContent=d.t==='danger'?'Autre texte':d.t==='recap'?'Étapes, une par ligne':'Texte';
+  $('etTiv').classList.toggle('hide',d.t!=='tiv'); $('etZR').classList.toggle('hide',d.t!=='tiv'); $('etS').classList.toggle('hide',d.t==='tiv'||d.t==='recap'||d.t==='rep'); $('etXz').classList.toggle('hide',d.t==='rep'); $('etX').rows=d.t==='recap'?9:3; $('etDir').classList.toggle('hide',d.t!=='danger'); $('etXl').textContent=d.t==='danger'?'Autre texte':d.t==='recap'?'Étapes, une par ligne':'Texte';
   var k=lirePK('etK'), z=$('etL'), L=k!==null&&k>=0?lieuxPK(k):[]; z.classList.toggle('hide',L.length<2);
   if(L.length>=2){ z.innerHTML=L.map(function(q,i){ return '<button type="button" data-n="'+i+'"'+(q.l===d.l?' class="on"':'')+'>'+esc(q.nom)+'</button>'; }).join('');
-    z.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ d.l=L[+b.dataset.n].l; majEd(); }; }); }
+    z.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ d.l=L[+b.dataset.n].l; d.q=null; majEd(); }; }); }
+  // Reprise : de quel TIV ? Le plus proche avant ce PK, d'abord ceux qui n'ont pas encore de reprise
+  var y=$('etQ'); y.classList.toggle('hide',d.t!=='rep'); if(d.t!=='rep') return;
+  var T=tivAvant(L.length>1?L.filter(function(x){ return x.l===d.l; })[0]:L[0]); if(!T.some(function(x){ return x.id===d.q; })) d.q=T.length?(T.filter(function(x){ return !x.r; })[0]||T[0]).id:null;
+  y.innerHTML=T.length?'<div class="f"><label>Reprise de quel TIV ?</label><div class="ch">'+T.map(function(x){ return '<button type="button" data-q="'+esc(x.id)+'"'+(x.id===d.q?' class="on"':'')+'>'+x.v+' au PK '+pkEl(x.k)+'</button>'; }).join('')+'</div></div>':'<p class="note">'+(k!==null&&k>=0?'Pas de TIV dans les 30 km avant ce PK. Ajoute d\'abord le TIV.':'Écris le PK de la reprise.')+'</p>';
+  y.querySelectorAll('[data-q]').forEach(function(b){ b.onclick=function(){ d.q=b.dataset.q; majEd(); }; });
 }
+function tivAvant(q){ return q&&ETO?ETO.R.filter(function(x){ return x.t==='tiv'&&!x.ate&&x.km<q.km-0.02&&q.km-x.km<=30; }).sort(function(a,c){ return c.km-a.km; }).slice(0,4):[]; }
 function enregET(){
   var d=ETED, e=d.e, ko=function(t){ $('etMsg').textContent=t; }, k=lirePK('etK'), o=e?champsET(e):{id:'m'+Date.now().toString(36)}, txt=$('etX').value.trim();
   if(k===null||!(k>=0)) return ko('Écris le PK, par exemple 450,0.');
   var L=lieuxPK(k), q=L.length>1?L.filter(function(x){ return x.l===d.l; })[0]:L[0];
   if(!L.length) return ko('Ce PK n\'est pas sur le trajet du jour.'); if(!q) return ko('Ce PK existe à deux endroits : choisis lequel.');
+  if(d.t==='rep'){ var tv=tivAvant(q).filter(function(x){ return x.id===d.q; })[0]; if(!tv) return ko('Pas de TIV avant ce PK : ajoute d\'abord le TIV.'); o=champsET(tv); o.r=[q.l,k]; delete o.nr; delete o.ar; changerET(o); $('dlgEt').close(); toast('Reprise du '+tv.v+' notée au PK '+pkEl(k)); return; }
   o.t=d.t; o.l=q.l; if(!e||k!==e.k) delete o.np; o.k=k; o.s=d.t!=='tiv'&&d.deux?'':e&&e.s?e.s:q.sens; if(txt) o.x=txt; else delete o.x;
   if(d.t==='tiv'){
     var v=+$('etV').value.trim(); if(!(v>=5&&v<=160)) return ko('Écris la vitesse, par exemple 80.');
@@ -1275,6 +1284,7 @@ function enregET(){
   }
   changerET(o); $('dlgEt').close(); toast('Enregistré.');
 }
+$('etPlus').onclick=function(){ editerET(null); };
 $('etOk').onclick=enregET; $('etNon').onclick=function(){ $('dlgEt').close(); };
 $('etSup').onclick=function(){ if(!ETED.sup){ ETED.sup=true; $('etSup').textContent='Oui, enlever'; return; } changerET({id:ETED.e.id,sup:1}); $('dlgEt').close(); toast('Enlevé de l\'étude de ligne.'); };
 $('etOrig').onclick=function(){ changerET({id:ETED.e.id,orig:1}); $('dlgEt').close(); toast('Remis comme à l\'origine.'); };
@@ -1525,7 +1535,7 @@ function afficherJours(l, garder){
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
-var DEMARRAGE_EN_COURS=false, VERSION='bs-v48', NOUVEAU='Mises à jour en un bouton, mention « modifié par toi » enlevée';
+var DEMARRAGE_EN_COURS=false, VERSION='bs-v49', NOUVEAU='Bouton + sur la ligne pour ajouter un TIV, une reprise ou un rappel';
 function lectureMails(o){ $('info').classList.toggle('charge',o); $('actu').disabled=o; var i=$('infoJour'), t='Lecture de tes mails…'; if(o) i.textContent=t; else if(i.textContent===t) i.textContent=''; }
 function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
