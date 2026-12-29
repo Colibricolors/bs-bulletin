@@ -1614,7 +1614,7 @@ function afficherJours(l, garder){
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
-var DEMARRAGE_EN_COURS=false, VERSION='bs-v53', NOUVEAU='Le PK suit ta position dès le départ, même si tu attends avant la gare';
+var DEMARRAGE_EN_COURS=false, VERSION='bs-v54', NOUVEAU='Le PK suit ta position dès le départ, même si tu attends avant la gare';
 function lectureMails(o){ $('info').classList.toggle('charge',o); $('actu').disabled=o; var i=$('infoJour'), t='Lecture de tes mails…'; if(o) i.textContent=t; else if(i.textContent===t) i.textContent=''; }
 function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
