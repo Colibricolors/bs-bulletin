@@ -109,7 +109,8 @@ var ETUDE = (function () {
   }
   // Situation à un kilomètre du trajet ; long : longueur du train en km (0 si inconnue). Une remontée de vitesse attend le dégagement de la queue.
   function etat(o, km, long) {
-    long = long || 0; var q = Math.max(0, km - long), l = ligneA(o, km), r = { v: l, ligne: l, tiv: null, queue: 0, suivant: null, rappels: [], noterR: null, reprise: null, sonne: null };
+    long = long || 0; var vrai = km; km = Math.max(0, km);      // avant la première gare : mêmes vitesses qu'à la gare, mais vraies distances
+    var q = Math.max(0, km - long), l = ligneA(o, km), r = { v: l, ligne: l, tiv: null, queue: 0, suivant: null, rappels: [], noterR: null, reprise: null, sonne: null };
     if (l === null) { r.reste = o.V.filter(function (v) { return v[0] > km; }).map(function (v) { return v[0] - km; })[0]; }
     else {
       o.V.forEach(function (v) { if (v[1] > q && v[1] <= km && v[2] < r.v) { r.v = v[2]; r.queue = Math.max(0, v[1] + long - km); } });
@@ -118,7 +119,7 @@ var ETUDE = (function () {
         var fin = e.kr !== undefined ? e.fin + long : e.fin; if (km >= fin) return;
         if (e.v < r.v) { r.v = e.v; r.tiv = e; r.queue = e.kr !== undefined && km >= e.kr ? fin - km : 0; }
       });
-      if (r.tiv && r.tiv.kr !== undefined && km < r.tiv.kr) r.reprise = r.tiv.kr - km;
+      if (r.tiv && r.tiv.kr !== undefined && km < r.tiv.kr) r.reprise = r.tiv.kr - vrai;
       if (r.tiv && r.tiv.manqueR) r.noterR = r.tiv;
     }
     // Prochain changement : un TIV devant moi, ou une baisse de la vitesse de ligne
@@ -128,8 +129,9 @@ var ETUDE = (function () {
       if (x > 0.02 && (!r.suivant || x < r.suivant.dans)) r.suivant = { v: e.v, dans: x, e: e, f: e.f || 'l', zone: z };
     });
     var base = l; o.V.forEach(function (v) { if (v[0] <= km) return; if (base !== null && v[2] < base && (!r.suivant || v[0] - km < r.suivant.dans)) r.suivant = { v: v[2], dans: v[0] - km, f: 'v' }; base = v[2]; });
+    if (vrai < 0) { if (r.suivant) r.suivant.dans -= vrai; if (r.sonne) r.sonne.dans -= vrai; }
     if (r.suivant && r.suivant.dans > 50) r.suivant = null;     // trop loin pour être utile
-    o.R.forEach(function (e) { var d = e.km - km; if ((e.t === 'danger' && d < 3 || e.t === 'note' && d < 1.5) && d > -0.3) r.rappels.push({ e: e, dans: d }); });
+    o.R.forEach(function (e) { var d = e.km - vrai; if ((e.t === 'danger' && d < 3 || e.t === 'note' && d < 1.5) && d > -0.3) r.rappels.push({ e: e, dans: d }); });
     return r;
   }
   // Limitation de l'ATE à annoncer : 2 km avant une petite baisse (20 km/h au plus), 3 km jusqu'à 40, 5 km au-delà
@@ -157,7 +159,7 @@ var ETUDE = (function () {
   }
   // Le prochain repère important : { t, c, dans, e } ; il reste affiché 100 m après, sauf si un autre suit de près
   function important(o, km) { var r = null, p = null; o.R.forEach(function (e) { var d = e.km - km, c; if (d < -0.1 || d > (e.sonne ? 3 : 50) || d >= 0 && r || !(c = court(e))) return; c = { t: c[0], c: c[1], dans: d, e: e }; if (d >= 0) r = c; else p = c; }); return p && !(r && r.dans < 0.15) ? p : r; }
-  function zoneA(o, km) { var r = null; o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
+  function zoneA(o, km) { var r = null; km = Math.max(0, km); o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
   // Heures réelles d'après les positions. S : mémoire du trajet ; renvoie {dep} ou {arr} (instant) quand l'heure est sûre.
   // Départ : noté dès 150 m parcourus sur l'itinéraire (deux positions de suite), à l'heure du dernier instant à l'arrêt. S'il s'arrête encore à moins
   // de 250 m de là (manœuvre, retour en arrière) ; un arrêt plus loin, à un signal, ne change rien. De même s'il était parti bien avant l'heure (S.prevu, instant) : le départ suivant le remplace. Arrivée : début du dernier arrêt près de la fin.
@@ -169,7 +171,7 @@ var ETUDE = (function () {
     var arret = S.a.t1 - S.a.t0 >= 60000;
     if (p.ecart < 0.6 && p.km > 5 && fin - p.km > 5) S.roule = S.loin = 1;
     if (!S.loin) {
-      if (arret && p.km < 2.5 && p.ecart < 0.6) { if (!S.dep || S.o && p.km - S.o.km < 0.25 || S.prevu && S.dep < S.prevu - 1200000) { S.o = { t: S.a.ts || S.a.t1, km: p.km }; S.n = 0; S.neuf = 1; } }
+      if (arret && p.km < 2.5 && p.km > -1.5 && p.ecart < 0.6) { if (!S.dep || S.o && p.km - S.o.km < 0.25 || S.prevu && S.dep < S.prevu - 1200000) { S.o = { t: S.a.ts || S.a.t1, km: p.km }; S.n = 0; S.neuf = 1; } }
       else if (S.neuf && S.o && p.km - S.o.km > 0.15 && p.ecart < 0.6) { if (++S.n > 1 || p.km - S.o.km > 1) { S.neuf = 0; S.dep = S.o.t; S.roule = 1; r = { dep: S.dep }; } }
       else S.n = 0;
     }
