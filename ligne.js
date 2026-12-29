@@ -74,7 +74,19 @@ var LIGNE = (function () {
     // Une étape placée sur la ligne d'à côté ferait un aller-retour : on l'enlève
     for (var modif = true; modif;) { modif = false; for (var q = 1; q < S.length - 1; q++) if (S[q - 1] === S[q + 1]) { S.splice(q, 2); q = Math.max(0, q - 2); modif = true; } }
     var km = 0, t = S.map(function (n, i) { if (i) km += dist(N[n][0], N[n][1], N[S[i - 1]][0], N[S[i - 1]][1]); return [km, N[n][0], N[n][1], N[n][2], N[n][3]]; });
-    return { t: t, km: km };
+    return { t: t, km: km, av: amont(S) };
+  }
+  // Voie avant la première gare (3 km, en kilomètres négatifs) : le train attend souvent en amont, la position doit déjà avancer
+  function amont(S) {
+    var r = [], u = S[0], km = 0, k = 1; while (k < S.length - 1 && dist(N[u][0], N[u][1], N[S[k]][0], N[S[k]][1]) < 0.2) k++;
+    var cap = function (a, z) { var x = (N[z][1] - N[a][1]) * Math.cos(N[a][0] * Math.PI / 180), y = N[z][0] - N[a][0], n = Math.sqrt(x * x + y * y) || 1; return [x / n, y / n]; }, c = cap(u, S[k]), vu = {}; vu[u] = 1; S.slice(0, k + 1).forEach(function (n) { vu[n] = 1; });
+    r.push([0, N[u][0], N[u][1], N[u][2], N[u][3]]);
+    while (km > -3) {
+      var m = null, note = 0.5; V[u].forEach(function (v) { var n = v[0]; if (vu[n]) return; var d = cap(n, u), s = d[0] * c[0] + d[1] * c[1]; if (s < 0.5) return; if (N[n][3] === N[u][3]) s += 1; if (s > note) { note = s; m = n; } });
+      if (m === null) break;
+      km -= dist(N[m][0], N[m][1], N[u][0], N[u][1]); c = cap(m, u); vu[m] = 1; u = m; r.unshift([km, N[u][0], N[u][1], N[u][2], N[u][3]]);
+    }
+    return r;
   }
   // Point du trajet le plus proche : la position est projetée sur la voie, entre deux points, et le PK calculé au même endroit
   function placer(t, lat, lon, de, a) {
@@ -120,18 +132,20 @@ var LIGNE = (function () {
       for (var n = i; n < z; n++) { var e = ecartH(h0, mn(G[n].h)), q = dh > 0 && e !== null && e <= dh ? e / dh : (n - i + 1) / (z - i + 1); G[n].km = u.km + (w.km - u.km) * q; G[n].approx = true; }
       i = z;
     }
-    return { G: G, t: r ? r.t : [], km: r ? r.km : 0, marche: !!(marche && marche.length > 1) };
+    return { G: G, t: r ? r.t : [], av: r ? r.av : [], km: r ? r.km : 0, marche: !!(marche && marche.length > 1) };
   }
   // Position sur la fiche ; dernier : kilomètre précédent, pour ne pas sauter sur une autre partie du parcours
   function position(f, lat, lon, dernier) {
     if (!f || !f.t.length) return null;
     var p = dernier === undefined ? null : placer(f.t, lat, lon, dernier - 5, dernier + 15);
     if (!p || p.ecart > 0.5) p = placer(f.t, lat, lon);
-    var avant = null, apres = null; f.G.forEach(function (g) { if (g.km === undefined) return; if (g.km <= p.km + 0.05) avant = g; else if (!apres) apres = g; });
+    if (p.km < 0.02 && f.av && f.av.length > 1) { var q = placer(f.av, lat, lon, -9); if (q && q.km < -0.005 && q.ecart < p.ecart) p = q; }      // avant la première gare
+    var ici = Math.max(0, p.km);
+    var avant = null, apres = null; f.G.forEach(function (g) { if (g.km === undefined) return; if (g.km <= ici + 0.05) avant = g; else if (!apres) apres = g; });
     p.avant = avant; p.apres = apres; p.reste = apres ? apres.km - p.km : 0; p.prevu = null;
     // Heure prévue à cet endroit, entre les deux points horaires qui l'encadrent
     var h1 = avant && mn(avant.dep || avant.h), h2 = apres && mn(apres.arr || apres.h);
-    if (avant && apres && h1 !== null && h2 !== null) p.prevu = h1 + ecartH(h1, h2) * Math.max(0, Math.min(1, (p.km - avant.km) / (apres.km - avant.km || 1)));
+    if (avant && apres && h1 !== null && h2 !== null) p.prevu = h1 + ecartH(h1, h2) * Math.max(0, Math.min(1, (ici - avant.km) / (apres.km - avant.km || 1)));
     return p;
   }
   // Sigle SNCF d'une gare d'après son nom ; s'il y a des homonymes, la plus proche de la position
