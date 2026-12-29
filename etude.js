@@ -5,7 +5,7 @@ var ETUDE = (function () {
   var SANS_R = 6;      // km : au-delà, un TIV dont la reprise n'est pas notée n'est plus compté
   // Éléments d'origine + mes changements
   function fusion(base, modifs) {
-    var vus = {}, l = (base.E || []).map(function (e) { vus[e.id] = 1; var m = modifs[e.id]; if (!m || m.orig) return e; if (m.sup) return null; var o = Object.assign({ change: 1 }, m); ['par', 'sauf', 'bout', 'avant'].forEach(function (c) { if (e[c]) o[c] = e[c]; }); return o; });
+    var vus = {}, l = (base.E || []).map(function (e) { vus[e.id] = 1; var m = modifs[e.id]; if (!m || m.orig) return e; if (m.sup) return null; var o = Object.assign({ change: 1 }, m); ['par', 'sauf', 'bout', 'avant', 'am'].forEach(function (c) { if (e[c]) o[c] = e[c]; }); return o; });
     Object.keys(modifs).forEach(function (id) { var m = modifs[id]; if (!vus[id] && !m.sup && !m.orig) l.push(Object.assign({ perso: 1 }, m)); });
     return l.filter(Boolean);
   }
@@ -60,7 +60,8 @@ var ETUDE = (function () {
       if (e.par && !t.some(function (p) { return p[4] === String(e.par); })) return;      // seulement si le trajet passe par cette ligne
       if (e.bout && ![f.G[0], f.G[f.G.length - 1]].some(function (g) { return g && simple(g.nom) === simple(e.bout); })) return;      // seulement si le trajet part de cette gare ou y arrive
       if (e.sauf && t.some(function (p) { return p[4] === String(e.sauf); })) return;      // jamais si le trajet y passe
-      places(t, e.l, e.k, croit).forEach(function (p) {
+      var tt = e.am && f.av && f.av.length > 1 ? f.av.slice(0, -1).concat(t) : t;      // am : peut se trouver avant la première gare
+      places(tt, e.l, e.k, croit).forEach(function (p) {
         if (e.s && e.s !== p.sens) return;
         if (e.avant && !t.some(function (q) { return q[4] === String(e.avant) && q[0] > p.km; })) return;      // seulement si le trajet rejoint cette ligne plus loin
         var o = Object.assign({}, e, { km: p.km, sens: p.sens, i: i }); if (e.eq && br && (base.br || {})[e.id] && !br(base.br[e.id])) o.horsAte = 1;      // itinéraire équivalent que l'ATE ne cite pas
@@ -68,7 +69,7 @@ var ETUDE = (function () {
         if (e.si && !(e.si[3] && f.G[0] && simple(f.G[0].nom).indexOf(simple(e.si[0])) === 0)) { var vs = f.G.filter(function (g) { return simple(g.nom).indexOf(simple(e.si[0])) === 0 && g.voie; }).map(function (g) { return voieDe(g.voie); }); if (vs.length ? !vs.some(function (v) { return e.si[1].indexOf(v) >= 0; }) : !e.si[2]) return; }
         if (e.t === 'tiv') {
           if (e.vc) o.v = e.vc[n];
-          o.kz = un(t, e.z, croit); o.kr = un(t, e.r, croit); if (o.kz !== undefined && o.kz < o.km - 0.05) o.kz = undefined; if (o.kr !== undefined && o.kr < o.km) o.kr = undefined;
+          o.kz = un(t, e.z, croit); o.kr = un(tt, e.r, croit); if (o.kz !== undefined && o.kz < o.km - 0.05) o.kz = undefined; if (o.kr !== undefined && o.kr < o.km) o.kr = undefined;
           if (e.vo) f.G.forEach(function (g) { var v = simple(g.nom).indexOf(simple(e.vo[0])) === 0 && e.vo[1][voieDe(g.voie)]; if (v) { o.v = v; o.voieG = g.voie; } });
           o.debut = o.kz === undefined ? o.km : o.kz;
         }
@@ -116,10 +117,10 @@ var ETUDE = (function () {
       o.V.forEach(function (v) { if (v[1] > q && v[1] <= km && v[2] < r.v) { r.v = v[2]; r.queue = Math.max(0, v[1] + long - km); } });
       o.R.forEach(function (e) {
         if (e.t !== 'tiv' || e.debut > km + 1e-6) return;
-        var fin = e.kr !== undefined ? e.fin + long : e.fin; if (km >= fin) return;
-        if (e.v < r.v) { r.v = e.v; r.tiv = e; r.queue = e.kr !== undefined && km >= e.kr ? fin - km : 0; }
+        var fin = e.kr !== undefined ? e.fin + long : e.fin; if (vrai >= fin) return;
+        if (e.v < r.v) { r.v = e.v; r.tiv = e; r.queue = e.kr !== undefined && vrai >= e.kr ? fin - vrai : 0; }
       });
-      if (r.tiv && r.tiv.kr !== undefined && km < r.tiv.kr) r.reprise = r.tiv.kr - vrai;
+      if (r.tiv && r.tiv.kr !== undefined && vrai < r.tiv.kr) r.reprise = r.tiv.kr - vrai;
       if (r.tiv && r.tiv.manqueR) r.noterR = r.tiv;
     }
     // Prochain changement : un TIV devant moi, ou une baisse de la vitesse de ligne
