@@ -20,7 +20,7 @@ var ETUDE = (function () {
     }
     return r.length ? r : bout ? [{ km: bout.km, sens: bout.sens }] : [];
   }
-  function un(t, p, croit) { var x = p ? places(t, p[0], p[1], croit) : []; return x.length ? x[0].km : undefined; }
+  function un(t, p, croit, min) { var x = p ? places(t, p[0], p[1], croit) : []; return x.length ? (x.filter(function (y) { return min !== undefined && y.km >= min - 0.05; })[0] || x[0]).km : undefined; }
   var voieDe = function (v) { return String(v || '').toUpperCase().replace(/^V(?=.)/, ''); };
   // Partie du trajet comprise entre deux PK d'une ligne : [début, fin] en km, ou null
   function morceau(t, l, p1, p2, s, croit) {
@@ -55,13 +55,13 @@ var ETUDE = (function () {
   function preparer(f, base, modifs, cat, ates) {
     var t = f && f.t || [], n = (base.cats || []).indexOf(cat), R = [], V = [], croit = base.croit;
     if (!t.length || n < 0) return null;
+    var T = f.T && f.T.length ? f.T : t, min = Math.min(0, T[0][0]);      // T : le trajet, et la voie depuis la gare d'avant (kilomètres négatifs)
     ates = ates || []; var pa = placerAte(t, base, ates), br = ates.length && ates.every(function (a) { return a.br; }) ? function (c) { return ates.some(function (a) { return a.br[c]; }); } : null, vmax = ates.reduce(function (m, a) { return a.vmax ? Math.min(m, a.vmax) : m; }, 999);
     fusion(base, modifs || {}).concat(pa.E).forEach(function (e, i) {
       if (e.par && !t.some(function (p) { return p[4] === String(e.par); })) return;      // seulement si le trajet passe par cette ligne
       if (e.bout && ![f.G[0], f.G[f.G.length - 1]].some(function (g) { return g && simple(g.nom) === simple(e.bout); })) return;      // seulement si le trajet part de cette gare ou y arrive
       if (e.sauf && t.some(function (p) { return p[4] === String(e.sauf); })) return;      // jamais si le trajet y passe
-      var tt = e.am && f.av && f.av.length > 1 ? f.av.slice(0, -1).concat(t) : t;      // am : peut se trouver avant la première gare
-      places(tt, e.l, e.k, croit).forEach(function (p) {
+      places(e.t === 'recap' ? t : T, e.l, e.k, croit).forEach(function (p) {
         if (e.s && e.s !== p.sens) return;
         if (e.avant && !t.some(function (q) { return q[4] === String(e.avant) && q[0] > p.km; })) return;      // seulement si le trajet rejoint cette ligne plus loin
         var o = Object.assign({}, e, { km: p.km, sens: p.sens, i: i }); if (e.eq && br && (base.br || {})[e.id] && !br(base.br[e.id])) o.horsAte = 1;      // itinéraire équivalent que l'ATE ne cite pas
@@ -69,30 +69,31 @@ var ETUDE = (function () {
         if (e.si && !(e.si[3] && f.G[0] && simple(f.G[0].nom).indexOf(simple(e.si[0])) === 0)) { var vs = f.G.filter(function (g) { return simple(g.nom).indexOf(simple(e.si[0])) === 0 && g.voie; }).map(function (g) { return voieDe(g.voie); }); if (vs.length ? !vs.some(function (v) { return e.si[1].indexOf(v) >= 0; }) : !e.si[2]) return; }
         if (e.t === 'tiv') {
           if (e.vc) o.v = e.vc[n];
-          o.kz = un(t, e.z, croit); o.kr = un(tt, e.r, croit); if (o.kz !== undefined && o.kz < o.km - 0.05) o.kz = undefined; if (o.kr !== undefined && o.kr < o.km) o.kr = undefined;
+          o.kz = un(T, e.z, croit, o.km); o.kr = un(T, e.r, croit, o.km); if (o.kz !== undefined && o.kz < o.km - 0.05) o.kz = undefined; if (o.kr !== undefined && o.kr < o.km) o.kr = undefined;
           if (e.vo) f.G.forEach(function (g) { var v = simple(g.nom).indexOf(simple(e.vo[0])) === 0 && e.vo[1][voieDe(g.voie)]; if (v) { o.v = v; o.voieG = g.voie; } });
+          if (o.km < 0 && !e.am && e.r && o.kr === undefined) return;      // avant mon départ et sans fin sur mon trajet : pas pour moi
           o.debut = o.kz === undefined ? o.km : o.kz;
         }
         R.push(o);
       });
     });
     base.V.forEach(function (v) {     // tronçons de vitesse, coupés au trajet
-      var m = morceau(t, v[0], v[2], v[3], v[1], croit); if (m) V.push([m[0], m[1], Math.min(v[4][n], vmax)]);
+      var m = morceau(T, v[0], v[2], v[3], v[1], croit); if (m) V.push([m[0], m[1], Math.min(v[4][n], vmax)]);
     });
     V.sort(function (a, b) { return a[0] - b[0]; });
     // Petits trous au raccord de deux lignes : le tronçon précédent est prolongé ; deux tronçons de même vitesse n'en font qu'un
     V = V.reduce(function (l, v) { var p = l[l.length - 1]; if (p && v[0] - p[1] < 1.5) { p[1] = Math.max(p[1], v[0]); if (p[2] === v[2]) { p[1] = Math.max(p[1], v[1]); return l; } } l.push(v.slice()); return l; }, []);
-    if (V.length && V[0][0] < 1.5) V[0][0] = 0;
+    if (V.length) { var v0 = V[0][0]; if (v0 < min + 1.5) V[0][0] = min; else if (v0 > 0 && v0 < 1.5) V[0][0] = 0; if (V[0][0] <= 0) min = V[0][0]; }      // pas de vitesse connue avant : on ne l'invente pas
     if (V.length && f.km - V[V.length - 1][1] < 1.5) V[V.length - 1][1] = f.km;
     pa.I.forEach(function (x, j) { var v = x.v, m = morceau(t, x.l, Math.min(v[1], v[2]), Math.max(v[1], v[2]), '', croit), p = function (k) { return String(k).replace('.', ','); }; if (m && m[1] - m[0] > 0.05) R.push({ id: 'atv' + j, ate: x.ate, l: x.l, k: v[1], np: 1, t: 'danger', km: m[0], fin: m[1], i: 0, voie: v[0], x: 'ATE : voie ' + v[0] + ' interdite', d: 'PK ' + p(v[1]) + ' à ' + p(v[2]) + (v[3] ? ', ' + v[3] + (v[4] ? ' à ' + v[4] : '') : '') }); });
     R.sort(function (a, b) { return a.km - b.km || a.i - b.i; });
-    var Z = []; (base.zones || []).forEach(function (z) { var m = morceau(t, z.l, z.a, z.z, '', croit); if (m) Z.push(Object.assign({}, z, { deb: m[0], fin: m[1] })); });
+    var Z = []; (base.zones || []).forEach(function (z) { var m = morceau(T, z.l, z.a, z.z, '', croit); if (m) Z.push(Object.assign({}, z, { deb: m[0], fin: m[1] })); });
     Z.sort(function (a, b) { return a.deb - b.deb; });
     // Livrets de ligne du trajet, dans l'ordre : [{ n, deb, fin }]
     var N = []; (base.livrets || []).forEach(function (v) { var m = morceau(t, v[0], v[1], v[2], '', croit); if (!m || m[1] - m[0] < 0.2) return; var d = N.filter(function (x) { return x.n === v[3]; })[0]; if (d) { d.deb = Math.min(d.deb, m[0]); d.fin = Math.max(d.fin, m[1]); } else N.push({ n: v[3], deb: m[0], fin: m[1] }); });
     N.sort(function (a, b) { return a.deb - b.deb; });
-    var o = { R: R, V: V, Z: Z, N: N, km: f.km };
-    if (ates.length) { var la = R.filter(function (e) { return e.ate && e.t === 'tiv'; }); o.A = { ici: la, ailleurs: pa.n - la.length - pa.vague.length, vague: pa.vague, trajet: br ? PASSAGES.filter(function (p) { return !br(p[0]) && places(t, p[2], p[3], croit).length; }).map(function (p) { return p[1]; }) : [] }; }
+    var o = { R: R, V: V, Z: Z, N: N, km: f.km, min: min };
+    if (ates.length) { var la = R.filter(function (e) { return e.ate && e.t === 'tiv' && (e.kr === undefined ? e.km : e.kr) > -0.02; }); o.A = { ici: la, ailleurs: pa.n - la.length - pa.vague.length, vague: pa.vague, trajet: br ? PASSAGES.filter(function (p) { return !br(p[0]) && places(t, p[2], p[3], croit).length; }).map(function (p) { return p[1]; }) : [] }; }
     R.forEach(function (e) { if (e.t === 'tiv') { e.fin = finTiv(o, e); e.utile = plusHaut(o, e); e.aRemplir = !e.r && !!(!e.nr || e.ar); e.manqueR = e.aRemplir && e.utile; var lv = ligneA(o, e.debut); e.inutile = lv !== null && (e.ate ? e.v >= lv : e.v > lv) && ((e.f || 'l') === 'l' && !e.ate || !e.change && !e.perso); e.sonne = e.inutile && !e.ate && (e.f || 'l') === 'l'; } });      // sonne : TIV sur pointe qui ne change rien à ma vitesse, mais qui sonne en cabine
     return o;
   }
@@ -110,8 +111,9 @@ var ETUDE = (function () {
   }
   // Situation à un kilomètre du trajet ; long : longueur du train en km (0 si inconnue). Une remontée de vitesse attend le dégagement de la queue.
   function etat(o, km, long) {
-    long = long || 0; var vrai = km; km = Math.max(0, km);      // avant la première gare : mêmes vitesses qu'à la gare, mais vraies distances
-    var q = Math.max(0, km - long), l = ligneA(o, km), r = { v: l, ligne: l, tiv: null, queue: 0, suivant: null, rappels: [], noterR: null, reprise: null, sonne: null };
+    long = long || 0; var vrai = km; var min = o.min || 0; km = Math.max(min, km);      // plus loin que la gare d'avant : mêmes vitesses qu'à cette gare, mais vraies distances
+    var q = Math.max(min, km - long), l = ligneA(o, km); if (l === null && km < 0) l = ligneA(o, 0);
+    var r = { v: l, ligne: l, tiv: null, queue: 0, suivant: null, rappels: [], noterR: null, reprise: null, sonne: null };
     if (l === null) { r.reste = o.V.filter(function (v) { return v[0] > km; }).map(function (v) { return v[0] - km; })[0]; }
     else {
       o.V.forEach(function (v) { if (v[1] > q && v[1] <= km && v[2] < r.v) { r.v = v[2]; r.queue = Math.max(0, v[1] + long - km); } });
@@ -130,7 +132,7 @@ var ETUDE = (function () {
       if (x > 0.02 && (!r.suivant || x < r.suivant.dans)) r.suivant = { v: e.v, dans: x, e: e, f: e.f || 'l', zone: z };
     });
     var base = l; o.V.forEach(function (v) { if (v[0] <= km) return; if (base !== null && v[2] < base && (!r.suivant || v[0] - km < r.suivant.dans)) r.suivant = { v: v[2], dans: v[0] - km, f: 'v' }; base = v[2]; });
-    if (vrai < 0) { if (r.suivant) r.suivant.dans -= vrai; if (r.sonne) r.sonne.dans -= vrai; }
+    if (vrai < km) { if (r.suivant) r.suivant.dans += km - vrai; if (r.sonne) r.sonne.dans += km - vrai; }
     if (r.suivant && r.suivant.dans > 50) r.suivant = null;     // trop loin pour être utile
     o.R.forEach(function (e) { var d = e.km - vrai; if ((e.t === 'danger' && d < 3 || e.t === 'note' && d < 1.5) && d > -0.3) r.rappels.push({ e: e, dans: d }); });
     return r;
@@ -160,7 +162,7 @@ var ETUDE = (function () {
   }
   // Le prochain repère important : { t, c, dans, e } ; il reste affiché 100 m après, sauf si un autre suit de près
   function important(o, km) { var r = null, p = null; o.R.forEach(function (e) { var d = e.km - km, c; if (d < -0.1 || d > (e.sonne ? 3 : 50) || d >= 0 && r || !(c = court(e))) return; c = { t: c[0], c: c[1], dans: d, e: e }; if (d >= 0) r = c; else p = c; }); return p && !(r && r.dans < 0.15) ? p : r; }
-  function zoneA(o, km) { var r = null; km = Math.max(0, km); o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
+  function zoneA(o, km) { var r = null; km = Math.max(o.min || 0, km); o.Z.forEach(function (z) { if (z.deb <= km + 0.3 && km < z.fin + 1.5) r = z; }); return r; }
   // Heures réelles d'après les positions. S : mémoire du trajet ; renvoie {dep} ou {arr} (instant) quand l'heure est sûre.
   // Départ : noté dès 150 m parcourus sur l'itinéraire (deux positions de suite), à l'heure du dernier instant à l'arrêt. S'il s'arrête encore à moins
   // de 250 m de là (manœuvre, retour en arrière) ; un arrêt plus loin, à un signal, ne change rien. De même s'il était parti bien avant l'heure (S.prevu, instant) : le départ suivant le remplace. Arrivée : début du dernier arrêt près de la fin.
