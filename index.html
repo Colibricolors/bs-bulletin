@@ -410,7 +410,7 @@
 <div id="vueS" class="hide">
   <section><h2>Affichage</h2><div class="yn f" id="modeAff"><button data-m="auto">Auto</button><button data-m="jour">Jour</button><button data-m="nuit">Nuit</button></div></section>
   <section><h2>Version de l'appli</h2><div class="lab" id="verT"></div><button class="mini" id="verGo">Chercher une mise à jour</button></section>
-  <section id="secMaj" class="hide"><h2>Mise à jour de l'appli Android</h2><div class="lab">Elle ajoute le bouton Corriger sous tes textes, avec le crayon de relecture du téléphone. Tes données et tes réglages restent.</div><a class="mini" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none;margin:4px 0" href="https://raw.githubusercontent.com/Colibricolors/bs-bulletin/main/BS.apk">Télécharger la mise à jour</a></section>
+  <section id="secMaj" class="hide"><h2>Mise à jour de l'appli Android</h2><div class="lab">Elle ajoute « Corriger », avec le crayon de relecture du téléphone : sous chaque texte, et dans le menu quand tu sélectionnes. Tes données et tes réglages restent.</div><a class="mini" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none;margin:4px 0" href="https://raw.githubusercontent.com/Colibricolors/bs-bulletin/main/BS.apk">Télécharger la mise à jour</a></section>
   <section id="secApk" class="hide"><h2>Appli Android</h2><div class="lab">Elle continue de suivre ta position quand tu ouvres une autre appli, avec un petit bandeau en haut de l'écran.</div>
     <a class="mini" id="apkDl" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none;margin:4px 0 8px" href="BS.apk" download="BS.apk">1. Télécharger l'appli</a> <button class="mini" id="apkGo">2. Y passer avec mes données</button><div class="lab">Le bouton 2 emporte ton code d'accès et ta saisie. Les photos d'incident restent ici.</div></section>
   <section><h2>Code d'accès</h2><div class="lab" id="stTok"></div>
@@ -1043,21 +1043,28 @@ document.querySelectorAll('[data-ref]').forEach(function(b){
 
 /* ---------- Corriger : le crayon de relecture du téléphone, dans une vraie zone de texte Android ---------- */
 var RELIRE=null, RELIRE_N=0;
-if(NATIF_OK()) document.querySelectorAll('textarea[data-k]').forEach(function(ta){
+function corrDans(z){ if(NATIF_OK()) z.querySelectorAll('textarea').forEach(function(ta){
+  if(ta.nextElementSibling&&ta.nextElementSibling.classList.contains('corr')) return;
   var b=document.createElement('button'); b.type='button'; b.className='mini sec corr'; b.setAttribute('aria-label','Corriger mon texte');
   b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/></svg>Corriger';
   ta.insertAdjacentElement('afterend',b);
-  b.onclick=function(){
+  b.onclick=function(){ corriger(ta); };
+}); }
+function corriger(ta){
     if(!ta.value.trim()){ toast('Écris d\'abord ton texte'); return; }
     var s=getComputedStyle(document.documentElement), c={}; ['papier','encre','rail','surrail','teinte','gris'].forEach(function(k){ c[k]=s.getPropertyValue('--'+k).trim(); });
     RELIRE={id:'r'+(++RELIRE_N),ta:ta,jour:J&&J.jour,inc:cI}; NATIF.relire(RELIRE.id,ta.value,JSON.stringify(c));
-  };
-});
+}
+corrDans(document);
+// Même chose depuis le menu « Couper, Copier, Coller » : il ne propose Corriger que dans une zone de phrases.
+document.addEventListener('focusin',function(e){ if(NATIF_OK()&&NATIF.phrase) NATIF.phrase(e.target.tagName==='TEXTAREA'); });
+window.relireChamp=function(){ var a=document.activeElement; if(a&&a.tagName==='TEXTAREA') corriger(a); };
 function NATIF_OK(){ var n=window.BSNatif; return !!(n&&n.version&&n.version()>=3); }
 // Le texte corrigé revient dans la case d'où il est parti, jamais dans celle d'un autre jour ou d'un autre incident.
 window.texteNatif=function(id,t){
   var r=RELIRE; if(!r||r.id!==id) return; RELIRE=null;
-  if(r.jour!==(J&&J.jour)||(r.ta.dataset.k.indexOf('i.')===0&&r.inc!==cI)){ toast('Le bulletin affiché a changé : texte pas remplacé'); return; }
+  var k=r.ta.dataset.k;
+  if(!r.ta.isConnected||(k&&(r.jour!==(J&&J.jour)||(k.indexOf('i.')===0&&r.inc!==cI)))){ toast('Le bulletin affiché a changé : texte pas remplacé'); return; }
   r.ta.value=t; r.ta.dispatchEvent(new Event('input',{bubbles:true})); r.ta.dispatchEvent(new Event('change',{bubbles:true}));
 };
 
@@ -1373,7 +1380,7 @@ function editerET(e){
   [['etT','t'],['etF','f']].forEach(function(c){ if($(c[0])) $(c[0]).querySelectorAll('button').forEach(function(b){ b.onclick=function(){ ETED[c[1]]=b.dataset.v; majEd(); }; }); });
   $('etS').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ ETED.deux=b.dataset.v==='1'; majEd(); }; });
   $('etK').oninput=function(){ if(!e){ ETED.l=null; ETED.q=null; } majEd(); }; if(!e) $('etK').onfocus=function(){ this.select(); };
-  majEd(); $('dlgEt').showModal();
+  corrDans($('dlgEt')); majEd(); $('dlgEt').showModal();
 }
 function lirePK(id){ var v=$(id).value.trim().replace(',','.'); return v===''?null:/^\d{1,3}(\.\d{1,3})?$/.test(v)?+v:NaN; }
 // Le même PK peut exister sur plusieurs lignes du trajet : on propose alors l'endroit
@@ -1678,7 +1685,7 @@ function afficherJours(l, garder){
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
-var DEMARRAGE_EN_COURS=false, VERSION='bs-v59', NOUVEAU='Bouton Corriger avec le crayon du téléphone : installe la mise à jour Android dans les réglages.';
+var DEMARRAGE_EN_COURS=false, VERSION='bs-v60', NOUVEAU='Bouton Corriger avec le crayon du téléphone : installe la mise à jour Android dans les réglages.';
 function lectureMails(o){ $('info').classList.toggle('charge',o); $('actu').disabled=o; var i=$('infoJour'), t='Lecture de tes mails…'; if(o) i.textContent=t; else if(i.textContent===t) i.textContent=''; }
 function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
@@ -1791,7 +1798,7 @@ document.querySelectorAll('#modeAff button').forEach(function(b){ b.onclick=func
 if(MQ.addEventListener) MQ.addEventListener('change',appliquerAff);
 appliquerAff(); onglet('train');
 if(!NATIF && /Android/.test(navigator.userAgent)) $('secApk').classList.remove('hide');
-if(NATIF && (NATIF.version?NATIF.version():1)<3) $('secMaj').classList.remove('hide');
+if(NATIF && (NATIF.version?NATIF.version():1)<4) $('secMaj').classList.remove('hide');
 $('apkGo').onclick=function(){ if(!TOKEN) return; var o={}; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k==='bs_token'||k==='bs_aff'||k==='bs_suivi'||/^bs:/.test(k)||/^bsal:/.test(k)) o[k]=localStorage.getItem(k); }
   arretGPS(); location.href='intent://reprise#Intent;scheme=bsapp;package=fr.colibri.bs;S.d='+encodeURIComponent(JSON.stringify(o))+';end'; };
 window.recuNatif=function(d){ if(!NATIF||TOKEN) return; try{ var o=JSON.parse(d); if(!/^[A-Za-z0-9_-]{20,}$/.test(o.bs_token||'')) return; Object.keys(o).forEach(function(k){ if(/^(bs_token|bs_aff|bs_suivi|bs:.*|bsal:.*)$/.test(k)) localStorage.setItem(k,String(o[k])); }); location.reload(); }catch(e){} };
