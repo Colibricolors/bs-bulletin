@@ -1,6 +1,6 @@
 // Service worker : l'appli s'ouvre instantanément, même sans réseau (les appels à Google ne sont jamais interceptés).
 // Une nouvelle version se télécharge en entier à part, puis attend l'accord donné dans l'appli (bouton « Mettre à jour »).
-var V = 'bs-v60';       // le même numéro est écrit dans index.html (VERSION)
+var V = 'bs-v61';       // le même numéro est écrit dans index.html (VERSION)
 var OCR = 'bs-ocr-1';   // moteur de lecture des photos : gardé d'une version à l'autre
 var FICHIERS = ['index.html', 'regles.js', 'photobf.js', 'ligne.js', 'etude.js', 'fiches.js', 'ligne.json', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'pdfjs/LiberationSans-Regular.ttf', 'pdfjs/LiberationSans-Bold.ttf', 'pdfjs/LiberationSans-BoldItalic.ttf', 'pdfjs/LiberationSans-Italic.ttf', 'pdfjs/FoxitSerif.pfb', 'pdfjs/jbig2.wasm', 'pdfjs/openjpeg.wasm', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 var FIXES = /^pdfjs\//;  // jamais modifiés : repris de la version d'avant (à retirer d'ici si on change la bibliothèque PDF)
