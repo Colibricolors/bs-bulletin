@@ -329,7 +329,7 @@ function COHERENCE(f, b, pf) {
     var okl = f.locos.indexOf(loc) >= 0;
     add('loco', okl ? 'ok' : 'ko', okl ? 'Locomotive' : 'Locomotive différente', f.locos.join(' + '), okl ? '' : 'Ton bulletin dit ' + loc + '. Vérifie laquelle est vraiment en tête.', okl || f.locos.length > 1 ? null : { k: 'loc', v: f.locos[0] });
   }
-  if (f.locsRem) add('vehicule', 'warn', 'Locomotive remorquée', String(f.locsRem), 'Vérifie le statut de la loco dans Kernix.');
+  if (f.locsRem && !(b.autres || []).length) add('vehicule', 'warn', 'Locomotive remorquée', String(f.locsRem), 'Ajoute la 2e machine et son statut dans ton bulletin.');
   if (pf.indiceCmd && f.indice && pf.indiceCmd !== f.indice.split('/')[0]) add('indice', 'ko', 'Indice différent', f.indice, 'Ta commande dit ' + pf.indiceCmd + '.');
 
   var ib = b.indice + (b.p100 && /^M[AE]100$/.test(b.indice) ? '/P100' : '');
