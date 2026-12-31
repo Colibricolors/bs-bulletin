@@ -44,14 +44,14 @@
   #ligne .ecart b{color:var(--ambre)}#ligne .ecart i:after{border-color:var(--ambre)}
   #ligne small{font-size:13px;color:var(--gris)}
   #ligne em{position:absolute;left:100%;top:36px;transform:translateX(-50%);font:700 11px/18px inherit;font-style:normal;font-size:11px;font-weight:700;background:var(--rail);color:var(--surrail);padding:1px 6px;border-radius:9px;z-index:1}
-  #info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px;background:var(--papier);font-size:13px;color:var(--gris)}
+  #info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 5px;background:var(--papier);font-size:13px;color:var(--gris)}
   #info{position:relative}#info button:disabled{opacity:.45}
   .barre,#info.charge::after{display:block;height:4px;border-radius:2px;background:var(--teinte);overflow:hidden}.barre i{display:block;height:100%;border-radius:2px;background:var(--rail);transition:width .25s}
   .barre.attend i{width:35%;animation:mjA 1.3s ease-in-out infinite}@keyframes mjA{from{transform:translateX(-100%)}to{transform:translateX(286%)}}
   #info.charge::after{content:'';position:absolute;left:12px;right:12px;bottom:0;border-radius:0;height:3px;background:linear-gradient(90deg,transparent,var(--rail),transparent) var(--teinte);background-size:40% 100%;background-repeat:no-repeat;animation:mjB 1.3s ease-in-out infinite}@keyframes mjB{from{background-position:-70% 0}to{background-position:170% 0}}
   #majB{position:fixed;left:0;right:0;z-index:15;background:var(--papier);border-top:1px solid var(--trait);padding:10px 12px 12px}#majB .mt{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto}#majB p{flex:1;margin:0;font-size:15px;line-height:1.3}#majB small{display:block;color:var(--gris);font-size:13px}#majB .mini{margin:0;flex:none}#majB .barre{margin-top:8px}main{margin-bottom:var(--maj,0px)}
   @media(prefers-reduced-motion:reduce){.barre.attend i{animation:none;width:100%;opacity:.5}#info.charge::after{animation:none}}
-  #info button{border:0;background:none;color:var(--rail);font-weight:600;padding:8px 0}
+  #info button{border:0;background:none;color:var(--rail);font-weight:600;min-height:44px;padding:0 0 0 12px}
   #port{display:flex;gap:8px;padding:0 12px 12px;background:var(--papier)}#port button{min-height:52px;border-radius:10px;font-size:15px;font-weight:600;padding:6px 12px;line-height:1.25}#port small{display:block;font-weight:400;font-size:13px}
   #vfLigne{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:52px;margin-top:10px;padding:8px 12px;border:0;background:var(--papier);color:var(--encre);text-align:left;font-size:15px;line-height:1.3;font-variant-numeric:tabular-nums}#vfLigne.hide{display:none}#vfLigne i{font-style:normal;font-weight:800;color:var(--vert);font-size:18px}#vfLigne small{display:block;color:var(--gris);font-size:13px}#vfLigne em{font-style:normal;color:var(--rail);font-weight:600}
   #port{flex-wrap:wrap}#port .doc{border:1px solid var(--trait);background:none;color:var(--encre)}#port .doc{min-height:44px}#port #paAcc,#port .atm{flex:1 1 100%}
@@ -209,9 +209,12 @@
   .bulle{padding:10px 12px;border-radius:12px;margin:8px 0;line-height:1.45;max-width:92%}
   .bulle.moi{background:var(--rail);color:var(--surrail);margin-left:auto}.bulle.ia{background:var(--teinte)}
   #toast{position:fixed;left:50%;bottom:calc(96px + var(--maj,0px));transform:translateX(-50%);background:var(--encre);color:var(--papier);padding:10px 14px;border-radius:8px;font-size:14px;z-index:30;width:max-content;max-width:90%}
+  #annul{position:fixed;left:50%;bottom:calc(96px + var(--maj,0px));transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--encre);color:var(--papier);padding:0 4px 0 14px;border-radius:8px;font-size:15px;z-index:31;width:max-content;max-width:90%}#annul button{min-height:48px;padding:0 12px;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}#annul:not(.hide)~#toast{bottom:calc(152px + var(--maj,0px))}
+  #memP{position:sticky;top:0;z-index:25;background:var(--rouge);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;font-size:15px;line-height:1.35}
 </style>
 </head>
 <body>
+<div id="memP" class="hide" role="alert"></div>
 <header><div class="haut"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#EC0016"/><rect x="15" y="10" width="34" height="36" rx="9" fill="#fff"/><rect x="20" y="15" width="24" height="13" rx="3.5" fill="#EC0016"/><circle cx="23.5" cy="37" r="3.2" fill="#EC0016"/><circle cx="40.5" cy="37" r="3.2" fill="#EC0016"/><rect x="28" y="33" width="8" height="8" rx="2" fill="#EC0016"/><path d="M20 46l-5 8M44 46l5 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12 54h40" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg><strong>Bulletin</strong>
   <button id="btnFs" aria-label="Plein écran">⛶</button><button id="btnChat" aria-label="Chercher une fiche"><svg viewBox="0 0 24 24" class="loupe"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button id="btnSet" aria-label="Réglages">⚙</button><button id="btnInc">Incident</button></div><div class="haut date"><select id="jour" aria-label="Journée"><option>Chargement…</option></select></div></header>
 <main>
@@ -431,7 +434,8 @@
 <dialog id="dlgPort" aria-labelledby="ppT"><div class="fih"><b id="ppT"></b><button id="ppF" aria-label="Fermer">✕</button></div><div id="ppP"></div><div class="ppb"><button id="ppA">Page précédente</button><span id="ppN"></span><button id="ppB">Page suivante</button></div></dialog>
 <dialog id="dlgFi" aria-labelledby="fiT"><div class="fih"><button id="fiR" aria-label="Fiche précédente" class="hide">‹</button><b id="fiT"></b><button id="fiZ" aria-label="Agrandir">＋</button><button id="fiF" aria-label="Fermer">✕</button></div><div id="fiP"></div></dialog>
 <aside id="majB" class="hide"></aside>
-<div id="toast" class="hide"></div>
+<div id="annul" class="hide" role="status"><span></span><button type="button">Annuler</button></div>
+<div id="toast" class="hide" role="status"></div>
 <script src="regles.js"></script>
 <script src="photobf.js"></script>
 <script src="ligne.js"></script>
@@ -444,9 +448,11 @@ var API_URL='https://script.google.com/macros/s/AKfycbw366g0vp3vTvleBjU4AoJEw_gb
 (function(){ var m=/[#&]t=([A-Za-z0-9_-]+)/.exec(location.hash||''); if(m){ try{ localStorage.setItem('bs_token',m[1]); }catch(e){} try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} } })();
 var TOKEN=''; try{ TOKEN=localStorage.getItem('bs_token')||''; }catch(e){}
 function appelAPI(fn,args,arret){
-  return fetch(API_URL,{signal:arret,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:TOKEN,fn:fn,args:args}),redirect:'follow'})
+  var lim=arret?null:arretable(120);   // aucune demande n'attend sans fin
+  return fetch(API_URL,{signal:arret||lim.signal,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:TOKEN,fn:fn,args:args}),redirect:'follow'})
     .then(function(r){ return r.json(); })
-    .then(function(j){ if(!j||!j.ok) throw new Error((j&&j.err)||'Erreur du serveur'); return j.res; });
+    .then(function(j){ if(!j||!j.ok) { var er=new Error((j&&j.err)||'Erreur du serveur'); er.serveur=true; throw er; } return j.res; })
+    .then(function(x){ if(lim) lim.clos(); return x; },function(e){ if(lim) lim.clos(); throw lim&&lim.fini?new Error('pas de réponse, le réseau est trop faible : réessaie.'):e; });
 }
 function mkRun(ok,ko){ return new Proxy({},{get:function(t,n){
   if(n==='withSuccessHandler') return function(f){ return mkRun(f,ko); };
@@ -489,7 +495,24 @@ function get(k){ if(k.indexOf('i.')===0){var i=inc(); return i?i[k.slice(2)]:'';
 function set(k,v){ if(k.indexOf('i.')===0){var i=inc(); if(i) i[k.slice(2)]=v; T.incidents=1;} else {B[k]=v; T[k]=1; if(/^pause(Deb|Fin)$/.test(k)) T.pauseDeb=T.pauseFin=1; if(k==='depReelle') arrProvisoire(); if(J&&/^(arrReelle|depReelle|pause|pauseDeb|pauseFin)$/.test(k)){ var h0=JSON.stringify(B.trajets); calerApres(B,T,J.prefill||{},J.jour); if(JSON.stringify(B.trajets)!==h0) renderTrj(); } autoB(B,T); if(/^(dep|arr)(Prevue|Reelle)$/.test(k) || (k==='regul' && v)) recalcRegul();} save(); maj(); }
 function sansPhotos(l){ return l.map(function(i){ var c={}; Object.keys(i).forEach(function(k){ if(k!=='photos') c[k]=i[k]; }); return c; }); }
 function save(){ if(!J) return; var o={}; Object.keys(T).forEach(function(k){o[k]=(k==='incidents')?sansPhotos(B.incidents):B[k]}); if(J.prefill&&J.prefill.lx) o._lx=1; if(J.prefill) o._c=photoCde(J.prefill);
-  try{localStorage.setItem('bs:'+J.jour, JSON.stringify(o));}catch(e){} }
+  garder('bs:'+J.jour, JSON.stringify(o)); }
+/* ---------- Mémoire du téléphone ---------- */
+// Enregistre ; si c'est plein, enlève d'abord les photos et documents des journées passées qui ne sont plus dans la liste, puis prévient tant que ça ne passe pas.
+var MEMKO={};
+function ecrit(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+function faireDeLaPlace(){
+  var lim=Date.now()-10*86400000, n=0;
+  try{ Object.keys(localStorage).forEach(function(k){ var m=/^(?:bsph|bsbf|bsal):(\d\d)\/(\d\d)\/(\d{4})$/.exec(k); if(!m) return;
+    var j=k.slice(5); if(+new Date(+m[3],m[2]-1,+m[1])>lim || J&&J.jour===j || JOURS.some(function(x){ return x.jour===j; })) return;
+    localStorage.removeItem(k); n++; }); }catch(e){}
+  return n;
+}
+function garder(k,v){
+  var ok=ecrit(k,v) || (faireDeLaPlace()>0 && ecrit(k,v));
+  if(ok) delete MEMKO[k]; else if(/^(bs:|bsph:|bsbf:|bs_etude$)/.test(k)) MEMKO[k]=1;
+  var l=Object.keys(MEMKO), z=$('memP'), t=!l.length?'':l.every(function(x){ return /^bsph:/.test(x); })?'Mémoire du téléphone pleine : tes dernières photos ne sont pas enregistrées. Envoie ton bulletin avant de fermer l\'appli, ou enlève des photos.':'Mémoire du téléphone pleine : ta dernière saisie n\'est pas enregistrée. Envoie ton bulletin avant de fermer l\'appli, ou enlève des photos.';
+  if(z.textContent!==t) z.textContent=t; z.classList.toggle('hide',!t); return ok;
+}
 function decPS(){ return B.psFlag || (B.psPrevue!==B.psReelle); }
 function decFS(){ return B.fsFlag || (B.fsPrevue!==B.fsReelle); }
 function diff(a,b){ if(!a||!b) return ''; var x=a.split(':'),y=b.split(':');
@@ -640,7 +663,7 @@ function montrerConflits(l){
 }
 function lireB(j){ var b=defauts(), t={}; Object.keys(j.prefill).forEach(function(k){ b[k]=JSON.parse(JSON.stringify(j.prefill[k])); });
   try{ var s=JSON.parse(localStorage.getItem('bs:'+j.jour)||'null'); if(s && j.prefill.lx && !s._lx) preciserLieux(s,j.prefill);
-    if(s){ var c0=JSON.stringify(s._c); if(suivreCde(s,j)) CDENEUVE[j.jour]=1; if(JSON.stringify(s._c)!==c0) localStorage.setItem('bs:'+j.jour,JSON.stringify(s)); }
+    if(s){ var c0=JSON.stringify(s._c); if(suivreCde(s,j)) CDENEUVE[j.jour]=1; if(JSON.stringify(s._c)!==c0) garder('bs:'+j.jour,JSON.stringify(s)); }
     if(s) Object.keys(s).forEach(function(k){ if(k==='_lx' || k==='_c' || s[k]==='' && BFK.indexOf(k)>=0) return; b[k]=s[k]; t[k]=1; }); }catch(e){} try{ calerApres(b,t,j.prefill,j.jour); }catch(e){ console.error(e); } return {b:b,t:t}; }
 // Heure limite de la journée, écrite en petit sous la règle qui bloque en premier. Calculée seulement quand l'onglet Règles est ouvert.
 function ajouterMarge(sv){
@@ -983,12 +1006,15 @@ function garesIci(km){
 setInterval(function(){ if(LIEU) suiteLieu(); },2000);
 $('incIci').onclick=function(){ lieuInc(inc(),true); };
 $('newInc').onclick=nouvelInc;
-$('supInc').onclick=function(){ B.incidents.splice(cI,1); cI=B.incidents.length-1; T.incidents=1; save(); savePh(); maj(); };
+$('supInc').onclick=function(){ var n=cI, i=inc(), j=J.jour; if(!i) return; B.incidents.splice(n,1); cI=B.incidents.length-1; T.incidents=1; save(); savePh(); maj();
+  proposerAnnuler('Incident supprimé',j,function(){ n=Math.min(n,B.incidents.length); B.incidents.splice(n,0,i); cI=n; T.incidents=1; save(); savePh(); PH_SIG=''; maj(); }); };
+// Dix secondes pour revenir en arrière
+function proposerAnnuler(t,jour,f){ var z=$('annul'); clearTimeout(proposerAnnuler.h); proposerAnnuler.j=jour; z.firstChild.textContent=t; z.lastChild.onclick=function(){ finAnnuler(); if(J&&J.jour===jour) f(); }; z.classList.remove('hide'); proposerAnnuler.h=setTimeout(finAnnuler,10000); }
+function finAnnuler(){ clearTimeout(proposerAnnuler.h); $('annul').classList.add('hide'); $('annul').lastChild.onclick=null; }
 
 /* ---------- Photos de l'incident (réduites sur le téléphone, jointes au mail) ---------- */
 function savePh(){ if(!J) return;
-  try{ localStorage.setItem('bsph:'+J.jour, JSON.stringify(B.incidents.map(function(i){ return i.photos||[]; }))); }
-  catch(e){ toast('Mémoire pleine : photos non conservées si tu fermes l\'appli'); } }
+  garder('bsph:'+J.jour, JSON.stringify(B.incidents.map(function(i){ return i.photos||[]; }))); }
 var PH_SIG='';
 function renderPh(){
   var i=inc(), z=$('phZone'); var l=(i&&i.photos)||[];
@@ -1115,6 +1141,7 @@ function avance(el,ev){
   }
 }
 function chargerJour(j){
+  if(proposerAnnuler.j!==j.jour) finAnnuler();
   J=j; var x=lireB(j); B=x.b; T=x.t; clearTimeout(chargerJour.t); chargerJour.t=setTimeout(function(){ if(TOKEN&&navigator.onLine) garderDocs(); },4000);
   B.incidents.forEach(function(i){ i.voieType={'Voie principale':'VP','Voie de service':'VS'}[i.voieType]||i.voieType; i.actions=i.actions||[]; });
   autoB(B,T); $('msg').textContent='';
@@ -1481,17 +1508,23 @@ $('send').onclick=function(){
   $('send').disabled=true; m.className=''; m.textContent='Envoi…';
   B.incidents.forEach(function(x){ var p=diff(x.heure,x.reprise); x.perte=(p===''?'':p); x.lieu = x.lieuType==='gares encadrantes' ? 'entre '+x.gare+' et '+x.gare2 : 'gare de '+x.gare; });
   var nbPh=B.incidents.reduce(function(s,x){ return s+((x.photos||[]).length); },0);
-  google.script.run.withSuccessHandler(function(r){ $('send').disabled=false; m.className='ok'; m.textContent='Bulletin envoyé à ta boîte pro'+(r&&r.kernix?', avec le script Kernix':'')+(nbPh?(' et '+nbPh+' photo'+(nbPh>1?'s':'')):'')+'.';
+  var p={jour:J.jour,B:B,prefill:J.prefill,psDec:decPS(),fsDec:decFS(),securite:B.incidents.length>0,remplace:remplace};
+  p.env=numeroEnvoi(p.jour,JSON.stringify(B));
+  var ar=arretable(Math.min(180,60+20*nbPh)), lent=setTimeout(function(){ m.textContent='Envoi… le réseau est lent, laisse l\'appli ouverte.'; },12000), fin=function(){ ar.clos(); clearTimeout(lent); $('send').disabled=false; };
+  appelAPI('envoyerBulletin',[p],ar.signal).then(function(r){ fin(); oublierEnvoi(); m.className='ok'; m.textContent=(r&&r.deja?'Rien en double : ton bulletin était déjà parti à ta boîte pro':'Bulletin envoyé à ta boîte pro')+(r&&r.kernix?', avec le script Kernix':'')+(nbPh?(' et '+nbPh+' photo'+(nbPh>1?'s':'')):'')+'.';
       if(!(r&&r.kernix)) m.textContent+=' Le script Kernix n\'a pas pu être joint.';
       if(nbPh && !(r && r.nbPj===nbPh)){ m.className='err'; m.textContent='⚠ Bulletin envoyé SANS les photos (serveur pas à jour) : joins-les toi-même avec Gmail.'; }
       if(r && r.texte){   // secours : le même mail, envoyé par l'appli Gmail du téléphone
         var a=document.createElement('a'); a.textContent='Pas reçu ? Renvoyer avec Gmail';
         a.href='mailto:'+r.a+'?subject='+encodeURIComponent(r.sujet)+'&body='+encodeURIComponent(r.texte.replace(/\n/g,'\r\n'));
         m.appendChild(a);
-      } })
-    .withFailureHandler(function(e){ $('send').disabled=false; m.className='err'; m.textContent='Échec : '+msgErr(e)+' (réessaie)'; })
-    .envoyerBulletin({jour:J.jour,B:B,prefill:J.prefill,psDec:decPS(),fsDec:decFS(),securite:B.incidents.length>0,remplace:remplace});
+      } },function(e){ fin(); m.className='err';
+      m.textContent=e&&e.serveur?'Échec : '+msgErr(e)+' (réessaie)':'Pas de réponse : réseau trop faible. Touche « Envoyer le bulletin » quand ça capte mieux. S\'il est déjà parti, il ne partira pas une deuxième fois.'; });
 };
+// Un numéro par envoi, gardé tant que le serveur n'a pas répondu : le même bulletin renvoyé après une coupure ne part qu'une fois.
+var ENV=null;
+function numeroEnvoi(jour,txt){ var h=0,i; for(i=0;i<txt.length;i++) h=(h*31+txt.charCodeAt(i))|0; var s=jour+'|'+txt.length+'|'+h; ENV=ENV||lireCache('bs_env'); if(!ENV||ENV.s!==s){ ENV={s:s,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)}; ecrireCache('bs_env',ENV); } return ENV.id; }
+function oublierEnvoi(){ ENV=null; try{ localStorage.removeItem('bs_env'); }catch(e){} }
 
 /* ---------- Réglages (clé Gemini saisie par Talal lui-même) ---------- */
 function overlay(id){
@@ -1660,9 +1693,19 @@ document.addEventListener('click',function(ev){
   if(FS_AUTO && !document.fullscreenElement && !(ev.target.closest && ev.target.closest('#btnFs'))) entrerFs(false);
 },true);
 
+/* ---------- Nom des cases, pour la lecture vocale du téléphone ---------- */
+var NOMS={lieuDep:'Lieu de départ',depPrevue:'Départ prévu',depReelle:'Départ réel',lieuArr:'Lieu d\'arrivée',arrPrevue:'Arrivée prévue',arrReelle:'Arrivée réelle',lieuPS:'Lieu de prise de service',psPrevue:'Prise de service prévue',psReelle:'Prise de service réelle',lieuFS:'Lieu de fin de service',fsPrevue:'Fin de service prévue',fsReelle:'Fin de service réelle',justifPS:'Justification de la prise de service',justifFS:'Justification de la fin de service'}, NOMN=0;
+function nommer(){ document.querySelectorAll('main input,main select,main textarea').forEach(function(e){
+  if(e.labels&&e.labels.length || e.hasAttribute('aria-label') || e.hasAttribute('aria-labelledby')) return;
+  if(NOMS[e.dataset.k]){ e.setAttribute('aria-label',NOMS[e.dataset.k]); return; }
+  if(e.type==='file'){ e.setAttribute('aria-label','Choisir une photo ou un fichier'); return; }
+  var l=e.previousElementSibling; while(l&&l.tagName!=='LABEL') l=l.previousElementSibling;
+  if(l){ if(!l.id) l.id='nom'+(++NOMN); e.setAttribute('aria-labelledby',l.id); } else if(e.tagName==='SELECT') e.setAttribute('aria-label','Type de trajet'); }); }
+nommer(); new MutationObserver(function(){ clearTimeout(nommer.t); nommer.t=setTimeout(nommer,300); }).observe(document.querySelector('main'),{childList:true,subtree:true});
+
 /* ---------- Démarrage ---------- */
 function lireCache(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
-function ecrireCache(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function ecrireCache(k,v){ return garder(k,JSON.stringify(v)); }
 function libelleJour(j){ var a=j.jour.split('/'), d=new Date(+a[2],a[1]-1,+a[0]); return ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'][d.getDay()]+' '+a[0]+'/'+a[1]+'  '+j.code; }
 // Par défaut : la journée en cours, sinon celle dont la prise ou la fin de service (heures réelles) est la plus proche de maintenant.
 // Une journée choisie à la main reste affichée pendant une heure.
@@ -1685,7 +1728,7 @@ function afficherJours(l, garder){
   if(cur){ for(var n=0;n<l.length;n++) if(l[n].jour===cur) idx=n; }
   $('jour').value=String(idx); chargerJour(l[idx]);
 }
-var DEMARRAGE_EN_COURS=false, VERSION='bs-v60', NOUVEAU='Bouton Corriger avec le crayon du téléphone : installe la mise à jour Android dans les réglages.';
+var DEMARRAGE_EN_COURS=false, VERSION='bs-v61', NOUVEAU='Envoi plus sûr quand le réseau est faible, incident supprimé récupérable, alerte si la mémoire du téléphone est pleine.';
 function lectureMails(o){ $('info').classList.toggle('charge',o); $('actu').disabled=o; var i=$('infoJour'), t='Lecture de tes mails…'; if(o) i.textContent=t; else if(i.textContent===t) i.textContent=''; }
 function demarrer(){
   if(DEMARRAGE_EN_COURS) return; DEMARRAGE_EN_COURS=true;
